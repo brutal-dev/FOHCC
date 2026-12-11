@@ -139,7 +139,15 @@ impl eframe::App for Hg23App {
                 .frame(
                     egui::Frame::default()
                         .fill(theme::pal().surface_base)
-                        .inner_margin(egui::Margin::ZERO),
+                        // Padding vertical 12 do design (`.action-bar`
+                        // `padding: var(--space-3) 0`): os botões não colam
+                        // na borda superior da status bar.
+                        .inner_margin(egui::Margin {
+                            top: theme::S3 as i8,
+                            left: 0,
+                            bottom: theme::S3 as i8,
+                            right: 0,
+                        }),
                 )
                 .show(ui, |ui| pages::action_bar(self.page, ui, self));
         }
