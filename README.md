@@ -43,8 +43,6 @@ version (2026-12) and on decoding the protocol for interoperability.
 | Official-software conflict warning | no | yes | detects "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
 | Empirical protocol verification | — (closed binary) | yes | `docs/EMPIRICAL_VERIFICATION.md` (§1–§10) + A/B write tests |
 | Open / auditable code | no | yes (MIT, Rust/egui) | HID transport faithful to the official SDK; no firmware modified |
-| System tray icon | no | yes | open / save / exit menu; double-click restores the window |
-| Software RGB | API in the DLL (inactive on this firmware) | physical button on the headset | documented; no placebo UI |
 
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
