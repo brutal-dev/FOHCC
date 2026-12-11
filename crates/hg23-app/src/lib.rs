@@ -222,19 +222,10 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                 if widgets::menu_button(ui, tr(app.lang, "Sobre")).clicked() {
                     app.show_about = true;
                 }
-                // Página atual à direita + status do dispositivo.
+                // Página atual à direita (o indicador on/off do dispositivo
+                // vive somente no rodapé).
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme::INSET_X);
-                    let connected = app.device.is_some();
-                    widgets::status_dot(
-                        ui,
-                        if connected {
-                            theme::SUCCESS
-                        } else {
-                            theme::PRIMARY
-                        },
-                    );
-                    ui.add_space(theme::GAP_SM);
                     ui.label(
                         egui::RichText::new(app.page.label(app.lang))
                             .size(theme::T_BODY)

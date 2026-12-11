@@ -56,7 +56,9 @@ modificar o firmware do dispositivo.
 - **Restaurar padrão** (presets de fábrica).
 - **Atalhos in-app**: `Ctrl+1..5` (páginas), `Ctrl+S` (salvar),
   `Ctrl+Enter` (aplicar), `Ctrl+Z` (desfazer).
-- **Ícone de status** do dispositivo e do filtro de áudio na barra superior.
+- **Indicador on/off do dispositivo só no rodapé** (círculo verde
+  conectado / vermelho desconectado + rótulo bilíngue); a barra superior
+  mostra apenas a página atual.
 
 ## 🚫 Fora do escopo (por decisão/verificação)
 

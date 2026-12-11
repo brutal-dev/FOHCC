@@ -624,14 +624,6 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         ui.horizontal(|ui| {
             let connected = app.device.is_some();
-            widgets::status_dot(
-                ui,
-                if connected {
-                    theme::SUCCESS
-                } else {
-                    theme::PRIMARY
-                },
-            );
             ui.label(
                 RichText::new(if connected {
                     tr(lang, "Headset HG23 conectado (HID + filtro UAExt)")
