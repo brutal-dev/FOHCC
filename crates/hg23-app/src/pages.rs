@@ -863,10 +863,6 @@ pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
             }
         });
     });
-    // Borda superior sutil.
-    let r = ui.max_rect();
-    ui.painter().line_segment(
-        [egui::pos2(r.left(), r.top() + 0.5), egui::pos2(r.right(), r.top() + 0.5)],
-        egui::Stroke::new(1.0, p.border_subtle),
-    );
+    // Sem borda superior: o design não tem linha no topo da action bar
+    // (verificado em pixel scan do handoff); só a status bar tem.
 }

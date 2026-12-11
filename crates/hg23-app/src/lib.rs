@@ -133,6 +133,9 @@ impl eframe::App for Hg23App {
         status_bar(ui, self);
         if matches!(self.page, Page::Eq | Page::Espacial | Page::Mic) {
             egui::Panel::bottom("actionbar")
+                // Sem separador egui: o design não tem linha no topo da
+                // action bar (verificado em pixel scan do handoff).
+                .show_separator_line(false)
                 .frame(
                     egui::Frame::default()
                         .fill(theme::pal().surface_base)
@@ -144,6 +147,9 @@ impl eframe::App for Hg23App {
         egui::Panel::left("sidebar")
             .resizable(false)
             .exact_size(theme::SIDEBAR_W)
+            // Sem separador egui na borda interna: no design sidebar e
+            // conteúdo compartilham o base, sem linha.
+            .show_separator_line(false)
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
@@ -219,6 +225,9 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
     let p = theme::pal();
     egui::Panel::top("topbar")
         .exact_size(theme::TOPBAR_H)
+        // Sem separador egui na borda interna: o design separa a topbar por
+        // degrau de cor (sunken → base), sem linha.
+        .show_separator_line(false)
         .frame(
             egui::Frame::default()
                 .fill(p.surface_sunken)
@@ -359,6 +368,9 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
     let p = theme::pal();
     egui::Panel::bottom("statusbar")
         .exact_size(theme::STATUS_H)
+        // O separador egui é desligado; a borda superior da status bar é
+        // pintada explicitamente (o design a tem, 1px border-subtle).
+        .show_separator_line(false)
         .frame(
             egui::Frame::default()
                 .fill(p.surface_sunken)
