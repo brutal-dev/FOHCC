@@ -131,21 +131,6 @@ mod win {
     }
 
     #[repr(C)]
-    struct BitmapInfoHeader {
-        bi_size: u32,
-        bi_width: i32,
-        bi_height: i32,
-        bi_planes: u16,
-        bi_bit_count: u16,
-        bi_compression: u32,
-        bi_size_image: u32,
-        bi_xppm: i32,
-        bi_yppm: i32,
-        bi_clr_used: u32,
-        bi_clr_important: u32,
-    }
-
-    #[repr(C)]
     struct IconInfo {
         f_icon: i32,
         x_hotspot: u32,
@@ -240,74 +225,57 @@ mod win {
         s.encode_utf16().chain(iter::once(0)).collect()
     }
 
-    /// Ícone HICON a partir do logo RGBA (DIB 32bpp top-down + AND mask
-    /// bottom-up derivada do alfa; `CreateIconIndirect` junta as duas).
+    /// Ícone HICON a partir do logo RGBA.
+    ///
+    /// `CreateBitmap` recebe **bits brutos sem header** (o header DIB é
+    /// reconstruído a partir dos parâmetros, sempre bottom-up) — incluir o
+    /// header no buffer desloca as linhas e gera o artefato preto. Color:
+    /// DIB 32bpp bottom-up com alfa real no byte 4 (o shell do Win10/11 usa
+    /// o alpha para ícones 32bpp); AND mask derivada do alfa (1 =
+    /// transparente) como fallback.
     unsafe fn build_icon() -> *mut c_void {
         unsafe {
             let size = 64usize;
             let rgba = LOGO_RGBA;
-            let mut color = vec![0u8; 40 + size * size * 4];
-            let hdr = BitmapInfoHeader {
-                bi_size: 40,
-                bi_width: size as i32,
-                bi_height: -(size as i32), // top-down
-                bi_planes: 1,
-                bi_bit_count: 32,
-                bi_compression: 0,
-                bi_size_image: (size * size * 4) as u32,
-                bi_xppm: 0,
-                bi_yppm: 0,
-                bi_clr_used: 0,
-                bi_clr_important: 0,
-            };
-            std::ptr::copy_nonoverlapping(
-                &hdr as *const BitmapInfoHeader as *const u8,
-                color.as_mut_ptr(),
-                40,
-            );
+            // Color: bottom-up (CreateBitmap) + alpha.
+            let mut color = vec![0u8; size * size * 4];
             for y in 0..size {
+                let src_y = size - 1 - y;
                 for x in 0..size {
-                    let src = (y * size + x) * 4;
-                    let dst = 40 + (y * size + x) * 4;
+                    let src = (src_y * size + x) * 4;
+                    let dst = (y * size + x) * 4;
                     color[dst] = rgba[src + 2]; // B
                     color[dst + 1] = rgba[src + 1]; // G
                     color[dst + 2] = rgba[src]; // R
-                    color[dst + 3] = 0;
+                    color[dst + 3] = if rgba[src + 3] >= 128 { 255 } else { 0 };
                 }
             }
+            // AND mask: bottom-up, 1 = transparente.
             let row_bytes = size / 8;
-            let mut mask = vec![0u8; 40 + row_bytes * size];
-            let mhdr = BitmapInfoHeader {
-                bi_size: 40,
-                bi_width: size as i32,
-                bi_height: size as i32, // bottom-up
-                bi_planes: 1,
-                bi_bit_count: 1,
-                bi_compression: 0,
-                bi_size_image: (row_bytes * size) as u32,
-                bi_xppm: 0,
-                bi_yppm: 0,
-                bi_clr_used: 0,
-                bi_clr_important: 0,
-            };
-            std::ptr::copy_nonoverlapping(
-                &mhdr as *const BitmapInfoHeader as *const u8,
-                mask.as_mut_ptr(),
-                40,
-            );
+            let mut mask = vec![0u8; row_bytes * size];
             for y in 0..size {
-                let src_y = size - 1 - y; // DIB bottom-up
+                let src_y = size - 1 - y;
                 for x in 0..size {
                     let a = rgba[(src_y * size + x) * 4 + 3];
                     if a < 128 {
-                        mask[40 + y * row_bytes + x / 8] |= 0x80 >> (x % 8);
+                        mask[y * row_bytes + x / 8] |= 0x80 >> (x % 8);
                     }
                 }
             }
-            let hbm_color =
-                CreateBitmap(size as i32, size as i32, 1, 32, color.as_ptr() as *const c_void);
-            let hbm_mask =
-                CreateBitmap(size as i32, size as i32, 1, 1, mask.as_ptr() as *const c_void);
+            let hbm_color = CreateBitmap(
+                size as i32,
+                size as i32,
+                1,
+                32,
+                color.as_ptr() as *const c_void,
+            );
+            let hbm_mask = CreateBitmap(
+                size as i32,
+                size as i32,
+                1,
+                1,
+                mask.as_ptr() as *const c_void,
+            );
             let info = IconInfo {
                 f_icon: 1,
                 x_hotspot: 0,
