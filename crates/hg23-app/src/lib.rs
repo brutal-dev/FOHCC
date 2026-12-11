@@ -114,16 +114,21 @@ impl eframe::App for Hg23App {
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
+            // Largura estável do conteúdo (panel - insets): âncora o layout
+            // das páginas ao chrome, evitando que widgetsderiving largura de
+            // `available_width()` dentro do ScrollArea realimentem o próprio
+            // crescimento (loop de feedback que dilatava as linhas).
+            let content_w = ui.available_width() - 2.0 * theme::INSET_X;
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.add_space(theme::INSET_X);
                     match self.page {
-                        Page::Perfis => pages::page_perfis(ui, self),
-                        Page::Eq => pages::page_eq(ui, self),
-                        Page::Espacial => pages::page_espacial(ui, self),
-                        Page::Mic => pages::page_mic(ui, self),
-                        Page::Config => pages::page_config(ui, self),
+                        Page::Perfis => pages::page_perfis(ui, self, content_w),
+                        Page::Eq => pages::page_eq(ui, self, content_w),
+                        Page::Espacial => pages::page_espacial(ui, self, content_w),
+                        Page::Mic => pages::page_mic(ui, self, content_w),
+                        Page::Config => pages::page_config(ui, self, content_w),
                     }
                     ui.add_space(theme::INSET_X);
                 });
@@ -188,20 +193,15 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         .fit_to_exact_size(egui::Vec2::splat(theme::LOGO_PX)),
                 );
                 ui.add_space(theme::GAP_MD);
+                // Marca do projeto (FOHCC) + nome completo em variante.
                 ui.label(
-                    egui::RichText::new("Fantech HG23")
-                        .strong()
-                        .size(theme::T_APP_TITLE)
-                        .color(theme::TEXT),
-                );
-                ui.label(
-                    egui::RichText::new("Octane")
+                    egui::RichText::new("FOHCC")
                         .strong()
                         .size(theme::T_APP_TITLE)
                         .color(theme::ACCENT),
                 );
                 ui.label(
-                    egui::RichText::new("Control")
+                    egui::RichText::new("Fantech Octane HG23 Control Center")
                         .size(theme::T_BODY)
                         .color(theme::TEXT_VARIANT),
                 );

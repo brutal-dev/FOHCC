@@ -118,8 +118,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Reconectar" => "Reconnect",
             "Detalhe: {}" => "Detail: {}",
             "Filtro: {}" => "Filter: {}",
-            "HG23 Octane Control — controle de áudio sem firmware modificado. É uma reconstrução independente." => {
-                "HG23 Octane Control — audio control without modified firmware. An independent rebuild."
+            "FOHCC — Fantech Octane HG23 Control Center — controle de áudio sem firmware modificado; reconstrução independente." => {
+                "FOHCC — Fantech Octane HG23 Control Center — audio control without modified firmware; an independent rebuild."
             }
             "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação." => {
                 "RGB: the LEDs of this firmware are not software-controllable (empty MCU register space, including for the official DLL). Hence no lighting page."

@@ -19,8 +19,11 @@ fn on_off(lang: Lang, on: bool) -> &'static str {
 // Perfis
 // ---------------------------------------------------------------------------
 
-pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
+pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
+    // Largura estável ancorada ao chrome (ver `lib.rs`): evita feedback de
+    // layout dentro do ScrollArea.
+    ui.set_width(w);
     ui.horizontal_top(|ui| {
         // Coluna esquerda: lista de perfis (largura fixa; o card interno
         // preenche a largura disponível da coluna, não a linha inteira).
@@ -81,12 +84,16 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                 widgets::section_title(ui, tr(lang, "Perfil selecionado"));
                 ui.add_space(theme::GAP_SM);
 
-                // Renomear (TextEdit sempre ativo para o selecionado).
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr(lang, "Nome:")).color(theme::TEXT_VARIANT));
+                // Campos de formulário (padrão semântico `widgets::field`:
+                // rótulo em cima, controle expansível abaixo, GAP_MD entre
+                // blocos). Evita overflow e alinha os dois campos.
+                widgets::field(ui, tr(lang, "Nome:"), |ui| {
                     let mut name = app.current().name.clone();
                     if ui
-                        .add(egui::TextEdit::singleline(&mut name).desired_width(220.0))
+                        .add(
+                            egui::TextEdit::singleline(&mut name)
+                                .desired_width(ui.available_width()),
+                        )
                         .changed()
                     {
                         let trimmed = name.trim().to_string();
@@ -97,14 +104,17 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                     }
                 });
                 // Associação a programa (exe) em primeiro plano: digitação
-                // livre (nome) ou browse do .exe (caminho completo).
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr(lang, "Processo alvo:")).color(theme::TEXT_VARIANT));
+                // livre (nome) ou browse do .exe (caminho completo). O campo
+                // se expande; "Procurar…" tem largura fixa para não estourar
+                // a linha.
+                widgets::field(ui, tr(lang, "Processo alvo:"), |ui| {
                     let mut prog = app.current().program.clone().unwrap_or_default();
+                    const BROWSE_W: f32 = 96.0;
+                    let w = (ui.available_width() - theme::GAP_SM - BROWSE_W).max(60.0);
                     if ui
                         .add(
                             egui::TextEdit::singleline(&mut prog)
-                                .desired_width(200.0)
+                                .desired_width(w)
                                 .hint_text(tr(lang, "ex.: cs2.exe ou caminho…")),
                         )
                         .changed()
@@ -114,7 +124,8 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                             if trimmed.is_empty() { None } else { Some(trimmed) };
                         app.save_config();
                     }
-                    if widgets::text_button(ui, tr(lang, "Procurar…")).clicked() {
+                    ui.add_space(theme::GAP_SM);
+                    if widgets::fixed_button(ui, tr(lang, "Procurar…"), BROWSE_W).clicked() {
                         if let Some(path) = rfd::FileDialog::new()
                             .add_filter("Executável", &["exe"])
                             .pick_file()
@@ -125,7 +136,6 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                         }
                     }
                 });
-                ui.add_space(theme::GAP_MD);
 
                 // Resumo do perfil.
                 let p = app.current();
@@ -242,8 +252,9 @@ fn profile_row(ui: &mut egui::Ui, name: &str, selected: bool, active: bool) -> b
 // Equalizador
 // ---------------------------------------------------------------------------
 
-pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
+pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
+    ui.set_width(w);
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             widgets::section_title(ui, tr(lang, "Equalizador de 5 bandas"));
@@ -281,6 +292,8 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
                 label,
                 hg23_profile::DB_MIN..=hg23_profile::DB_MAX,
                 &mut app.current_mut().eq.bands_db[i],
+                0.0,
+                |v| format!("{:+.1} dB", v),
             );
             ui.add_space(theme::GAP_XS);
         }
@@ -373,8 +386,9 @@ fn eq_curve(ui: &mut egui::Ui, bands: &[f32; 5]) {
 // Espacial (Virtual 7.1 + efeito)
 // ---------------------------------------------------------------------------
 
-pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
+pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
+    ui.set_width(w);
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Virtual 7.1"));
         ui.add_space(theme::GAP_SM);
@@ -437,34 +451,37 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
 
     ui.add_space(theme::CARD_GAP);
 
-    // Status do filtro + aplicar.
-    ui.horizontal(|ui| {
-        let filter_ok = app
-            .device
-            .as_ref()
-            .map(|d| d.filter.is_some())
-            .unwrap_or(false);
-        widgets::status_dot(
-            ui,
-            if filter_ok {
-                theme::SUCCESS
-            } else {
-                theme::ERROR
-            },
-        );
-        ui.label(
-            RichText::new(if filter_ok {
-                tr(lang, "Filtro de áudio (UAExt) disponível")
-            } else {
-                tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
-            })
-            .size(theme::T_SMALL)
-            .color(theme::TEXT_VARIANT),
-        );
-        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                app.confirm_apply = true;
-            }
+    // Status do filtro + aplicar (dentro de um card, seguindo o padrão de
+    // conteúdo-aninhado das demais telas).
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            let filter_ok = app
+                .device
+                .as_ref()
+                .map(|d| d.filter.is_some())
+                .unwrap_or(false);
+            widgets::status_dot(
+                ui,
+                if filter_ok {
+                    theme::SUCCESS
+                } else {
+                    theme::ERROR
+                },
+            );
+            ui.label(
+                RichText::new(if filter_ok {
+                    tr(lang, "Filtro de áudio (UAExt) disponível")
+                } else {
+                    tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
+                })
+                .size(theme::T_SMALL)
+                .color(theme::TEXT_VARIANT),
+            );
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                    app.confirm_apply = true;
+                }
+            });
         });
     });
 }
@@ -484,8 +501,9 @@ fn effect_description(mode: u8) -> &'static str {
 // Microfone
 // ---------------------------------------------------------------------------
 
-pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
+pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
+    ui.set_width(w);
     // Dispositivo de captura.
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Dispositivo de captura"));
@@ -565,16 +583,17 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
             None => (80, false),
         };
 
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(tr(lang, "Volume:")).color(theme::TEXT_VARIANT));
-            // Rótulo lido antes do slider tomar `percent` emprestado.
-            let disp = format!("{percent}%");
-            ui.add(
-                egui::Slider::new(&mut percent, 0..=100)
-                    .trailing_fill(true)
-                    .text(disp),
-            );
-        });
+        // Volume com o mesmo padrão do EQ (coluna de rótulo + valor
+        // reservado à direita; passos inteiros).
+        let mut percent_f = percent as f32;
+        widgets::accent_slider(
+            ui,
+            tr(lang, "Volume:"),
+            0.0..=100.0,
+            &mut percent_f,
+            1.0,
+            |v| format!("{:.0}%", v),
+        );
         ui.add_space(theme::GAP_SM);
         widgets::toggle_switch(
             ui,
@@ -582,6 +601,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
             &mut muted,
             Some(icons::mic),
         );
+        percent = percent_f.round() as u8;
 
         // Escreve de volta no perfil sempre que mudar.
         let prof = app.ensure_mic_in_profile();
@@ -627,8 +647,9 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
 // Configurações
 // ---------------------------------------------------------------------------
 
-pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
+pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
+    ui.set_width(w);
     // Status do dispositivo.
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Dispositivo"));
@@ -713,7 +734,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            tr(lang, "HG23 Octane Control — controle de áudio sem firmware modificado. É uma reconstrução independente."),
+            tr(lang, "FOHCC — Fantech Octane HG23 Control Center — controle de áudio sem firmware modificado; reconstrução independente."),
         );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
@@ -741,11 +762,18 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
             ("Ctrl+Z", "Desfazer última aplicação"),
         ] {
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(combo)
-                        .monospace()
-                        .color(theme::ACCENT)
-                        .size(theme::T_MONO),
+                // Coluna fixa para o combo (alinha as descrições à direita).
+                ui.allocate_ui_with_layout(
+                    Vec2::new(120.0, 22.0),
+                    egui::Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.label(
+                            RichText::new(combo)
+                                .monospace()
+                                .color(theme::ACCENT)
+                                .size(theme::T_MONO),
+                        );
+                    },
                 );
                 ui.label(
                     RichText::new(tr(lang, desc))
