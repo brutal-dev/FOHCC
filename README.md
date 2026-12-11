@@ -36,6 +36,10 @@ modificar o firmware do dispositivo.
   `config.json`); o app reabre na última página usada.
 - **Interruptores liga/desliga clássicos** (trilho + knob) com ícone da
   função à esquerda do rótulo: EQ, 3D, Virtual 7.1 e mudo do mic.
+- **Presets verificados online** (`docs/PERFIS_VERIFICACAO.md`): curvas de EQ
+  e escolhas de 7.1/3D/efeito alinhadas ao consenso publicado (estéreo para
+  competitivo; uma só espacialização por uso), dentro das specs do headset
+  (5 bandas ±12 dB, drivers 50 mm, 20 Hz–20 kHz).
 - **Operação robusta**: reconexão com backoff, reaplicação do perfil ativo ao
   reconectar (EQ é volátil no power-cycle) e aviso quando o CAPTAIN oficial
   está em execução (disputa de HID).

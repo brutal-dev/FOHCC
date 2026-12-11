@@ -149,27 +149,43 @@ impl AudioProfile {
 
 /// Perfis embutidos (pontos de partida editáveis pelo usuário na UI).
 ///
+/// Valores verificados contra o consenso online (2026-12-10 — fontes e
+/// racional completos em `docs/PERFIS_VERIFICACAO.md`), respeitando o
+/// hardware do HG23 Octane: EQ de 5 bandas (60/300/1200/3600/12000 Hz,
+/// ±12 dB), drivers de 50 mm (20 Hz–20 kHz), surround virtual 7.1 e mic
+/// omni. Regra geral do consenso: **uma só espacialização por uso** (não
+/// empilhar 7.1 + 3D + reverb) e **estéreo para jogo competitivo**.
+///
 /// Racional de cada curva:
-/// - **FPS Competitivo**: passos/recarga vivem em 1-4 kHz; ruído de explosão
-///   e rumble em <300 Hz. Corte graves, brilho em médios-agudos; 7.1 ligado
-///   para noção de direção.
-/// - **Cinema**: curva em V (graves + agudos), 7.1 ligado e reverb Teatro.
-/// - **Música**: sorriso suave, sem surround (mixagem estéreo original).
-/// - **Voz/Chamadas**: presença vocal (+4/+4 dB em 1.2/3.6 kHz), graves e
-///   agudos cortados; mic em 90%.
-/// - **Streaming**: balanceado com leve peso em graves para gameplay/capture.
+/// - **FPS Competitivo**: consenso competitivo corta graves (<250 Hz, onde
+///   moram explosões/rumble que mascaram passos) e levanta presença
+///   1–4 kHz (textura/ataque dos passos); acima de 8 kHz flat (fadiga).
+///   Estéreo puro (7.1 OFF): o consenso de competitive FPS desliga surround
+///   virtual (smearing de cues temporais); 3D/reverb OFF (evitar empilhar
+///   processamento espacial).
+/// - **Cinema**: curva em V (impacto de graves + ar) com presença de diálogo
+///   em 1.2 kHz; 7.1 LIGADO (imersão cinematográfica — consenso favorece
+///   espacialização para conteúdo narrativo); reverb Teatro como camada de
+///   sala; 3D OFF (não empilhar com 7.1).
+/// - **Música**: sorriso suave (V leve — consenso Harman-ish: graves e ar
+///   acima, médios retos); estéreo puro (surround virtual degrada música).
+/// - **Voz/Chamadas**: corte de rumble (<300 Hz) + presença vocal 1.2/3.6 kHz
+///   em passos pequenos (passos de 1 dB, consenso anti-harsh); mic em 85%
+///   (headroom contra clipping em chat).
+/// - **Streaming**: levemente aquecido (graves + warmth para gameplay) com
+///   agudos controlados (playback do stream em caixas/earbuds varia).
 pub fn presets() -> Vec<AudioProfile> {
     let mut fps = AudioProfile::new("FPS Competitivo");
     fps.eq = EqProfile {
         enabled: true,
-        bands_db: [-5.0, -2.0, 3.0, 6.0, 3.0],
+        bands_db: [-5.0, -1.0, 3.0, 5.0, 1.0],
     };
-    fps.virtual71 = Virtual71Profile { enabled: true };
+    fps.virtual71 = Virtual71Profile { enabled: false };
 
     let mut cinema = AudioProfile::new("Cinema");
     cinema.eq = EqProfile {
         enabled: true,
-        bands_db: [5.0, 2.0, 0.0, 2.0, 4.0],
+        bands_db: [4.0, 1.0, 2.0, 2.0, 4.0],
     };
     cinema.virtual71 = Virtual71Profile { enabled: true };
     cinema.effect_mode = 1; // Teatro
@@ -177,23 +193,23 @@ pub fn presets() -> Vec<AudioProfile> {
     let mut musica = AudioProfile::new("Música");
     musica.eq = EqProfile {
         enabled: true,
-        bands_db: [3.0, 1.0, 0.0, 1.0, 3.0],
+        bands_db: [4.0, 0.0, 0.0, 1.0, 3.0],
     };
 
     let mut voz = AudioProfile::new("Voz / Chamadas");
     voz.eq = EqProfile {
         enabled: true,
-        bands_db: [-4.0, -2.0, 4.0, 4.0, 0.0],
+        bands_db: [-4.0, -1.0, 3.0, 4.0, 0.0],
     };
     voz.mic = Some(MicProfile {
-        percent: 90,
+        percent: 85,
         muted: false,
     });
 
     let mut streaming = AudioProfile::new("Streaming");
     streaming.eq = EqProfile {
         enabled: true,
-        bands_db: [2.0, 0.0, 1.0, 2.0, 2.0],
+        bands_db: [3.0, 0.0, 0.0, 1.0, 1.0],
     };
 
     vec![fps, cinema, musica, voz, streaming]
