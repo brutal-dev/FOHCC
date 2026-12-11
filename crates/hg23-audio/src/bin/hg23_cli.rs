@@ -266,6 +266,87 @@ fn cmd_apply(name: Option<String>, mic_idx: Option<usize>, confirm: bool) {
     println!("reverter 7.1/efeito (se aplicados): hg23-test filt71 --off --confirm  /  hg23-test filtfx --mode 0 --confirm");
 }
 
+/// `micmix` — caminho winmm/mixer do oficial. `micmix` (ou `micmix probe`)
+/// enumera dispositivos de mixer + controles (READ-ONLY); `micmix get <dev>
+/// <ctrl>` lê um controle (READ-ONLY); `micmix set <dev> <ctrl> <valor>`
+/// escreve — exige `--confirm`. IDs de controle em hex (ex.: 0x50030001).
+fn parse_ctrl(s: &str) -> Option<u32> {
+    u32::from_str_radix(s.trim_start_matches("0x"), 16).ok()
+}
+
+fn cmd_micmix_probe() {
+    let devs = hg23_audio::mixer::probe().unwrap_or_else(|e| exit2(&format!("probe: {e}")));
+    if devs.is_empty() {
+        println!("nenhum dispositivo de mixer encontrado");
+        return;
+    }
+    for d in &devs {
+        println!(
+            "[{}] {}  (MID=0x{:04X} PID=0x{:04X})",
+            d.id, d.name, d.mid, d.pid
+        );
+        for (li, l) in d.lines.iter().enumerate() {
+            println!("    line {li} \"{}\" — {} controle(s)", l.name, l.controls.len());
+            for c in &l.controls {
+                let tag = hg23_audio::mixer::official_tag(c.id)
+                    .map(|t| format!("   <- {t}"))
+                    .unwrap_or_default();
+                match c.value {
+                    Some(v) if c.boolean => println!(
+                        "      0x{:08X} \"{}\" = {}{}",
+                        c.id,
+                        c.name,
+                        if v != 0 { "ON" } else { "off" },
+                        tag
+                    ),
+                    Some(v) => println!(
+                        "      0x{:08X} \"{}\" = {} (faixa {}..={}){}",
+                        c.id, c.name, v, c.min, c.max, tag
+                    ),
+                    None => println!("      0x{:08X} \"{}\" = (não legível){}", c.id, c.name, tag),
+                }
+            }
+        }
+    }
+}
+
+fn cmd_micmix_get(dev: Option<usize>, ctrl: Option<u32>) {
+    let (Some(dev), Some(ctrl)) = (dev, ctrl) else {
+        exit2("use: micmix get <dev> <ctrl-hex>   (veja `micmix` para IDs)");
+    };
+    let (name, c) =
+        hg23_audio::mixer::read_control(dev, ctrl).unwrap_or_else(|e| exit2(&e));
+    println!("{} / 0x{:08X} \"{}\"", name, c.id, c.name);
+    if c.boolean {
+        println!("  valor = {}", if c.value.unwrap_or(0) != 0 { "ON" } else { "off" });
+    } else {
+        println!(
+            "  valor = {}  (faixa {}..={})",
+            c.value.map(|v| v.to_string()).unwrap_or_else(|| "?".into()),
+            c.min,
+            c.max
+        );
+    }
+}
+
+fn cmd_micmix_set(dev: Option<usize>, ctrl: Option<u32>, value: Option<u32>, confirm: bool) {
+    if !confirm {
+        exit2("recusa: escrita exige --confirm");
+    }
+    let (Some(dev), Some(ctrl), Some(value)) = (dev, ctrl, value) else {
+        exit2("use: micmix set <dev> <ctrl-hex> <valor> --confirm");
+    };
+    let readback = hg23_audio::mixer::write_control(dev, ctrl, value)
+        .unwrap_or_else(|e| exit2(&format!("set: {e}")));
+    println!(
+        "micmix set [{}][0x{ctrl:08X}] = {value}  (readback {readback})",
+        if readback == value { "OK" } else { "DIVERGE!" }
+    );
+    if readback != value {
+        exit2("readback divergente — verifique o controle (pode ser discreto/boost)");
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cmd = args.first().cloned().unwrap_or_default();
@@ -305,8 +386,20 @@ fn main() {
             cmd_3d(set, confirm);
         }
         "apply" => cmd_apply(pos.first().cloned(), mic_idx, confirm),
+        "micmix" => {
+            let sub = pos.first().map(String::as_str).unwrap_or("probe");
+            let dev = pos.get(1).and_then(|v| v.parse().ok());
+            let ctrl = pos.get(2).and_then(|v| parse_ctrl(v));
+            let value = pos.get(3).and_then(|v| v.parse().ok());
+            match sub {
+                "probe" => cmd_micmix_probe(),
+                "get" => cmd_micmix_get(dev, ctrl),
+                "set" => cmd_micmix_set(dev, ctrl, value, confirm),
+                other => exit2(&format!("micmix: subcomando desconhecido: {other}")),
+            }
+        }
         other => exit2(&format!(
-            "comando desconhecido: {other} (use: miclist | micinfo | micset | session | 3d | apply)"
+            "comando desconhecido: {other} (use: miclist | micinfo | micset | session | 3d | apply | micmix)"
         )),
     }
 }

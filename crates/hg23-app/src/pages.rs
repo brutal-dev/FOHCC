@@ -589,7 +589,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap."),
+            tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)."),
         );
     });
 }

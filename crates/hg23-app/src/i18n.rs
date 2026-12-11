@@ -106,6 +106,9 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap." => {
                 "The original also exposes device-USB-mixer Gain/Mute/Boost (winmm path); the rebuild keeps the endpoint because it is fully reversible — roadmap item."
             }
+            "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)." => {
+                "The original also exposes device-USB-mixer Gain/Mute/Boost (winmm path); verified: on this driver the mixer only has the standard controls (mute/volume), no vendor Gain/Boost — the endpoint remains the app's path; the mixer stays as a CLI complement (`micmix`)."
+            }
             // Configurações.
             "Dispositivo" => "Device",
             "Headset HG23 conectado (HID + filtro UAExt)" => "HG23 headset connected (HID + UAExt filter)",

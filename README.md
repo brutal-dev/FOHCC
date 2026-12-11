@@ -182,9 +182,11 @@ Itens pedidos que ainda **não** estão na v1.0 (todos viáveis, pendentes de
 verificação na máquina do usuário):
 
 - **Tray icon** (minimizar para a bandeja) — crate `tray-icon`.
-- **Mic via mixer USB do dispositivo** (caminho winmm do original:
-  Gain/Mute/Boost) — requer confirmar qual caminho oficial este dispositivo
-  usa (mixer vs endpoint) e FFI winmm; o caminho endpoint já funciona.
+- **Mic via mixer USB do dispositivo** (caminho winmm do original) —
+  verificado empiricamente e implementado como complemento na CLI
+  (`hg23-cli micmix`): neste driver o mixer expõe apenas os controles padrão
+  (mute/volume), sem Gain/Boost do fabricante; o caminho endpoint continua
+  como padrão do app.
 - **Hotkeys globais** (funcionam com o app em segundo plano) —
   `RegisterHotKey` em thread dedicada + canal `mpsc`.
 - **Associação automática de perfil a programas/jogos** — polling da janela
