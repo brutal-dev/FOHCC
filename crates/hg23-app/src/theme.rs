@@ -46,6 +46,11 @@ pub struct Palette {
     // Controles.
     pub knob: Color32,
     pub focus_ring: Color32,
+    /// Trilho do switch ligado: verde contido (success ~35% sobre elevated
+    /// no dark, ~25% sobre card no light) — função ativa sem saturar.
+    pub switch_on_track: Color32,
+    /// Anel do knob do switch ligado (light: success 1.5px; dark: nenhum).
+    pub switch_on_knob_ring: Color32,
 }
 
 pub const DARK: Palette = Palette {
@@ -66,6 +71,8 @@ pub const DARK: Palette = Palette {
     info: Color32::from_rgb(0x6A, 0xA6, 0xE8),
     knob: Color32::from_rgb(0xF5, 0xEF, 0xEB),
     focus_ring: Color32::from_rgb(0xF5, 0xEF, 0xEB),
+    switch_on_track: Color32::from_rgb(0x33, 0x55, 0x36),
+    switch_on_knob_ring: Color32::TRANSPARENT,
 };
 
 pub const LIGHT: Palette = Palette {
@@ -86,6 +93,8 @@ pub const LIGHT: Palette = Palette {
     info: Color32::from_rgb(0x2B, 0x6C, 0xB8),
     knob: Color32::from_rgb(0xFF, 0xFF, 0xFF),
     focus_ring: Color32::from_rgb(0x20, 0x1A, 0x17),
+    switch_on_track: Color32::from_rgb(0xC7, 0xDE, 0xCF),
+    switch_on_knob_ring: Color32::from_rgb(0x1F, 0x7A, 0x3E),
 };
 
 impl Theme {
@@ -161,6 +170,8 @@ pub const SLIDER_LABEL_W: f32 = 72.0;
 pub const SLIDER_VALUE_W: f32 = 64.0;
 /// Tamanho da textura embutida do logo (64x64) — tray/exe.
 pub const LOGO_SIZE: usize = 64;
+/// Tamanho exibido do logo na topbar (v1.0.0: 30px).
+pub const LOGO_PX: f32 = 30.0;
 
 // ---- Visuals ----------------------------------------------------------------
 

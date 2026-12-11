@@ -279,6 +279,11 @@ pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respon
 /// Chip de opção (seleção única, `aria-pressed` no handoff): 32px, raio 8,
 /// meta forte; ativo = preenchido com o acento. Retorna `true` se clicado.
 pub fn chip_option(ui: &mut egui::Ui, text: &str, active: bool) -> bool {
+    chip_option_w(ui, text, active, None)
+}
+
+/// Chip de opção com largura fixa (grid 5×2 de idiomas: colunas iguais).
+pub fn chip_option_w(ui: &mut egui::Ui, text: &str, active: bool, width: Option<f32>) -> bool {
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
         f.layout_no_wrap(
@@ -287,7 +292,7 @@ pub fn chip_option(ui: &mut egui::Ui, text: &str, active: bool) -> bool {
             Color32::WHITE,
         )
     });
-    let w = galley.size().x + 2.0 * 12.0;
+    let w = width.unwrap_or(galley.size().x + 2.0 * 12.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::CHIP_H), egui::Sense::click());
     let pressed = resp.is_pointer_button_down_on();
     let (fill, txt) = if active {
@@ -349,12 +354,129 @@ pub fn chip_tag(ui: &mut egui::Ui, text: &str, success: bool) {
     ));
 }
 
+/// Chip de resumo de estado (design S1/S4): `[ícone opcional 18][gap 8]` +
+/// chip 32px raio 8; função ativa = tint verde contido (`chip-on`), inativo
+/// = neutral elevated. O ícone (se houver) segue o estado.
+pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: bool) {
+    let p = theme::pal();
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_META),
+            Color32::WHITE,
+        )
+    });
+    let chip_w = galley.size().x + 2.0 * 12.0;
+    let icon_w = if icon.is_some() {
+        theme::ICON_SIZE + theme::S2
+    } else {
+        0.0
+    };
+    let (total, _) = ui.allocate_exact_size(
+        Vec2::new(icon_w + chip_w, theme::CHIP_H),
+        egui::Sense::hover(),
+    );
+    if let Some(kind) = icon {
+        let ir = egui::Rect::from_center_size(
+            egui::pos2(total.left() + theme::ICON_SIZE / 2.0, total.center().y),
+            Vec2::splat(theme::ICON_SIZE),
+        );
+        draw_state_icon(ui.painter(), kind, ir, on);
+    }
+    let cr = egui::Rect::from_min_max(
+        egui::pos2(total.left() + icon_w, total.top()),
+        egui::pos2(total.right(), total.bottom()),
+    );
+    let (fill, border) = if on {
+        (p.switch_on_track, p.switch_on_track)
+    } else {
+        (p.surface_elevated, p.border_subtle)
+    };
+    ui.painter().rect(
+        cr,
+        egui::CornerRadius::same(theme::R_MD as u8),
+        fill,
+        egui::Stroke::new(1.0, border),
+        egui::StrokeKind::Inside,
+    );
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        cr.center() - galley.size() / 2.0,
+        galley,
+        p.text_secondary,
+    ));
+}
+
+/// Toggle de tema da topbar (design `.theme-toggle`): pill 28px, transparente
+/// + borda sutil, meta secundário. Retorna `true` se clicado.
+pub fn theme_toggle(ui: &mut egui::Ui, text: &str) -> bool {
+    let p = theme::pal();
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_META),
+            Color32::WHITE,
+        )
+    });
+    let w = galley.size().x + 2.0 * 12.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), egui::Sense::click());
+    let hovered = resp.hovered();
+    let fill = if hovered {
+        p.surface_elevated
+    } else {
+        Color32::TRANSPARENT
+    };
+    let txt = if hovered { p.text_primary } else { p.text_secondary };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(255),
+        fill,
+        egui::Stroke::new(1.0, p.border_subtle),
+        egui::StrokeKind::Inside,
+    );
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        rect.center() - galley.size() / 2.0,
+        galley,
+        txt,
+    ));
+    resp.clicked()
+}
+
 // ---- Switch -----------------------------------------------------------------
 
-/// Switch 44×24 (knob 18, pill): on = acento; off = elevated + borda sutil;
-/// disabled dessaturado. Retorna `true` se mudou neste frame.
+/// Pinta o switch 44×24 (knob 18, pill) num retângulo: on = verde contido
+/// (`switch_on_track`); off = elevated + borda sutil; disabled dessaturado.
+/// No light o knob ganha anel 1.5px de sucesso; no dark, sem anel.
+fn paint_switch(p: &theme::Palette, painter: &egui::Painter, rect: egui::Rect, value: bool, enabled: bool) {
+    let rounding = egui::CornerRadius::same(255);
+    let (fill, border, knob, ring) = if !enabled {
+        (
+            mix(if value { p.switch_on_track } else { p.surface_elevated }, p.surface_base, 0.55),
+            mix(p.border_subtle, p.surface_base, 0.55),
+            mix(p.knob, p.surface_base, 0.45),
+            Color32::TRANSPARENT,
+        )
+    } else if value {
+        (p.switch_on_track, p.switch_on_track, p.knob, p.switch_on_knob_ring)
+    } else {
+        (p.surface_elevated, p.border_subtle, p.knob, Color32::TRANSPARENT)
+    };
+    painter.rect(rect, rounding, fill, egui::Stroke::new(1.0, border), egui::StrokeKind::Inside);
+    let k = theme::SWITCH_KNOB;
+    let cx = if value {
+        rect.right() - 2.0 - k / 2.0
+    } else {
+        rect.left() + 2.0 + k / 2.0
+    };
+    let knob_stroke = if ring.a() > 0 {
+        egui::Stroke::new(1.5, ring)
+    } else {
+        egui::Stroke::NONE
+    };
+    painter.circle(egui::pos2(cx, rect.center().y), k / 2.0, knob, knob_stroke);
+}
+
+/// Switch isolado. Retorna `true` se mudou neste frame.
 pub fn switch(ui: &mut egui::Ui, value: &mut bool, enabled: bool) -> bool {
-    let p = theme::pal();
     let (rect, resp) = ui.allocate_exact_size(
         Vec2::new(theme::SWITCH_W, theme::SWITCH_H),
         if enabled {
@@ -363,32 +485,73 @@ pub fn switch(ui: &mut egui::Ui, value: &mut bool, enabled: bool) -> bool {
             egui::Sense::hover()
         },
     );
-    let rounding = egui::CornerRadius::same(255);
-    let (fill, border, knob) = if !enabled {
-        (
-            mix(if *value { p.accent } else { p.surface_elevated }, p.surface_base, 0.55),
-            mix(p.border_subtle, p.surface_base, 0.55),
-            mix(p.knob, p.surface_base, 0.45),
-        )
-    } else if *value {
-        (p.accent, p.accent, p.knob)
-    } else {
-        (p.surface_elevated, p.border_subtle, p.knob)
-    };
-    ui.painter().rect(rect, rounding, fill, egui::Stroke::new(1.0, border), egui::StrokeKind::Inside);
-    let k = theme::SWITCH_KNOB;
-    let cx = if *value {
-        rect.right() - 2.0 - k / 2.0
-    } else {
-        rect.left() + 2.0 + k / 2.0
-    };
-    ui.painter()
-        .circle(egui::pos2(cx, rect.center().y), k / 2.0, knob, egui::Stroke::NONE);
+    paint_switch(&theme::pal(), ui.painter(), rect, *value, enabled);
     if enabled && resp.clicked() {
         *value = !*value;
         return true;
     }
     false
+}
+
+/// Par de estado (design `.pair`): ícone monoline 18px + switch, gap 8.
+/// A cor do ícone segue o estado (success quando on, tertiary quando off).
+pub fn switch_with_icon(
+    ui: &mut egui::Ui,
+    icon: StateIcon,
+    value: &mut bool,
+    enabled: bool,
+) -> bool {
+    let total_w = theme::ICON_SIZE + theme::S2 + theme::SWITCH_W;
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(total_w, theme::SWITCH_H.max(theme::ICON_SIZE)),
+        if enabled {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
+    );
+    let cy = rect.center().y;
+    let icon_rect = egui::Rect::from_center_size(
+        egui::pos2(rect.left() + theme::ICON_SIZE / 2.0, cy),
+        Vec2::splat(theme::ICON_SIZE),
+    );
+    draw_state_icon(ui.painter(), icon, icon_rect, *value);
+    let sw_rect = egui::Rect::from_min_max(
+        egui::pos2(rect.right() - theme::SWITCH_W, cy - theme::SWITCH_H / 2.0),
+        egui::pos2(rect.right(), cy + theme::SWITCH_H / 2.0),
+    );
+    paint_switch(&theme::pal(), ui.painter(), sw_rect, *value, enabled);
+    if enabled && resp.clicked() {
+        *value = !*value;
+        return true;
+    }
+    false
+}
+
+/// Linha de par de estado: `[ícone][switch][rótulo]` (design S2: rótulo à
+/// direita do switch; gap 8). Retorna `true` se o switch mudou.
+pub fn state_switch_row(
+    ui: &mut egui::Ui,
+    icon: StateIcon,
+    label: Option<&str>,
+    value: &mut bool,
+    enabled: bool,
+) -> bool {
+    let p = theme::pal();
+    let mut changed = false;
+    // rtl: rótulo adicionado primeiro fica à direita do switch.
+    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+        ui.spacing_mut().item_spacing = Vec2::new(theme::S2, 0.0);
+        if let Some(l) = label {
+            ui.label(
+                RichText::new(l)
+                    .size(theme::T_BODY)
+                    .color(if enabled { p.text_secondary } else { p.text_tertiary }),
+            );
+        }
+        changed = switch_with_icon(ui, icon, value, enabled);
+    });
+    changed
 }
 
 /// Linha switch: rótulo à esquerda (corpo), switch à direita.
@@ -406,6 +569,62 @@ pub fn switch_row(ui: &mut egui::Ui, label: &str, value: &mut bool, enabled: boo
         });
     });
     changed
+}
+
+// ---- Ícones de estado -------------------------------------------------------
+
+/// Ícones monoline 18px de estado das funções (handoff: EQ = barras;
+/// 3D = órbita; 7.1 = surround; Efeito = ondas; Mic = cápsula+haste+base).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StateIcon {
+    Eq,
+    Orbit3D,
+    Surround71,
+    Waves,
+    Mic,
+}
+
+/// Pinta o ícone de estado (viewBox 18×18 escalado ao rect): cor = sucesso
+/// quando `on`, tertiary quando off (nunca só cor: forma + switch confirmam).
+pub fn draw_state_icon(painter: &egui::Painter, kind: StateIcon, rect: egui::Rect, on: bool) {
+    let p = theme::pal();
+    let col = if on { p.success } else { p.text_tertiary };
+    let s = rect.width() / 18.0;
+    let pt = |x: f32, y: f32| egui::pos2(rect.left() + x * s, rect.top() + y * s);
+    let stroke = egui::Stroke::new(1.5 * s, col);
+    match kind {
+        StateIcon::Eq => {
+            for (x, y0, y1) in [(4.0f32, 6.0f32, 12.0f32), (9.0, 4.0, 14.0), (14.0, 8.0, 12.0)] {
+                painter.line_segment([pt(x, y0), pt(x, y1)], stroke);
+            }
+        }
+        StateIcon::Orbit3D => {
+            painter.circle(pt(9.0, 9.0), 7.0 * s, Color32::TRANSPARENT, stroke);
+            painter.circle_filled(pt(9.0, 9.0), 2.0 * s, col);
+        }
+        StateIcon::Surround71 => {
+            painter.circle(pt(9.0, 9.0), 7.0 * s, Color32::TRANSPARENT, stroke);
+            for (x, y) in [(1.8f32, 9.0f32), (16.2, 9.0), (9.0, 1.8), (9.0, 16.2)] {
+                painter.circle_filled(pt(x, y), 1.2 * s, col);
+            }
+        }
+        StateIcon::Waves => {
+            painter.circle(pt(9.0, 9.0), 6.0 * s, Color32::TRANSPARENT, stroke);
+            painter.circle(pt(9.0, 9.0), 3.0 * s, Color32::TRANSPARENT, stroke);
+        }
+        StateIcon::Mic => {
+            let cap = egui::Rect::from_min_max(pt(6.0, 1.0), pt(12.0, 10.0));
+            painter.rect(
+                cap,
+                egui::CornerRadius::same((3.0 * s) as u8),
+                Color32::TRANSPARENT,
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.line_segment([pt(9.0, 10.0), pt(9.0, 13.0)], stroke);
+            painter.line_segment([pt(5.0, 13.0), pt(13.0, 13.0)], stroke);
+        }
+    }
 }
 
 // ---- Slider -----------------------------------------------------------------

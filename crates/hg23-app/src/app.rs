@@ -136,6 +136,8 @@ pub struct Hg23App {
     pub confirm_reset: bool,
     /// Diálogo "Sobre" aberto (menu da topbar).
     pub show_about: bool,
+    /// Corpo "Detalhes técnicos" expandido (toggle quiet em S4).
+    pub tech_details_open: bool,
 
     // --- otimizações de operação ---
     /// O CAPTAIN Audio 7.1 oficial está em execução (disputa de HID).
@@ -187,6 +189,7 @@ impl Hg23App {
             confirm_delete: None,
             confirm_reset: false,
             show_about: false,
+            tech_details_open: false,
             captain_running: false,
             device_was_present: false,
             retry_at: std::time::Instant::now(),

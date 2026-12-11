@@ -7,7 +7,7 @@
 //! dentro da faixa ±12 dB; a gravação no firmware continua passando pela
 //! confirmação de aplicação.
 
-use eframe::egui::{self, Align, Align2, RichText, Vec2};
+use eframe::egui::{self, Align, Align2, Color32, RichText, Vec2};
 
 use crate::{
     app::{Hg23App, Page, StatusKind},
@@ -55,25 +55,37 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         tr(lang, "Selecione um perfil, revise o resumo e aplique no headset."),
     );
 
-    // Chips de resumo do perfil em edição.
+    // Chips de resumo do perfil em edição (design: ícone de estado ao lado;
+    // função ativa ganha tint verde contido).
     let p = app.current();
+    let mic_on = p.mic.as_ref().map(|m| !m.muted).unwrap_or(false);
     let mic_txt = match &p.mic {
         Some(m) => format!("{}%{}", m.percent, if m.muted { " M" } else { "" }),
         None => "—".into(),
     };
     ui.horizontal_wrapped(|ui| {
-        widgets::chip_tag(ui, &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)), false);
-        ui.add_space(theme::S2);
-        widgets::chip_tag(ui, &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)), false);
-        ui.add_space(theme::S2);
-        widgets::chip_tag(
+        ui.spacing_mut().item_spacing = Vec2::new(theme::S2, theme::S2);
+        widgets::chip_tagged(
             ui,
-            &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
-            false,
+            Some(widgets::StateIcon::Eq),
+            &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)),
+            p.eq.enabled,
         );
-        ui.add_space(theme::S2);
-        widgets::chip_tag(
+        widgets::chip_tagged(
             ui,
+            Some(widgets::StateIcon::Orbit3D),
+            &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)),
+            p.three_d,
+        );
+        widgets::chip_tagged(
+            ui,
+            Some(widgets::StateIcon::Surround71),
+            &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
+            p.virtual71.enabled,
+        );
+        widgets::chip_tagged(
+            ui,
+            Some(widgets::StateIcon::Waves),
             &format!(
                 "{} {}",
                 tr(lang, "Efeito:"),
@@ -85,10 +97,14 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                         .unwrap_or("?")
                 )
             ),
-            false,
+            p.effect_mode != 0,
         );
-        ui.add_space(theme::S2);
-        widgets::chip_tag(ui, &format!("{} {}", tr(lang, "Mic"), mic_txt), false);
+        widgets::chip_tagged(
+            ui,
+            Some(widgets::StateIcon::Mic),
+            &format!("{} {}", tr(lang, "Mic"), mic_txt),
+            mic_on,
+        );
     });
     ui.add_space(theme::S4);
 
@@ -244,25 +260,27 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         ui.horizontal(|ui| {
             widgets::section_title(ui, tr(lang, "Bandas"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                // rtl: rótulo adicionado primeiro fica à direita do switch.
-                ui.label(
-                    RichText::new(tr(lang, "EQ ativo"))
-                        .size(theme::T_BODY)
-                        .color(theme::pal().text_primary),
-                );
+                // rtl: par EQ adicionado primeiro fica à direita; gap 16.
+                ui.spacing_mut().item_spacing = Vec2::new(theme::S4, 0.0);
                 let mut eq_en = app.current().eq.enabled;
-                if widgets::switch(ui, &mut eq_en, true) {
+                if widgets::state_switch_row(
+                    ui,
+                    widgets::StateIcon::Eq,
+                    Some(tr(lang, "EQ ativo")),
+                    &mut eq_en,
+                    true,
+                ) {
                     app.current_mut().eq.enabled = eq_en;
                     app.save_config();
                 }
-                ui.add_space(theme::S4);
-                ui.label(
-                    RichText::new(tr(lang, "3D espacial"))
-                        .size(theme::T_BODY)
-                        .color(theme::pal().text_primary),
-                );
                 let mut td = app.current().three_d;
-                if widgets::switch(ui, &mut td, true) {
+                if widgets::state_switch_row(
+                    ui,
+                    widgets::StateIcon::Orbit3D,
+                    Some(tr(lang, "3D espacial")),
+                    &mut td,
+                    true,
+                ) {
                     app.current_mut().three_d = td;
                     app.save_config();
                 }
@@ -399,13 +417,19 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     );
     ui.add_space(theme::CARD_GAP);
 
-    // Card Virtual 7.1 (título + switch no header).
+    // Card Virtual 7.1 (título + par de estado no header: ícone surround).
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             widgets::section_title(ui, tr(lang, "Virtual 7.1"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 let mut v71 = app.current().virtual71.enabled;
-                if widgets::switch(ui, &mut v71, true) {
+                if widgets::state_switch_row(
+                    ui,
+                    widgets::StateIcon::Surround71,
+                    None,
+                    &mut v71,
+                    true,
+                ) {
                     app.current_mut().virtual71.enabled = v71;
                     app.save_config();
                 }
@@ -526,8 +550,9 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     // Card: controle de volume/mute.
     widgets::card(ui, |ui| {
         let (dev_vol, dev_mute) = app.mic_current_state().unwrap_or((0, false));
-        widgets::chip_tag(
+        widgets::chip_tagged(
             ui,
+            None,
             &tf!(
                 tr(lang, "No sistema agora: {}% · {}"),
                 dev_vol,
@@ -555,7 +580,19 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             |v| format!("{:.0}%", v),
         );
         ui.add_space(theme::S3);
-        widgets::switch_row(ui, tr(lang, "Mudo"), &mut muted, true);
+        // Linha Muted (design: rótulo meta à esquerda; par de estado à direita).
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(tr(lang, "Mudo"))
+                    .size(theme::T_META)
+                    .color(theme::pal().text_secondary),
+            );
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::switch_with_icon(ui, widgets::StateIcon::Mic, &mut muted, true) {
+                    // valor sincronizado abaixo (mesmo bloco de persistência).
+                }
+            });
+        });
         percent = percent_f.round() as u8;
 
         let prof = app.ensure_mic_in_profile();
@@ -567,20 +604,22 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
 
         ui.add_space(theme::S3);
         widgets::divider(ui);
-        egui::CollapsingHeader::new(tr(lang, "Detalhes técnicos"))
-            .default_open(false)
-            .show(ui, |ui| {
-                ui.add_space(theme::S2);
-                widgets::desc(
-                    ui,
-                    tr(lang, "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset."),
-                );
-                ui.add_space(theme::S2);
-                widgets::desc(
-                    ui,
-                    tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)."),
-                );
-            });
+        // "Detalhes técnicos": botão quiet que alterna o corpo (design S4).
+        if widgets::quiet_button(ui, tr(lang, "Detalhes técnicos")).clicked() {
+            app.tech_details_open = !app.tech_details_open;
+        }
+        if app.tech_details_open {
+            ui.add_space(theme::S3);
+            widgets::meta(
+                ui,
+                tr(lang, "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset."),
+            );
+            ui.add_space(theme::S2);
+            widgets::meta(
+                ui,
+                tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)."),
+            );
+        }
     });
 }
 
@@ -648,41 +687,37 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     });
     ui.add_space(theme::CARD_GAP);
 
-    // Card: idioma (chips com nomes nativos).
+    // Card: idioma — grid 5×2 de colunas iguais (design: chips 100% da
+    // coluna, gap 8, rótulos centrados).
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Idioma"));
         ui.add_space(theme::S3);
-        ui.horizontal_wrapped(|ui| {
-            for lang_opt in crate::i18n::Lang::ALL {
-                let active = app.lang == lang_opt;
-                if widgets::chip_option(ui, lang_opt.native_name(), active) && !active {
-                    app.lang = lang_opt;
-                    app.save_config();
-                    app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);
-                }
-                ui.add_space(theme::S2);
+        const COLS: usize = 5;
+        let gap = theme::S2;
+        let col_w =
+            ((ui.available_width() - gap * (COLS - 1) as f32) / COLS as f32).max(96.0);
+        for (row, chunk) in crate::i18n::Lang::ALL.chunks(COLS).enumerate() {
+            if row > 0 {
+                ui.add_space(gap);
             }
-        });
-    });
-    ui.add_space(theme::CARD_GAP);
-
-    // Card: tema (dark/light do redesign).
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Tema"));
-        ui.add_space(theme::S3);
-        ui.horizontal(|ui| {
-            for (t, label) in [
-                (crate::theme::Theme::Dark, tr(lang, "Escuro")),
-                (crate::theme::Theme::Light, tr(lang, "Claro")),
-            ] {
-                let active = app.theme == t;
-                if widgets::chip_option(ui, label, active) && !active {
-                    app.theme = t;
-                    app.save_config();
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(gap, 0.0);
+                for lang_opt in chunk {
+                    let active = app.lang == *lang_opt;
+                    if widgets::chip_option_w(
+                        ui,
+                        lang_opt.native_name(),
+                        active,
+                        Some(col_w),
+                    ) && !active
+                    {
+                        app.lang = *lang_opt;
+                        app.save_config();
+                        app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);
+                    }
                 }
-                ui.add_space(theme::S2);
-            }
-        });
+            });
+        }
     });
     ui.add_space(theme::CARD_GAP);
 
@@ -711,31 +746,67 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
 // Action bar sticky (S2/S3/S4) — dispatcher chamado pelo chrome em lib.rs.
 // ---------------------------------------------------------------------------
 
+/// Largura que um botão semantic (variant) ocupará: galley + padding 16×2,
+/// mínimo 64 (mesma régua de `semantic_button`).
+fn btn_width(ui: &egui::Ui, text: &str) -> f32 {
+    let g = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_BODY),
+            Color32::WHITE,
+        )
+    });
+    (g.size().x + 32.0).max(64.0)
+}
+
 pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
     let lang = app.lang;
     let p = theme::pal();
-    // wrapped: o hint pode ocupar 2 linhas (design S4) em vez de vazar
-    // sob os botões quando a largura apertada.
-    ui.horizontal_wrapped(|ui| {
-        ui.add_space(theme::S4);
-        let hint = match page {
-            Page::Eq => {
-                let bands = &app.current().eq.bands_db;
-                if bands.iter().all(|b| *b == 0.0) {
-                    tr(lang, "Resposta flat = nenhuma banda reforçada ou cortada.")
-                } else {
-                    tr(lang, "Curva personalizada — aplique para gravar no headset.")
-                }
+    let hint = match page {
+        Page::Eq => {
+            let bands = &app.current().eq.bands_db;
+            if bands.iter().all(|b| *b == 0.0) {
+                tr(lang, "Resposta flat = nenhuma banda reforçada ou cortada.")
+            } else {
+                tr(lang, "Curva personalizada — aplique para gravar no headset.")
             }
-            Page::Espacial => tr(lang, "Alterações valem para a sessão ativa do dispositivo."),
-            Page::Mic => tr(lang, "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware."),
-            _ => "",
-        };
-        ui.label(
-            RichText::new(hint)
-                .size(theme::T_META)
-                .color(p.text_tertiary),
-        );
+        }
+        Page::Espacial => tr(lang, "Alterações valem para a sessão ativa do dispositivo."),
+        Page::Mic => tr(lang, "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware."),
+        _ => "",
+    };
+    // Botões à direita: reserva medida da largura para o hint quebrar em até
+    // 2 linhas na própria coluna (design S4) em vez de vazar sob eles.
+    let btn_texts: Vec<String> = match page {
+        Page::Eq => vec![
+            "Flat (0 dB)".to_string(),
+            tr(lang, "Ler do dispositivo").to_string(),
+            tr(lang, "Aplicar no dispositivo").to_string(),
+        ],
+        Page::Espacial => vec![tr(lang, "Aplicar no dispositivo").to_string()],
+        Page::Mic => vec![
+            tr(lang, "Ler do sistema").to_string(),
+            tr(lang, "Aplicar agora no sistema").to_string(),
+            tr(lang, "Aplicar no dispositivo").to_string(),
+        ],
+        _ => vec![],
+    };
+    let reserved: f32 = btn_texts.iter().map(|t| btn_width(ui, t)).sum::<f32>()
+        + theme::S3 * (btn_texts.len().saturating_sub(1)) as f32
+        + theme::S4;
+    let hint_w = (ui.available_width() - reserved - 2.0 * theme::S4).max(240.0);
+    ui.horizontal(|ui| {
+        ui.add_space(theme::S4);
+        // Bloco de largura fixa: o label quebra em N linhas na coluna do
+        // hint (egui envolve no espaço disponível do bloco).
+        ui.vertical(|ui| {
+            ui.set_width(hint_w);
+            ui.label(
+                RichText::new(hint)
+                    .size(theme::T_META)
+                    .color(p.text_tertiary),
+            );
+        });
         // rtl: primeiro adicionado fica à direita (primária por último à esquerda?
         // ordem de adição: Apply, secundários — na tela a primária fica à direita).
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {

@@ -1,11 +1,12 @@
 //! # hg23-app — UI do controle do Fantech HG23 Octane
 //!
 //! egui/eframe com o design **Redesign v1** (handoff Figma "FOHCC / Semantic"):
-//! paletas dark/light em `theme.rs`, chrome de 48px (topbar sunken com
-//! monograma "FO"), sidebar 220px com pill ativa + barra de acento, status bar
-//! de 32px e action bar sticky por página. Navegação lateral de 5 páginas
-//! (`pages.rs`) com ícones vetoriais (`icons.rs`). O estado e a lógica de
-//! dispositivo ficam em `app.rs`. UI em 10 línguas via `i18n/`.
+//! paletas dark/light em `theme.rs`, chrome de 48px (topbar sunken com o logo
+//! padrão v1.0.0 + toggle de tema), sidebar 220px com pill ativa + barra de
+//! acento, status bar de 32px e action bar sticky por página. Navegação
+//! lateral de 5 páginas (`pages.rs`) com ícones vetoriais (`icons.rs`). O
+//! estado e a lógica de dispositivo ficam em `app.rs`. UI em 10 línguas via
+//! `i18n/`.
 //!
 //! Regra de segurança do projeto: **toda escrita no dispositivo passa por um
 //! diálogo de confirmação** e é reversível (EQ via estado anterior lido do
@@ -52,6 +53,15 @@ macro_rules! tf {
 /// Logo original (CAPTAIN Audio 7.1), 64x64 RGBA separado, embutido em
 /// compile-time para a topbar e o ícone da janela.
 const LOGO_RGBA: &[u8] = include_bytes!("../../../assets/logo.rgba");
+
+/// Textura do logo (carregada uma única vez pelo contexto).
+fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
+    let img = egui::ColorImage::from_rgba_unmultiplied(
+        [theme::LOGO_SIZE, theme::LOGO_SIZE],
+        LOGO_RGBA,
+    );
+    ctx.load_texture("hg23-logo", img, egui::TextureOptions::LINEAR)
+}
 
 /// Abre a janela do app.
 pub fn run() {
@@ -217,24 +227,11 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.add_space(theme::S4);
-                // Monograma "FO": quadrado arredondado no acento (design).
-                let (rect, _) = ui.allocate_exact_size(
-                    egui::Vec2::splat(24.0),
-                    egui::Sense::hover(),
-                );
-                ui.painter().rect(
-                    rect,
-                    egui::CornerRadius::same(theme::R_SM as u8),
-                    p.accent,
-                    egui::Stroke::NONE,
-                    egui::StrokeKind::Inside,
-                );
-                ui.painter().text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "FO",
-                    egui::FontId::proportional(10.0),
-                    p.on_accent,
+                // Logo padrão v1.0.0 (mesmo asset do tray e do ícone da
+                // janela), como no design a marca do app na topbar.
+                ui.add(
+                    egui::Image::from_texture(&logo_texture(ui.ctx()))
+                        .fit_to_exact_size(egui::Vec2::splat(theme::LOGO_PX)),
                 );
                 ui.add_space(theme::S3);
                 ui.label(
@@ -248,6 +245,27 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         .size(theme::T_META)
                         .color(p.text_tertiary),
                 );
+                // Toggle de tema (design `.theme-toggle`: pill na topbar).
+                ui.add_space(theme::S3);
+                let theme_label = format!(
+                    "{}: {}",
+                    tr(app.lang, "Tema"),
+                    tr(
+                        app.lang,
+                        if app.theme == crate::theme::Theme::Dark {
+                            "Escuro"
+                        } else {
+                            "Claro"
+                        }
+                    ),
+                );
+                if widgets::theme_toggle(ui, &theme_label) {
+                    app.theme = match app.theme {
+                        crate::theme::Theme::Dark => crate::theme::Theme::Light,
+                        crate::theme::Theme::Light => crate::theme::Theme::Dark,
+                    };
+                    app.save_config();
+                }
                 // Menu (como no original: Salvar / Carregar / Sobre).
                 ui.add_space(theme::S3);
                 if widgets::quiet_button(ui, tr(app.lang, "Salvar")).clicked() {
