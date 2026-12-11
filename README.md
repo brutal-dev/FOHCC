@@ -1,5 +1,7 @@
 # FOHCC — Fantech Octane HG23 Control Center
 
+<img src="assets/logo.png" width="96" alt="FOHCC — Fantech Octane HG23 Control Center">
+
 Controle de áudio **não-oficial** (rebuild independente) para o headset **Fantech
 HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.
 
@@ -18,7 +20,38 @@ modificar o firmware do dispositivo.
 
 ---
 
+## Comparação com o software anterior (CAPTAIN Audio 7.1)
+
+O software oficial já cobria o núcleo do domínio — EQ de 5 bandas, 3D,
+Virtual 7.1, efeitos ambientais e controle de mic — e o FOHCC **não** os
+inventa: herda esse domínio. A tabela separa o que é herdado do que o FOHCC
+acrescenta ou melhora. Comparação baseada na observação da versão instalada
+(2026-12) e na decodificação do protocolo para interoperabilidade.
+
+| Recurso | CAPTAIN Audio 7.1 (oficial) | FOHCC | O que muda |
+| --- | --- | --- | --- |
+| EQ 5 bandas (60 Hz–12 kHz) | sim | sim | curva de preview ao vivo, ganhos em dB legíveis, **ler do dispositivo** e desfazer |
+| 3D ("3D on") | sim | sim | persiste por perfil; escrita A/B verificada com readback |
+| Virtual 7.1 + efeitos ambientais | sim | sim | persistem por perfil; relatório na aplicação |
+| Mic (volume/mute) | sim — mixer USB (Gain/Mute/Boost) | sim — endpoint MMDevice + winmm como complemento | detecção do mic do headset por VID/PID; caminho winmm probeado e documentado |
+| Perfis nomeados / presets | sim (INI interno) | sim | JSON importar/exportar; presets verificados contra consenso online |
+| Desfazer (reversão de hardware) | não observado | sim | lê o EQ anterior do dispositivo e reverte; re-aplica o perfil anterior |
+| Associação perfil ↔ programa | não | sim | seleciona o perfil pelo processo em primeiro plano (browse do `.exe`) |
+| Atalhos (in-app + globais) | não observado | sim | `Ctrl+1..5` e `Ctrl+Alt+1..5` com o app em segundo plano |
+| Idiomas PT/EN | sim (Language.ini) | sim | seletor in-app persistido em config |
+| Reconexão / reaplicação | não observado | sim | backoff de conexão + diálogo de reaplicação (EQ é volátil) |
+| Aviso de disputa com o oficial | não | sim | detecta "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
+| Verificação empírica do protocolo | — (binário fechado) | sim | `docs/VERIFICACAO_EMPIRICA.md` (§1–§10) + testes A/B de escrita |
+| Código aberto / auditável | não | sim (MIT, Rust/egui) | transporte HID fiel ao SDK oficial; nenhum firmware modificado |
+| RGB por software | API na DLL (inativa neste firmware) | botão físico do headset | documentado; sem UI placebo |
+
+> "Não observado" = ausente da versão instalada / da decodificação para
+> interoperabilidade; não é garantia de ausência em outras versões.
+
 ## ✨ Recursos (v1.0)
+
+Itens herdados do domínio do produto (EQ, 7.1, 3D, mic) estão listados aqui
+pelo que o FOHCC entrega; o delta frente ao oficial está na tabela acima.
 
 - **Perfis de áudio** pré-configurados e personalizáveis:
   - **FPS Competitivo**, **Cinema**, **Música**, **Voz / Chamadas**, **Streaming**
@@ -62,9 +95,29 @@ modificar o firmware do dispositivo.
 
 ## 📸 Capturas
 
-![Equalizador (PT)](docs/screenshots/eq_pt.png)
+Ordem da navegação lateral (percurso completo do app):
 
-![Microfone (PT)](docs/screenshots/mic_pt.png)
+1. **Perfis** — seleção/edição, processo alvo, aplicar/desfazer
+
+   ![Perfis](docs/screenshots/01_perfis.png)
+
+2. **Equalizador** — toggles EQ/3D, 5 bandas, curva de preview
+
+   ![Equalizador](docs/screenshots/02_eq.png)
+
+3. **Espacial** — Virtual 7.1 e efeito ambiental
+
+   ![Espacial](docs/screenshots/03_espacial.png)
+
+4. **Microfone** — dispositivo de captura, volume/mute, leitura do sistema
+
+   ![Microfone](docs/screenshots/04_mic.png)
+
+5. **Configurações** — dispositivo, idioma, sobre, atalhos
+
+   ![Configurações](docs/screenshots/05_config.png)
+
+Em inglês (seletor de idioma):
 
 ![Configurações (EN)](docs/screenshots/config_en.png)
 
