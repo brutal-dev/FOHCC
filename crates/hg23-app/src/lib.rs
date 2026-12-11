@@ -284,17 +284,12 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                     app.show_about = true;
                 }
             });
-            // Borda inferior sutil.
-            let r = ui.max_rect();
-            ui.painter().line_segment(
-                [egui::pos2(r.left(), r.bottom() - 0.5), egui::pos2(r.right(), r.bottom() - 0.5)],
-                egui::Stroke::new(1.0, p.border_subtle),
-            );
+            // Sem borda inferior: o design separa a topbar por degrau de cor
+            // (sunken → base), não por linha (verificado em pixel scan).
         });
 }
 
 fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
-    let p = theme::pal();
     ui.add_space(theme::S3);
     ui.add_space(theme::S2);
     for page in Page::ALL {
@@ -304,12 +299,8 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
         }
         ui.add_space(theme::S1);
     }
-    // Borda direita sutil.
-    let r = ui.max_rect();
-    ui.painter().line_segment(
-        [egui::pos2(r.right() - 0.5, r.top()), egui::pos2(r.right() - 0.5, r.bottom())],
-        egui::Stroke::new(1.0, p.border_subtle),
-    );
+    // Sem borda direita: no design sidebar e conteúdo compartilham o base
+    // (mesma cor, sem linha) — verificado em pixel scan do handoff.
 }
 
 /// Item de nav: pill arredondada (elevated) + barra de acento à esquerda na

@@ -719,6 +719,73 @@ pub fn accent_slider(
     changed
 }
 
+// ---- Campos de controle (semântica do design) --------------------------------
+//
+// Botões, inputs e selects compartilham a MESMA régua: altura 36, raio 8,
+// padding 12; a diferença é a superfície (botão: acento/elevated; entrada e
+// lista: sunken + borda sutil), como nos tokens `.btn`/`.input`/`select`.
+
+/// Campo de texto (design `.input`): h36, raio 8, fundo sunken, borda sutil,
+/// padding 12, corpo na cor primária. Retorna `true` se o texto mudou.
+pub fn text_field(
+    ui: &mut egui::Ui,
+    buf: &mut String,
+    hint: Option<&'static str>,
+    width: f32,
+) -> bool {
+    let p = theme::pal();
+    let mut te = egui::TextEdit::singleline(buf)
+        .font(egui::FontId::proportional(theme::T_BODY))
+        .text_color(p.text_primary)
+        .frame(
+            egui::Frame::default()
+                .fill(p.surface_sunken)
+                .stroke(egui::Stroke::new(1.0, p.border_subtle))
+                .corner_radius(theme::R_MD)
+                .inner_margin(egui::Margin::symmetric(12, 0)),
+        )
+        .min_size(Vec2::new(width, theme::BTN_H))
+        .align(Align2::LEFT_CENTER);
+    if let Some(h) = hint {
+        te = te.hint_text(h);
+    }
+    ui.add(te).changed()
+}
+
+/// Select/lista (design `select`): gatilho na régua dos botões (h36, raio 8,
+/// padding 12) com fundo sunken + borda sutil; a lista abre como popup.
+/// `add_options` desenha as opções no popup e devolve o índice escolhido.
+pub fn select_box(
+    ui: &mut egui::Ui,
+    id_salt: &str,
+    selected: &str,
+    width: f32,
+    add_options: impl FnOnce(&mut egui::Ui) -> Option<usize>,
+) -> Option<usize> {
+    let p = theme::pal();
+    let prev: egui::Style = ui.style().as_ref().clone();
+    {
+        let s = ui.style_mut();
+        s.visuals.widgets.inactive.bg_fill = p.surface_sunken;
+        s.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, p.border_subtle);
+        s.visuals.widgets.hovered.bg_fill = mix(p.surface_sunken, p.surface_elevated, 0.5);
+        s.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, p.border_subtle);
+        s.visuals.widgets.active.bg_fill = p.surface_sunken;
+        s.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0, p.border_subtle);
+        s.spacing.button_padding = Vec2::new(12.0, 4.0);
+    }
+    let mut chosen = None;
+    egui::ComboBox::from_id_salt(id_salt)
+        .selected_text(selected)
+        .width(width)
+        .height(theme::BTN_H)
+        .show_ui(ui, |ui| {
+            chosen = add_options(ui);
+        });
+    *ui.style_mut() = prev;
+    chosen
+}
+
 // ---- Campo ------------------------------------------------------------------
 
 /// Campo de formulário: rótulo visível sempre (meta forte secundário em

@@ -119,25 +119,33 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         );
         ui.add_space(theme::S2);
         ui.horizontal(|ui| {
-            let mut sel_new = app.selected;
             let sel_name = app
                 .profiles
-                .get(sel_new)
+                .get(app.selected)
                 .map(|p| p.name.clone())
                 .unwrap_or_default();
             let combo_w = (ui.available_width() - 110.0).max(160.0);
-            egui::ComboBox::from_id_salt("profile_select")
-                .selected_text(sel_name)
-                .width(combo_w)
-                .show_ui(ui, |ui| {
-                    for i in 0..app.profiles.len() {
-                        let name = app.profiles[i].name.clone();
-                        if ui.selectable_value(&mut sel_new, i, name).changed() {
-                            app.selected = i;
-                            app.save_config();
+            let names: Vec<String> = app.profiles.iter().map(|p| p.name.clone()).collect();
+            let mut sel_new = 0usize;
+            let chosen = widgets::select_box(
+                ui,
+                "profile_select",
+                &sel_name,
+                combo_w,
+                |ui| {
+                    let mut out = None;
+                    for (i, n) in names.iter().enumerate() {
+                        if ui.selectable_value(&mut sel_new, i, n).changed() {
+                            out = Some(i);
                         }
                     }
-                });
+                    out
+                },
+            );
+            if let Some(i) = chosen {
+                app.selected = i;
+                app.save_config();
+            }
             if app.active == Some(app.selected) {
                 widgets::chip_tag(ui, tr(lang, "Ativo"), true);
             }
@@ -149,13 +157,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     widgets::card(ui, |ui| {
         widgets::field(ui, tr(lang, "Nome:"), |ui| {
             let mut name = app.current().name.clone();
-            if ui
-                .add(
-                    egui::TextEdit::singleline(&mut name)
-                        .desired_width(ui.available_width()),
-                )
-                .changed()
-            {
+            if widgets::text_field(ui, &mut name, None, ui.available_width()) {
                 let trimmed = name.trim().to_string();
                 if !trimmed.is_empty() {
                     app.current_mut().name = trimmed;
@@ -165,14 +167,12 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         });
         widgets::field(ui, tr(lang, "Processo alvo:"), |ui| {
             let mut prog = app.current().program.clone().unwrap_or_default();
-            if ui
-                .add(
-                    egui::TextEdit::singleline(&mut prog)
-                        .desired_width(ui.available_width())
-                        .hint_text(tr(lang, "ex.: cs2.exe ou caminho…")),
-                )
-                .changed()
-            {
+            if widgets::text_field(
+                ui,
+                &mut prog,
+                Some(tr(lang, "ex.: cs2.exe ou caminho…")),
+                ui.available_width(),
+            ) {
                 let trimmed = prog.trim().to_string();
                 app.current_mut().program =
                     if trimmed.is_empty() { None } else { Some(trimmed) };
@@ -453,27 +453,29 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         );
         ui.add_space(theme::S4);
         widgets::field(ui, tr(lang, "Ambiente"), |ui| {
-            let mut mode = app.current().effect_mode;
+            let mode = app.current().effect_mode;
             let current_name = hg23_profile::EFFECT_NAMES
                 .get(mode as usize)
                 .copied()
                 .unwrap_or("?");
-            let mut changed = false;
-            egui::ComboBox::from_id_salt("effect_mode")
-                .selected_text(tr(lang, current_name))
-                .width(260.0)
-                .show_ui(ui, |ui| {
+            let mut chosen_idx = 0usize;
+            let chosen = widgets::select_box(
+                ui,
+                "effect_mode",
+                tr(lang, current_name),
+                260.0,
+                |ui| {
+                    let mut out = None;
                     for (i, name) in hg23_profile::EFFECT_NAMES.iter().enumerate() {
-                        if ui
-                            .selectable_value(&mut mode, i as u8, tr(lang, name))
-                            .changed()
-                        {
-                            changed = true;
+                        if ui.selectable_value(&mut chosen_idx, i, tr(lang, name)).changed() {
+                            out = Some(i);
                         }
                     }
-                });
-            if changed {
-                app.current_mut().effect_mode = mode;
+                    out
+                },
+            );
+            if let Some(i) = chosen {
+                app.current_mut().effect_mode = i as u8;
                 app.save_config();
             }
         });
@@ -508,7 +510,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         }
         ui.add_space(theme::S4);
         ui.horizontal(|ui| {
-            let mut cur_idx = app
+            let cur_idx = app
                 .mic_devices
                 .iter()
                 .position(|d| Some(d.id.as_str()) == app.mic_selected.as_deref())
@@ -518,24 +520,30 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 .get(cur_idx)
                 .map(|d| d.label())
                 .unwrap_or_else(|| tr(lang, "— nenhum dispositivo —").into());
-            let mut changed = false;
-            let combo_w = (ui.available_width() - 120.0).max(160.0);
-            egui::ComboBox::from_id_salt("mic_device")
-                .selected_text(label)
-                .width(combo_w)
-                .show_ui(ui, |ui| {
-                    for (i, d) in app.mic_devices.iter().enumerate() {
-                        let mut txt = d.label();
-                        if d.is_default {
-                            txt.push_str(&format!("  {}", tr(lang, "(padrão)")));
-                        }
-                        if ui.selectable_value(&mut cur_idx, i, txt).changed() {
-                            changed = true;
-                        }
+            let labels: Vec<String> = app
+                .mic_devices
+                .iter()
+                .map(|d| {
+                    let mut txt = d.label();
+                    if d.is_default {
+                        txt.push_str(&format!("  {}", tr(lang, "(padrão)")));
                     }
-                });
-            if changed {
-                if let Some(d) = app.mic_devices.get(cur_idx) {
+                    txt
+                })
+                .collect();
+            let combo_w = (ui.available_width() - 120.0).max(160.0);
+            let mut pick = 0usize;
+            let chosen = widgets::select_box(ui, "mic_device", &label, combo_w, |ui| {
+                let mut out = None;
+                for (i, txt) in labels.iter().enumerate() {
+                    if ui.selectable_value(&mut pick, i, txt).changed() {
+                        out = Some(i);
+                    }
+                }
+                out
+            });
+            if let Some(i) = chosen {
+                if let Some(d) = app.mic_devices.get(i) {
                     app.mic_selected = Some(d.id.clone());
                     app.save_config();
                 }
