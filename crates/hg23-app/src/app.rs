@@ -220,13 +220,20 @@ impl Hg23App {
         }
 
         // Associação perfil ↔ programa (processo em primeiro plano).
-        if let Some(name) = official::foreground_process_name() {
-            if self.last_fg_proc.as_deref() != Some(name.as_str()) {
-                self.last_fg_proc = Some(name.clone());
+        // `program` pode ser nome (`cs2.exe`) ou caminho completo; o match
+        // compara o caminho completo ou o basename, conforme o formato.
+        if let Some(fg) = official::foreground_process_path() {
+            let fg_name = fg.rsplit(['\\', '/']).next().unwrap_or(fg.as_str()).to_string();
+            if self.last_fg_proc.as_deref() != Some(fg.as_str()) {
+                self.last_fg_proc = Some(fg.clone());
                 let hit = self.profiles.iter().enumerate().find(|(_, p)| {
-                    p.program
-                        .as_deref()
-                        .is_some_and(|pr| pr.eq_ignore_ascii_case(&name))
+                    p.program.as_deref().is_some_and(|pr| {
+                        if pr.contains('\\') || pr.contains('/') {
+                            pr.eq_ignore_ascii_case(&fg)
+                        } else {
+                            pr.eq_ignore_ascii_case(&fg_name)
+                        }
+                    })
                 });
                 if let Some((idx, p)) = hit {
                     if self.selected != idx {
@@ -235,7 +242,7 @@ impl Hg23App {
                             tf!(
                                 tr(self.lang, "Perfil \"{}\" associado a {} em primeiro plano."),
                                 p.name,
-                                name
+                                fg_name
                             ),
                             StatusKind::Info,
                         );
@@ -766,8 +773,9 @@ mod official {
         fn GetWindowThreadProcessId(hwnd: *mut c_void, pid: *mut u32) -> u32;
     }
 
-    /// Nome (exe) do processo dono da janela em primeiro plano.
-    pub fn foreground_process_name() -> Option<String> {
+    /// Caminho completo do executável do processo dono da janela em primeiro
+    /// plano (ex.: `C:\Windows\System32\notepad.exe`).
+    pub fn foreground_process_path() -> Option<String> {
         const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
         // SAFETY: ponteiros válidos durante as chamadas; o buffer tem tamanho
         // declarado antes do uso e o handle é fechado ao final.
@@ -793,7 +801,11 @@ mod official {
                 return None;
             }
             let full = String::from_utf16_lossy(&buf[..len as usize]);
-            full.rsplit(['\\', '/']).next().map(str::to_string)
+            if full.is_empty() {
+                None
+            } else {
+                Some(full)
+            }
         }
     }
 

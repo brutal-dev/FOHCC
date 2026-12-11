@@ -5,7 +5,7 @@ HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.
 
 Interface **vermelho/preto** (o vermelho da marca `#E03B3B` + branco quente
 sobre base quase preta, modernizando o visual original do CAPTAIN Audio 7.1,
-com o logo original na topbar e no ícone do app), escrita em **Rust**, sem
+com a marca própria (disco vermelho + onda) na topbar e no ícone do app), escrita em **Rust**, sem
 modificar o firmware do dispositivo.
 
 > **Sobre o RGB:** os LEDs deste headset **não são controláveis por software**.
@@ -59,6 +59,14 @@ modificar o firmware do dispositivo.
 - **Indicador on/off do dispositivo só no rodapé** (círculo verde
   conectado / vermelho desconectado + rótulo bilíngue); a barra superior
   mostra apenas a página atual.
+
+## 📸 Capturas
+
+![Equalizador (PT)](docs/screenshots/eq_pt.png)
+
+![Microfone (PT)](docs/screenshots/mic_pt.png)
+
+![Configurações (EN)](docs/screenshots/config_en.png)
 
 ## 🚫 Fora do escopo (por decisão/verificação)
 
@@ -169,7 +177,7 @@ hg23-control/
 - **`hg23-app`** — `theme.rs` (tokens vermelho/preto), `icons.rs` (ícones
   vetoriais da nav), `widgets.rs` (cards, botões, sliders), `pages.rs`
   (5 páginas), `app.rs` (estado + lógica + persistência), `lib.rs` (chrome,
-  dispatch, diálogos, atalhos). Assets em `assets/` (logo original + `.ico`).
+  dispatch, diálogos, atalhos). Assets em `assets/` (marca própria em `.rgba`/`.png` + `.ico`).
 
 ## 🔬 Notas técnicas
 

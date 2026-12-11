@@ -2,7 +2,7 @@
 //!
 //! egui/eframe com o tema **vermelho/preto** original (`theme.rs`),
 //! modernizado: vermelho da marca + branco quente sobre base quase preta,
-//! com o logo original do CAPTAIN Audio 7.1 na topbar e no ícone da janela.
+//! com a marca própria (disco vermelho + onda) na topbar e no ícone da janela.
 //! Navegação lateral de 5 páginas (`pages.rs`) com ícones vetoriais
 //! (`icons.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Microfone e
 //! Configurações. O estado e a lógica de dispositivo ficam em `app.rs`.
@@ -372,7 +372,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                 );
                 widgets::caption(
                     ui,
-                    tr(app.lang, "Não modifica firmware; tema vermelho/preto original modernizado com o logo original."),
+                    tr(app.lang, "Não modifica firmware; tema vermelho/preto modernizado com marca própria."),
                 );
                 widgets::caption(
                     ui,

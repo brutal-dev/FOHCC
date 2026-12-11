@@ -96,15 +96,16 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                         }
                     }
                 });
-                // Associação a programa (exe) em primeiro plano.
+                // Associação a programa (exe) em primeiro plano: digitação
+                // livre (nome) ou browse do .exe (caminho completo).
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(tr(lang, "Processo alvo:")).color(theme::TEXT_VARIANT));
                     let mut prog = app.current().program.clone().unwrap_or_default();
                     if ui
                         .add(
                             egui::TextEdit::singleline(&mut prog)
-                                .desired_width(220.0)
-                                .hint_text(tr(lang, "ex.: cs2.exe")),
+                                .desired_width(200.0)
+                                .hint_text(tr(lang, "ex.: cs2.exe ou caminho…")),
                         )
                         .changed()
                     {
@@ -112,6 +113,16 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                         app.current_mut().program =
                             if trimmed.is_empty() { None } else { Some(trimmed) };
                         app.save_config();
+                    }
+                    if widgets::text_button(ui, tr(lang, "Procurar…")).clicked() {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .add_filter("Executável", &["exe"])
+                            .pick_file()
+                        {
+                            app.current_mut().program =
+                                Some(path.to_string_lossy().to_string());
+                            app.save_config();
+                        }
                     }
                 });
                 ui.add_space(theme::GAP_MD);

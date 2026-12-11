@@ -1,5 +1,9 @@
+# build
 /target
 
-# logs de runtime do hg23-test/hg23-cli (regeneráveis; evidências pontuais
-# ficam resumidas em docs/VERIFICACAO_EMPIRICA.md)
+# backups locais
+*.bak
+
+# logs de runtime das verificações empíricas (ficam locais; evidência, não
+# artefato de release)
 docs/runtime/*.log

@@ -128,7 +128,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
                 "RGB: the LEDs of this firmware are not software-controllable (empty MCU register space, including for the official DLL); the LED on/off is a physical button on the headset. Hence no lighting page."
             }
             "Processo alvo:" => "Target process:",
-            "ex.: cs2.exe" => "e.g.: cs2.exe",
+            "ex.: cs2.exe ou caminho…" => "e.g.: cs2.exe or full path…",
+            "Procurar…" => "Browse…",
             "Perfil \"{}\" associado a {} em primeiro plano." => {
                 "Profile \"{}\" associated with {} in the foreground."
             }
@@ -173,8 +174,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane." => {
                 "Unofficial audio control (independent rebuild) for the Fantech HG23 Octane headset."
             }
-            "Não modifica firmware; tema vermelho/preto original modernizado com o logo original." => {
-                "Does not modify firmware; original red/black theme modernized with the original logo."
+            "Não modifica firmware; tema vermelho/preto modernizado com marca própria." => {
+                "Does not modify firmware; red/black theme modernized with an own mark."
             }
             "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md." => {
                 "Empirical verification: docs/VERIFICACAO_EMPIRICA.md."
