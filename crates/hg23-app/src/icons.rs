@@ -18,7 +18,7 @@ pub fn draw(page: Page, p: &egui::Painter, r: Rect, c: Color32) {
 }
 
 /// Perfis: lista (3 linhas com marcadores).
-fn perfis(p: &egui::Painter, r: Rect, c: Color32) {
+pub fn perfis(p: &egui::Painter, r: Rect, c: Color32) {
     let s = Stroke::new(1.8, c);
     for i in 0..3 {
         let y = r.top() + 3.0 + i as f32 * 6.0;
@@ -31,7 +31,7 @@ fn perfis(p: &egui::Painter, r: Rect, c: Color32) {
 }
 
 /// Equalizador: 3 sliders verticais com knobs.
-fn eq(p: &egui::Painter, r: Rect, c: Color32) {
+pub fn eq(p: &egui::Painter, r: Rect, c: Color32) {
     let s = Stroke::new(1.6, c);
     let xs = [r.left() + 3.0, r.center().x, r.right() - 3.0];
     let knobs = [0.66f32, 0.34, 0.5];
@@ -46,7 +46,7 @@ fn eq(p: &egui::Painter, r: Rect, c: Color32) {
 }
 
 /// Espacial: surround (fonte central + 4 satélites).
-fn espacial(p: &egui::Painter, r: Rect, c: Color32) {
+pub fn espacial(p: &egui::Painter, r: Rect, c: Color32) {
     let ctr = r.center();
     p.circle(ctr, 2.3, c, Stroke::NONE);
     let d = r.height() / 2.0 - 2.4;
@@ -57,8 +57,8 @@ fn espacial(p: &egui::Painter, r: Rect, c: Color32) {
     }
 }
 
-/// Micrófone: cápsula + arco (suporte) + haste + base.
-fn mic(p: &egui::Painter, r: Rect, c: Color32) {
+/// Microfone: cápsula + arco (suporte) + haste + base.
+pub fn mic(p: &egui::Painter, r: Rect, c: Color32) {
     let cx = r.center().x;
     // Cápsula (cápsula de microfone, preenchida).
     let cap = Rect::from_center_size(egui::pos2(cx, r.top() + 6.5), Vec2::new(5.5, 8.0));
@@ -86,8 +86,28 @@ fn mic(p: &egui::Painter, r: Rect, c: Color32) {
     );
 }
 
+/// 3D: cubo isométrico (hexágono + arestas internas).
+pub fn three_d(p: &egui::Painter, r: Rect, c: Color32) {
+    let ctr = r.center();
+    let s = r.height() / 2.0 - 1.0;
+    let verts: Vec<egui::Pos2> = (0..6)
+        .map(|i| {
+            let a = std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::FRAC_PI_3;
+            egui::pos2(ctr.x + s * a.cos(), ctr.y - s * a.sin())
+        })
+        .collect();
+    let st = Stroke::new(1.6, c);
+    for w in verts.windows(2) {
+        p.line_segment([w[0], w[1]], st);
+    }
+    p.line_segment([verts[5], verts[0]], st);
+    for &i in &[0usize, 2, 4] {
+        p.line_segment([ctr, verts[i]], st);
+    }
+}
+
 /// Configurações: engrenagem (anel + 8 dentes + miolo).
-fn config(p: &egui::Painter, r: Rect, c: Color32) {
+pub fn config(p: &egui::Painter, r: Rect, c: Color32) {
     let ctr = r.center();
     p.circle(ctr, 4.2, Color32::TRANSPARENT, Stroke::new(1.8, c));
     for k in 0..8 {

@@ -32,6 +32,10 @@ modificar o firmware do dispositivo.
   via endpoint MMDevice do Windows (mesmo caminho de COM do oficial; 100%
   reversível, sem registradores no headset).
 - **Menu** Salvar / Carregar / Sobre na topbar (como no original).
+- **Idiomas PT-BR / EN** com seletor em Configurações (a escolha persiste em
+  `config.json`); o app reabre na última página usada.
+- **Interruptores liga/desliga clássicos** (trilho + knob) com ícone da
+  função à esquerda do rótulo: EQ, 3D, Virtual 7.1 e mudo do mic.
 - **Operação robusta**: reconexão com backoff, reaplicação do perfil ativo ao
   reconectar (EQ é volátil no power-cycle) e aviso quando o CAPTAIN oficial
   está em execução (disputa de HID).

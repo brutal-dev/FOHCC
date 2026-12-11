@@ -4,14 +4,16 @@
 //! modernizado: vermelho da marca + branco quente sobre base quase preta,
 //! com o logo original do CAPTAIN Audio 7.1 na topbar e no ícone da janela.
 //! Navegação lateral de 5 páginas (`pages.rs`) com ícones vetoriais
-//! (`icons.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Micrófone e
+//! (`icons.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Microfone e
 //! Configurações. O estado e a lógica de dispositivo ficam em `app.rs`.
+//! UI bilíngue (pt-BR padrão / EN) via `i18n.rs`.
 //!
 //! Regra de segurança do projeto: **toda escrita no dispositivo passa por um
 //! diálogo de confirmação** e é reversível (EQ via estado anterior lido do
 //! hardware; 7.1/efeito/mic re-aplicando o perfil ativo anterior).
 
 pub mod app;
+pub mod i18n;
 pub mod icons;
 pub mod pages;
 pub mod theme;
@@ -20,6 +22,30 @@ pub mod widgets;
 use eframe::egui;
 
 use app::{Hg23App, Page, StatusKind};
+use i18n::tr;
+
+/// `format!` que aceita template em runtime (ex.: `tf!(tr(lang, "…{}"), x)`):
+/// substitui cada `{}` por um argumento, na ordem. Com template literal o
+/// comportamento é idêntico ao de `format!`. Definido na raiz do crate
+/// (`#[macro_export]`) para ser importável nos módulos filhos (`use crate::tf;`).
+#[macro_export]
+macro_rules! tf {
+    ($tpl:expr $(,)?) => {
+        $tpl.to_string()
+    };
+    ($tpl:expr, $($arg:expr),+ $(,)?) => {{
+        let tpl: &str = $tpl;
+        let mut out = String::with_capacity(tpl.len() + 16);
+        let mut it = tpl.split("{}");
+        out.push_str(it.next().unwrap_or(""));
+        $(
+            out.push_str(&$arg.to_string());
+            out.push_str(it.next().unwrap_or(""));
+        )+
+        out.push_str(it.next().unwrap_or(""));
+        out
+    }};
+}
 
 /// Logo original (CAPTAIN Audio 7.1), 64x64 RGBA separado, embutido em
 /// compile-time para a topbar e o ícone da janela.
@@ -115,13 +141,13 @@ impl Hg23App {
                 _ => i.key_pressed(egui::Key::Num5),
             });
             if pressed {
-                self.page = page;
+                self.set_page(page);
                 return;
             }
         }
         if ui.input(|i| i.key_pressed(egui::Key::S)) {
             self.save_config();
-            self.set_status("Perfil salvo.", StatusKind::Ok);
+            self.set_status(tr(self.lang, "Perfil salvo."), StatusKind::Ok);
         }
         if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             self.confirm_apply = true;
@@ -167,11 +193,11 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                 );
                 // Menu (como no original: Salvar / Carregar / Sobre).
                 ui.add_space(theme::GAP_MD);
-                if widgets::menu_button(ui, "Salvar").clicked() {
+                if widgets::menu_button(ui, tr(app.lang, "Salvar")).clicked() {
                     app.save_config();
-                    app.set_status("Perfil salvo.", StatusKind::Ok);
+                    app.set_status(tr(app.lang, "Perfil salvo."), StatusKind::Ok);
                 }
-                if widgets::menu_button(ui, "Carregar").clicked() {
+                if widgets::menu_button(ui, tr(app.lang, "Carregar")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -179,7 +205,7 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         app.import_profiles(&path.to_string_lossy());
                     }
                 }
-                if widgets::menu_button(ui, "Sobre").clicked() {
+                if widgets::menu_button(ui, tr(app.lang, "Sobre")).clicked() {
                     app.show_about = true;
                 }
                 // Página atual à direita + status do dispositivo.
@@ -196,7 +222,7 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                     );
                     ui.add_space(theme::GAP_SM);
                     ui.label(
-                        egui::RichText::new(app.page.label())
+                        egui::RichText::new(app.page.label(app.lang))
                             .size(theme::T_BODY)
                             .color(theme::TEXT_VARIANT),
                     );
@@ -210,8 +236,8 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
     ui.add_space(theme::INSET_X);
     for page in Page::ALL {
         let active = app.page == page;
-        if nav_item(ui, page, page.label(), active) {
-            app.page = page;
+        if nav_item(ui, page, page.label(app.lang), active) {
+            app.set_page(page);
         }
         ui.add_space(theme::NAV_GAP);
     }
@@ -219,7 +245,7 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
         ui.add_space(theme::INSET_X);
         ui.label(
-            egui::RichText::new("rebuild independente · sem RGB")
+            egui::RichText::new(tr(app.lang, "rebuild independente · sem RGB"))
                 .size(theme::T_SMALL)
                 .color(theme::TEXT_VARIANT),
         );
@@ -299,7 +325,7 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
 fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
     // Sobre (menu da topbar).
     if app.show_about {
-        egui::Window::new("Sobre")
+        egui::Window::new(tr(app.lang, "Sobre"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
@@ -315,18 +341,18 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                 ui.add_space(theme::GAP_SM);
                 widgets::caption(
                     ui,
-                    "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane.",
+                    tr(app.lang, "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane."),
                 );
                 widgets::caption(
                     ui,
-                    "Não modifica firmware; tema vermelho/preto original modernizado com o logo original.",
+                    tr(app.lang, "Não modifica firmware; tema vermelho/preto original modernizado com o logo original."),
                 );
                 widgets::caption(
                     ui,
-                    "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md.",
+                    tr(app.lang, "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md."),
                 );
                 ui.add_space(theme::GAP_MD);
-                if widgets::primary_button(ui, "Fechar").clicked() {
+                if widgets::primary_button(ui, tr(app.lang, "Fechar")).clicked() {
                     app.show_about = false;
                 }
             });
@@ -335,33 +361,36 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
     // Aplicar no dispositivo.
     if app.confirm_apply {
         let name = app.current().name.clone();
-        egui::Window::new("Aplicar no dispositivo")
+        egui::Window::new(tr(app.lang, "Aplicar no dispositivo"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ui.ctx(), |ui| {
                 ui.label(
-                    egui::RichText::new(format!("Gravar o perfil \"{name}\" no headset?"))
-                        .color(theme::TEXT),
+                    egui::RichText::new(tf!(
+                        tr(app.lang, "Gravar o perfil \"{}\" no headset?"),
+                        name
+                    ))
+                    .color(theme::TEXT),
                 );
                 ui.add_space(theme::GAP_SM);
                 widgets::caption(
                     ui,
-                    "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer.",
+                    tr(app.lang, "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer."),
                 );
                 if app.captain_running {
                     ui.add_space(theme::GAP_SM);
                     widgets::caption(
                         ui,
-                        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID.",
+                        tr(app.lang, "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID."),
                     );
                 }
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::primary_button(ui, "Confirmar").clicked() {
+                    if widgets::primary_button(ui, tr(app.lang, "Confirmar")).clicked() {
                         app.apply_current();
                     }
-                    if widgets::ghost_button(ui, "Cancelar").clicked() {
+                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_apply = false;
                     }
                 });
@@ -375,22 +404,22 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
             .get(idx)
             .map(|p| p.name.clone())
             .unwrap_or_default();
-        egui::Window::new("Excluir perfil")
+        egui::Window::new(tr(app.lang, "Excluir perfil"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ui.ctx(), |ui| {
                 ui.label(
-                    egui::RichText::new(format!("Excluir o perfil \"{name}\"?"))
+                    egui::RichText::new(tf!(tr(app.lang, "Excluir o perfil \"{}\"?"), name))
                         .color(theme::TEXT),
                 );
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::primary_button(ui, "Excluir").clicked() {
+                    if widgets::primary_button(ui, tr(app.lang, "Excluir")).clicked() {
                         app.delete_profile(idx);
                         app.confirm_delete = None;
                     }
-                    if widgets::ghost_button(ui, "Cancelar").clicked() {
+                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_delete = None;
                     }
                 });
@@ -400,32 +429,33 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
     // Dispositivo reconectado: reaplicar o perfil ativo.
     if app.confirm_reapply {
         let name = app.reapply_name.clone();
-        egui::Window::new("Reaplicar perfil")
+        egui::Window::new(tr(app.lang, "Reaplicar perfil"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ui.ctx(), |ui| {
                 ui.label(
-                    egui::RichText::new(format!(
-                        "Dispositivo reconectado. Reaplicar o perfil \"{name}\" no headset?"
+                    egui::RichText::new(tf!(
+                        tr(app.lang, "Dispositivo reconectado. Reaplicar o perfil \"{}\" no headset?"),
+                        name
                     ))
                     .color(theme::TEXT),
                 );
                 ui.add_space(theme::GAP_SM);
                 widgets::caption(
                     ui,
-                    "O EQ é volátil: power-cycle reseta para flat. Reaplicar grava o perfil ativo (EQ/3D/7.1/efeito/mic) com confirmação.",
+                    tr(app.lang, "O EQ é volátil: power-cycle reseta para flat. Reaplicar grava o perfil ativo (EQ/3D/7.1/efeito/mic) com confirmação."),
                 );
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::primary_button(ui, "Reaplicar").clicked() {
+                    if widgets::primary_button(ui, tr(app.lang, "Reaplicar")).clicked() {
                         if let Some(i) = app.active {
                             app.selected = i;
                         }
                         app.confirm_reapply = false;
                         app.confirm_apply = true;
                     }
-                    if widgets::ghost_button(ui, "Agora não").clicked() {
+                    if widgets::ghost_button(ui, tr(app.lang, "Agora não")).clicked() {
                         app.confirm_reapply = false;
                     }
                 });
@@ -434,27 +464,27 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
 
     // Restaurar padrão.
     if app.confirm_reset {
-        egui::Window::new("Restaurar padrão")
+        egui::Window::new(tr(app.lang, "Restaurar padrão"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ui.ctx(), |ui| {
                 ui.label(
-                    egui::RichText::new("Restaurar os perfis para o padrão de fábrica?")
+                    egui::RichText::new(tr(app.lang, "Restaurar os perfis para o padrão de fábrica?"))
                         .color(theme::TEXT),
                 );
                 ui.add_space(theme::GAP_SM);
                 widgets::caption(
                     ui,
-                    "Isso substitui a lista atual de perfis pelos presets (FPS, Cinema, Música, Voz, Streaming).",
+                    tr(app.lang, "Isso substitui a lista atual de perfis pelos presets (FPS, Cinema, Música, Voz, Streaming)."),
                 );
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::primary_button(ui, "Restaurar").clicked() {
+                    if widgets::primary_button(ui, tr(app.lang, "Restaurar")).clicked() {
                         app.reset_to_defaults();
                         app.confirm_reset = false;
                     }
-                    if widgets::ghost_button(ui, "Cancelar").clicked() {
+                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_reset = false;
                     }
                 });

@@ -1,26 +1,33 @@
-//! As cinco páginas do app: Perfis, Equalizador, Espacial, Micrófone e
+//! As cinco páginas do app: Perfis, Equalizador, Espacial, Microfone e
 //! Configurações. Cada função recebe o estado (`&mut Hg23App`) e desenha na
 //! `ui` central. Widgets compartilhados vivem em `widgets.rs`; o tema em
-//! `theme.rs`.
+//! `theme.rs`; ícones em `icons.rs`; idiomas em `i18n.rs`.
 
 use eframe::egui::{self, Align, Align2, RichText, Vec2};
 
 use crate::app::{Hg23App, StatusKind};
-use crate::theme;
-use crate::widgets;
+use crate::i18n::{tr, Lang};
+use crate::tf;
+use crate::{icons, theme, widgets};
+
+/// `ligado`/`desligado` traduzidos.
+fn on_off(lang: Lang, on: bool) -> &'static str {
+    tr(lang, if on { "ligado" } else { "desligado" })
+}
 
 // ---------------------------------------------------------------------------
 // Perfis
 // ---------------------------------------------------------------------------
 
 pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
     ui.horizontal_top(|ui| {
         // Coluna esquerda: lista de perfis (largura fixa; o card interno
         // preenche a largura disponível da coluna, não a linha inteira).
         ui.vertical(|ui| {
             ui.set_width(theme::PERFIS_LIST_WIDTH);
             widgets::card(ui, |ui| {
-                widgets::section_title(ui, "Perfis");
+                widgets::section_title(ui, tr(lang, "Perfis"));
                 ui.add_space(theme::GAP_SM);
                 egui::ScrollArea::vertical()
                     .max_height(360.0)
@@ -36,15 +43,15 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                     });
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::text_button(ui, "+ Novo").clicked() {
-                        app.add_profile(format!("Perfil {}", app.profiles.len() + 1));
+                    if widgets::text_button(ui, tr(lang, "+ Novo")).clicked() {
+                        app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
                     }
-                    if widgets::text_button(ui, "Duplicar").clicked() {
+                    if widgets::text_button(ui, tr(lang, "Duplicar")).clicked() {
                         app.duplicate_current();
                     }
                 });
                 ui.add_space(theme::GAP_SM);
-                if widgets::ghost_button(ui, "Importar JSON").clicked() {
+                if widgets::ghost_button(ui, tr(lang, "Importar JSON")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -53,7 +60,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                     }
                 }
                 ui.add_space(theme::GAP_SM);
-                if widgets::ghost_button(ui, "Exportar JSON").clicked() {
+                if widgets::ghost_button(ui, tr(lang, "Exportar JSON")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .set_file_name("hg23-perfis.json")
@@ -71,12 +78,12 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.vertical(|ui| {
             ui.set_width(ui.available_width());
             widgets::card(ui, |ui| {
-                widgets::section_title(ui, "Perfil selecionado");
+                widgets::section_title(ui, tr(lang, "Perfil selecionado"));
                 ui.add_space(theme::GAP_SM);
 
                 // Renomear (TextEdit sempre ativo para o selecionado).
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Nome:").color(theme::TEXT_VARIANT));
+                    ui.label(RichText::new(tr(lang, "Nome:")).color(theme::TEXT_VARIANT));
                     let mut name = app.current().name.clone();
                     if ui
                         .add(egui::TextEdit::singleline(&mut name).desired_width(220.0))
@@ -93,47 +100,61 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
 
                 // Resumo do perfil.
                 let p = app.current();
+                let mic = match &p.mic {
+                    Some(m) => format!(
+                        "{}%{}",
+                        m.percent,
+                        if m.muted {
+                            format!(" {}", tr(lang, "mudo"))
+                        } else {
+                            String::new()
+                        }
+                    ),
+                    None => "—".into(),
+                };
                 widgets::caption(
                     ui,
                     format!(
-                        "EQ {} · 3D {} · 7.1 {} · Efeito: {} · Mic {}",
-                        if p.eq.enabled { "ligado" } else { "desligado" },
-                        if p.three_d { "ligado" } else { "desligado" },
-                        if p.virtual71.enabled { "ligado" } else { "desligado" },
-                        hg23_profile::EFFECT_NAMES
+                        "{} {} · {} {} · {} {} · {}: {} · {} {}",
+                        tr(lang, "EQ"),
+                        on_off(lang, p.eq.enabled),
+                        tr(lang, "3D"),
+                        on_off(lang, p.three_d),
+                        tr(lang, "7.1"),
+                        on_off(lang, p.virtual71.enabled),
+                        tr(lang, "Efeito:"),
+                        tr(lang, hg23_profile::EFFECT_NAMES
                             .get(p.effect_mode as usize)
                             .copied()
-                            .unwrap_or("?"),
-                        match &p.mic {
-                            Some(m) => format!("{}%{}", m.percent, if m.muted { " (mudo)" } else { "" }),
-                            None => "—".into(),
-                        },
+                            .unwrap_or("?")),
+                        tr(lang, "Mic"),
+                        mic,
                     ),
                 );
                 ui.add_space(theme::GAP_MD);
 
                 // Ação principal: aplicar no dispositivo (com confirmação).
-                if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
+                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                     app.confirm_apply = true;
                 }
                 ui.add_space(theme::GAP_SM);
                 ui.horizontal(|ui| {
-                    if widgets::text_button(ui, "Salvar").clicked() {
+                    if widgets::text_button(ui, tr(lang, "Salvar")).clicked() {
                         app.save_config();
-                        app.set_status("Perfil salvo.", StatusKind::Ok);
+                        app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
                     }
                     if app.can_undo {
-                        if widgets::ghost_button(ui, "Desfazer").clicked() {
+                        if widgets::ghost_button(ui, tr(lang, "Desfazer")).clicked() {
                             app.undo_last();
                         }
                     }
                 });
                 ui.add_space(theme::GAP_SM);
                 ui.horizontal(|ui| {
-                    if widgets::ghost_button(ui, "Excluir").clicked() {
+                    if widgets::ghost_button(ui, tr(lang, "Excluir")).clicked() {
                         app.confirm_delete = Some(app.selected);
                     }
-                    if widgets::ghost_button(ui, "Restaurar padrão").clicked() {
+                    if widgets::ghost_button(ui, tr(lang, "Restaurar padrão")).clicked() {
                         app.confirm_reset = true;
                     }
                 });
@@ -193,18 +214,19 @@ fn profile_row(ui: &mut egui::Ui, name: &str, selected: bool, active: bool) -> b
 // ---------------------------------------------------------------------------
 
 pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
-            widgets::section_title(ui, "Equalizador de 5 bandas");
+            widgets::section_title(ui, tr(lang, "Equalizador de 5 bandas"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 let mut enabled = app.current().eq.enabled;
-                if ui.toggle_value(&mut enabled, "Ligar EQ").changed() {
+                if widgets::toggle_switch(ui, tr(lang, "EQ"), &mut enabled, Some(icons::eq)) {
                     app.current_mut().eq.enabled = enabled;
                     app.save_config();
                 }
-                ui.add_space(theme::GAP_SM);
+                ui.add_space(theme::GAP_MD);
                 let mut td = app.current().three_d;
-                if ui.toggle_value(&mut td, "3D on").changed() {
+                if widgets::toggle_switch(ui, tr(lang, "3D"), &mut td, Some(icons::three_d)) {
                     app.current_mut().three_d = td;
                     app.save_config();
                 }
@@ -213,12 +235,12 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_MD);
         widgets::caption(
             ui,
-            "Ganhos em dB (faixa ±12). A curva é gravada no firmware do headset via HID.",
+            tr(lang, "Ganhos em dB (faixa ±12). A curva é gravada no firmware do headset via HID."),
         );
         ui.add_space(theme::GAP_XS);
         widgets::caption(
             ui,
-            "\"3D on\" = processamento espacial da marca (bit 4 de 0x129 + bit 7 de 0x18a no firmware), como no programa original.",
+            tr(lang, "\"3D\" = processamento espacial da marca (bit 4 de 0x129 + bit 7 de 0x18a no firmware), como no programa original."),
         );
         ui.add_space(theme::GAP_MD);
 
@@ -249,11 +271,11 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
                 }
                 app.save_config();
             }
-            if widgets::text_button(ui, "Ler do dispositivo").clicked() {
+            if widgets::text_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
                 app.read_device_eq_into_profile();
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
+                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                     app.confirm_apply = true;
                 }
             });
@@ -323,16 +345,22 @@ fn eq_curve(ui: &mut egui::Ui, bands: &[f32; 5]) {
 // ---------------------------------------------------------------------------
 
 pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Virtual 7.1");
+        widgets::section_title(ui, tr(lang, "Virtual 7.1"));
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "Surround virtual 7.1 processado pelo filtro de áudio (UAExt) do driver.",
+            tr(lang, "Surround virtual 7.1 processado pelo filtro de áudio (UAExt) do driver."),
         );
         ui.add_space(theme::GAP_MD);
         let mut v71 = app.current().virtual71.enabled;
-        if widgets::switch_row(ui, "Ligar Virtual 7.1", &mut v71) {
+        if widgets::toggle_switch(
+            ui,
+            tr(lang, "Virtual 7.1"),
+            &mut v71,
+            Some(icons::espacial),
+        ) {
             app.current_mut().virtual71.enabled = v71;
             app.save_config();
         }
@@ -341,11 +369,11 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
     ui.add_space(theme::CARD_GAP);
 
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Efeito ambiental");
+        widgets::section_title(ui, tr(lang, "Efeito ambiental"));
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "Reverb espacial processado pelo filtro de áudio. Escolha o ambiente.",
+            tr(lang, "Reverb espacial processado pelo filtro de áudio. Escolha o ambiente."),
         );
         ui.add_space(theme::GAP_MD);
         let mut mode = app.current().effect_mode;
@@ -355,12 +383,12 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
             .unwrap_or("?");
         let mut changed = false;
         egui::ComboBox::from_id_salt("effect_mode")
-            .selected_text(current_name)
+            .selected_text(tr(lang, current_name))
             .width(220.0)
             .show_ui(ui, |ui| {
                 for (i, name) in hg23_profile::EFFECT_NAMES.iter().enumerate() {
                     if ui
-                        .selectable_value(&mut mode, i as u8, *name)
+                        .selectable_value(&mut mode, i as u8, tr(lang, name))
                         .changed()
                     {
                         changed = true;
@@ -374,7 +402,7 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            effect_description(mode),
+            tr(lang, effect_description(mode)),
         );
     });
 
@@ -397,15 +425,15 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App) {
         );
         ui.label(
             RichText::new(if filter_ok {
-                "Filtro de áudio (UAExt) disponível"
+                tr(lang, "Filtro de áudio (UAExt) disponível")
             } else {
-                "Filtro de áudio indisponível — 7.1/efeito não serão gravados"
+                tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
             })
             .size(theme::T_SMALL)
             .color(theme::TEXT_VARIANT),
         );
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
+            if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                 app.confirm_apply = true;
             }
         });
@@ -424,21 +452,22 @@ fn effect_description(mode: u8) -> &'static str {
 }
 
 // ---------------------------------------------------------------------------
-// Micrófone
+// Microfone
 // ---------------------------------------------------------------------------
 
 pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
     // Dispositivo de captura.
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Dispositivo de captura");
+        widgets::section_title(ui, tr(lang, "Dispositivo de captura"));
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "O mic do headset é identificado pelo VID/PID da interface USB (mesmo match do SDK oficial).",
+            tr(lang, "O mic do headset é identificado pelo VID/PID da interface USB (mesmo match do SDK oficial)."),
         );
         ui.add_space(theme::GAP_SM);
         if let Some(e) = &app.mic_error {
-            widgets::caption(ui, format!("Erro ao enumerar: {e}"));
+            widgets::caption(ui, tf!(tr(lang, "Erro ao enumerar: {}"), e));
         }
         ui.horizontal(|ui| {
             let mut cur_idx = app
@@ -450,7 +479,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
                 .mic_devices
                 .get(cur_idx)
                 .map(|d| d.label())
-                .unwrap_or_else(|| "— nenhum dispositivo —".into());
+                .unwrap_or_else(|| tr(lang, "— nenhum dispositivo —").into());
             let mut changed = false;
             egui::ComboBox::from_id_salt("mic_device")
                 .selected_text(label)
@@ -459,7 +488,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
                     for (i, d) in app.mic_devices.iter().enumerate() {
                         let mut txt = d.label();
                         if d.is_default {
-                            txt.push_str("  (padrão)");
+                            txt.push_str(&format!("  {}", tr(lang, "(padrão)")));
                         }
                         if ui.selectable_value(&mut cur_idx, i, txt).changed() {
                             changed = true;
@@ -472,7 +501,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
                     app.save_config();
                 }
             }
-            if widgets::text_button(ui, "Atualizar").clicked() {
+            if widgets::text_button(ui, tr(lang, "Atualizar")).clicked() {
                 app.refresh_mic();
             }
         });
@@ -482,19 +511,21 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
 
     // Controle de volume/mute (edita o mic do perfil em edição).
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Controle do micrófone");
+        widgets::section_title(ui, tr(lang, "Controle do microfone"));
         ui.add_space(theme::GAP_SM);
 
         // Estado atual lido do dispositivo (para exibição).
-        let (dev_vol, dev_mute) = app
-            .mic_current_state()
-            .unwrap_or((0, false));
+        let (dev_vol, dev_mute) = app.mic_current_state().unwrap_or((0, false));
         widgets::caption(
             ui,
-            format!(
-                "No sistema agora: {}% · {}",
+            tf!(
+                tr(lang, "No sistema agora: {}% · {}"),
                 dev_vol,
-                if dev_mute { "MUDO" } else { "ativo" }
+                if dev_mute {
+                    tr(lang, "MUDO")
+                } else {
+                    tr(lang, "ativo")
+                }
             ),
         );
         ui.add_space(theme::GAP_MD);
@@ -506,7 +537,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
         };
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Volume:").color(theme::TEXT_VARIANT));
+            ui.label(RichText::new(tr(lang, "Volume:")).color(theme::TEXT_VARIANT));
             // Rótulo lido antes do slider tomar `percent` emprestado.
             let disp = format!("{percent}%");
             ui.add(
@@ -516,7 +547,12 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
             );
         });
         ui.add_space(theme::GAP_SM);
-        widgets::switch_row(ui, "Micrófone mudo", &mut muted);
+        widgets::toggle_switch(
+            ui,
+            tr(lang, "Microfone mudo"),
+            &mut muted,
+            Some(icons::mic),
+        );
 
         // Escreve de volta no perfil sempre que mudar.
         let prof = app.ensure_mic_in_profile();
@@ -528,7 +564,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
 
         ui.add_space(theme::GAP_MD);
         ui.horizontal(|ui| {
-            if widgets::text_button(ui, "Ler do sistema").clicked() {
+            if widgets::text_button(ui, tr(lang, "Ler do sistema")).clicked() {
                 if let Some((v, m)) = app.mic_current_state() {
                     let prof = app.ensure_mic_in_profile();
                     prof.percent = v;
@@ -536,11 +572,11 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
                     app.save_config();
                 }
             }
-            if widgets::text_button(ui, "Aplicar agora no sistema").clicked() {
+            if widgets::text_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
                 app.apply_mic_now(percent, muted);
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
+                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                     app.confirm_apply = true;
                 }
             });
@@ -548,12 +584,12 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_MD);
         widgets::caption(
             ui,
-            "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset.",
+            tr(lang, "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset."),
         );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap.",
+            tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap."),
         );
     });
 }
@@ -563,39 +599,43 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
 // ---------------------------------------------------------------------------
 
 pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
     // Status do dispositivo.
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Dispositivo");
+        widgets::section_title(ui, tr(lang, "Dispositivo"));
         ui.add_space(theme::GAP_SM);
         ui.horizontal(|ui| {
             let connected = app.device.is_some();
             widgets::status_dot(ui, if connected { theme::SUCCESS } else { theme::ERROR });
             ui.label(
                 RichText::new(if connected {
-                    "Headset HG23 conectado (HID + filtro UAExt)"
+                    tr(lang, "Headset HG23 conectado (HID + filtro UAExt)")
                 } else {
-                    "Headset não encontrado"
+                    tr(lang, "Headset não encontrado")
                 })
                 .color(theme::TEXT),
             );
         });
         if let Some(e) = &app.device_error {
             ui.add_space(theme::GAP_XS);
-            widgets::caption(ui, format!("Detalhe: {e}"));
+            widgets::caption(ui, tf!(tr(lang, "Detalhe: {}"), e));
         }
         if let Some(dev) = app.device.as_ref() {
             if let Some(fe) = &dev.filter_error {
                 ui.add_space(theme::GAP_XS);
-                widgets::caption(ui, format!("Filtro: {fe}"));
+                widgets::caption(ui, tf!(tr(lang, "Filtro: {}"), fe));
             }
         }
         ui.add_space(theme::GAP_MD);
-        if widgets::text_button(ui, "Reconectar").clicked() {
+        if widgets::text_button(ui, tr(lang, "Reconectar")).clicked() {
             app.connect_device();
             match app.device.is_some() {
-                true => app.set_status("Dispositivo reconectado.", StatusKind::Ok),
+                true => app.set_status(tr(lang, "Dispositivo reconectado."), StatusKind::Ok),
                 false => app.set_status(
-                    format!("Ainda não encontrado: {}", app.device_error.clone().unwrap_or_default()),
+                    tf!(
+                        tr(lang, "Ainda não encontrado: {}"),
+                        app.device_error.clone().unwrap_or_default()
+                    ),
                     StatusKind::Error,
                 ),
             }
@@ -604,23 +644,58 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
 
     ui.add_space(theme::CARD_GAP);
 
+    // Idioma.
+    widgets::card(ui, |ui| {
+        widgets::section_title(ui, tr(lang, "Idioma"));
+        ui.add_space(theme::GAP_SM);
+        ui.horizontal(|ui| {
+            for lang_opt in [Lang::Pt, Lang::En] {
+                let active = app.lang == lang_opt;
+                let btn = egui::Button::new(
+                    RichText::new(lang_opt.code())
+                        .strong()
+                        .color(if active {
+                            theme::ON_PRIMARY
+                        } else {
+                            theme::TEXT_VARIANT
+                        }),
+                )
+                .fill(if active {
+                    theme::PRIMARY
+                } else {
+                    theme::SURFACE_HIGH
+                })
+                .stroke(egui::Stroke::NONE)
+                .corner_radius(theme::RADIUS_INPUT)
+                .min_size(Vec2::new(56.0, theme::BTN_H));
+                if ui.add(btn).clicked() && !active {
+                    app.lang = lang_opt;
+                    app.save_config();
+                    app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);
+                }
+            }
+        });
+    });
+
+    ui.add_space(theme::CARD_GAP);
+
     // Sobre / RGB.
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Sobre");
+        widgets::section_title(ui, tr(lang, "Sobre"));
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "HG23 Octane Control — controle de áudio sem firmware modificado. É uma reconstrução independente.",
+            tr(lang, "HG23 Octane Control — controle de áudio sem firmware modificado. É uma reconstrução independente."),
         );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação.",
+            tr(lang, "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação."),
         );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            format!("Versão do app: {}.", env!("CARGO_PKG_VERSION")),
+            tf!(tr(lang, "Versão do app: {}."), env!("CARGO_PKG_VERSION")),
         );
     });
 
@@ -628,7 +703,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
 
     // Atalhos.
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, "Atalhos de teclado");
+        widgets::section_title(ui, tr(lang, "Atalhos de teclado"));
         ui.add_space(theme::GAP_SM);
         for (combo, desc) in [
             ("Ctrl+1..5", "Alternar entre páginas"),
@@ -644,7 +719,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
                         .size(theme::T_MONO),
                 );
                 ui.label(
-                    RichText::new(desc)
+                    RichText::new(tr(lang, desc))
                         .color(theme::TEXT_VARIANT)
                         .size(theme::T_BODY),
                 );

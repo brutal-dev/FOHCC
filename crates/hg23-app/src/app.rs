@@ -15,6 +15,9 @@ use hg23_audio::mic::{CaptureDevice, MicController};
 use hg23_hid::eq::EqState;
 use hg23_profile::{AudioProfile, MicProfile};
 
+use crate::i18n::{tr, Lang};
+use crate::tf;
+
 /// Páginas da navegação lateral.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -33,14 +36,22 @@ impl Page {
         Page::Mic,
         Page::Config,
     ];
-    pub fn label(self) -> &'static str {
-        match self {
+    pub fn label(self, lang: Lang) -> &'static str {
+        let pt = match self {
             Page::Perfis => "Perfis",
             Page::Eq => "Equalizador",
             Page::Espacial => "Espacial",
-            Page::Mic => "Micrófone",
+            Page::Mic => "Microfone",
             Page::Config => "Configurações",
-        }
+        };
+        tr(lang, pt)
+    }
+    /// Índice na navegação (para persistência em config).
+    pub fn index(self) -> usize {
+        Page::ALL.iter().position(|p| *p == self).unwrap_or(0)
+    }
+    pub fn from_index(i: usize) -> Page {
+        Page::ALL[i.min(Page::ALL.len() - 1)]
     }
     /// Atalho Ctrl+<n> (1..5).
     pub fn shortcut(self) -> u32 {
@@ -69,6 +80,11 @@ struct Config {
     profiles: Vec<AudioProfile>,
     active: Option<usize>,
     mic_device: Option<String>,
+    #[serde(default)]
+    lang: Lang,
+    /// Página ativa na última sessão (o app reabre nela).
+    #[serde(default)]
+    page: u8,
 }
 
 /// Estado completo do app.
@@ -122,6 +138,8 @@ pub struct Hg23App {
     pub reapply_name: String,
     /// Throttle do poll de operação (2 s).
     pub next_poll: std::time::Instant,
+    /// Idioma da UI (pt-BR padrão / EN).
+    pub lang: Lang,
 }
 
 impl Hg23App {
@@ -154,6 +172,7 @@ impl Hg23App {
             confirm_reapply: false,
             reapply_name: String::new(),
             next_poll: std::time::Instant::now(),
+            lang: Lang::Pt,
         };
         app.load_config();
         app.connect_device();
@@ -165,7 +184,10 @@ impl Hg23App {
         if app.selected >= app.profiles.len() {
             app.selected = 0;
         }
-        app.set_status("Pronto. Selecione um perfil e clique em Aplicar.", StatusKind::Info);
+        app.set_status(
+            tr(app.lang, "Pronto. Selecione um perfil e clique em Aplicar."),
+            StatusKind::Info,
+        );
         app
     }
 
@@ -185,7 +207,7 @@ impl Hg23App {
             self.captain_running = cap;
             if cap {
                 self.set_status(
-                    "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível.",
+                    tr(self.lang, "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível."),
                     StatusKind::Error,
                 );
             }
@@ -199,7 +221,7 @@ impl Hg23App {
             self.connect_device();
             if self.device.is_some() {
                 self.device_error = None;
-                self.set_status("Dispositivo conectado.", StatusKind::Ok);
+                self.set_status(tr(self.lang, "Dispositivo conectado."), StatusKind::Ok);
                 if let Some(i) = self.active {
                     if let Some(p) = self.profiles.get(i) {
                         self.reapply_name = p.name.clone();
@@ -211,7 +233,7 @@ impl Hg23App {
             self.device_was_present = false;
             self.device = None;
             self.device_error = Some("dispositivo desconectado".into());
-            self.set_status("Headset desconectado.", StatusKind::Error);
+            self.set_status(tr(self.lang, "Headset desconectado."), StatusKind::Error);
         }
 
         // Retry com backoff enquanto não conectado.
@@ -220,7 +242,7 @@ impl Hg23App {
             if self.device.is_some() {
                 self.device_error = None;
                 self.device_was_present = true;
-                self.set_status("Dispositivo reconectado.", StatusKind::Ok);
+                self.set_status(tr(self.lang, "Dispositivo reconectado."), StatusKind::Ok);
             } else {
                 self.retry_stage = (self.retry_stage + 1).min(4);
                 self.retry_at =
@@ -260,6 +282,8 @@ impl Hg23App {
                 self.active = cfg.active.filter(|i| *i < self.profiles.len());
                 self.selected = self.active.unwrap_or(0);
                 self.mic_selected = cfg.mic_device;
+                self.lang = cfg.lang;
+                self.page = Page::from_index(cfg.page as usize);
             }
             Err(e) => {
                 eprintln!("config.json inválida ({e}); usando presets");
@@ -278,16 +302,32 @@ impl Hg23App {
             profiles: self.profiles.clone(),
             active: self.active,
             mic_device: self.mic_selected.clone(),
+            lang: self.lang,
+            page: self.page.index() as u8,
         };
         match serde_json::to_string_pretty(&cfg) {
             Ok(text) => {
                 if let Err(e) = std::fs::write(&path, text) {
-                    self.set_status(format!("Falha ao salvar config: {e}"), StatusKind::Error);
+                    self.set_status(
+                        tf!(tr(self.lang, "Falha ao salvar config: {}"), e),
+                        StatusKind::Error,
+                    );
                 }
             }
             Err(e) => {
-                self.set_status(format!("Falha ao serializar config: {e}"), StatusKind::Error);
+                self.set_status(
+                    tf!(tr(self.lang, "Falha ao serializar config: {}"), e),
+                    StatusKind::Error,
+                );
             }
+        }
+    }
+
+    /// Troca de página persistindo a escolha (o app reabre na mesma página).
+    pub fn set_page(&mut self, p: Page) {
+        if self.page != p {
+            self.page = p;
+            self.save_config();
         }
     }
 
@@ -321,11 +361,14 @@ impl Hg23App {
                     p.eq.bands_db[i] = hg23_hid::eq::value_to_db(*b);
                 }
                 self.set_status(
-                    "EQ lido do dispositivo e aplicado ao perfil em edição.",
+                    tr(self.lang, "EQ lido do dispositivo e aplicado ao perfil em edição."),
                     StatusKind::Ok,
                 );
             }
-            None => self.set_status("Falha ao ler EQ do dispositivo.", StatusKind::Error),
+            None => self.set_status(
+                tr(self.lang, "Falha ao ler EQ do dispositivo."),
+                StatusKind::Error,
+            ),
         }
     }
 
@@ -338,8 +381,11 @@ impl Hg23App {
             let e = self
                 .device_error
                 .clone()
-                .unwrap_or_else(|| "desconhecido".into());
-            self.set_status(format!("Dispositivo indisponível: {e}"), StatusKind::Error);
+                .unwrap_or_else(|| tr(self.lang, "desconhecido").to_owned());
+            self.set_status(
+                tf!(tr(self.lang, "Dispositivo indisponível: {}"), e),
+                StatusKind::Error,
+            );
             return;
         }
 
@@ -387,13 +433,13 @@ impl Hg23App {
         }
         if ok {
             self.set_status(
-                format!("Perfil \"{}\" aplicado no dispositivo.", profile.name),
+                tf!(tr(self.lang, "Perfil \"{}\" aplicado no dispositivo."), profile.name),
                 StatusKind::Ok,
             );
         } else {
-            let mut msg = format!("Aplicação de \"{}\" com avisos:", profile.name);
+            let mut msg = tf!(tr(self.lang, "Aplicação de \"{}\" com avisos:"), profile.name);
             if notes.is_empty() {
-                notes.push("verifique a conexão do dispositivo".into());
+                notes.push(tr(self.lang, "verifique a conexão do dispositivo").to_owned());
             }
             for n in &notes {
                 msg.push_str(format!(" {n};").as_str());
@@ -408,14 +454,17 @@ impl Hg23App {
     /// perfil ativo anterior (7.1/efeito/mic) quando existir.
     pub fn undo_last(&mut self) {
         if !self.can_undo {
-            self.set_status("Nada para desfazer.", StatusKind::Info);
+            self.set_status(tr(self.lang, "Nada para desfazer."), StatusKind::Info);
             return;
         }
         // 1) EQ: reversão real no hardware.
         if let (Some(dev), Some(st)) = (self.device.as_mut(), self.last_eq_before.as_ref()) {
             let ok = dev.revert_eq(st);
             if !ok {
-                self.set_status("Falha ao reverter EQ no dispositivo.", StatusKind::Error);
+                self.set_status(
+                    tr(self.lang, "Falha ao reverter EQ no dispositivo."),
+                    StatusKind::Error,
+                );
                 return;
             }
         }
@@ -429,19 +478,19 @@ impl Hg23App {
                     self.apply_current();
                     self.active = saved_active;
                     self.set_status(
-                        "Desfeito: EQ revertido e perfil anterior re-aplicado.",
+                        tr(self.lang, "Desfeito: EQ revertido e perfil anterior re-aplicado."),
                         StatusKind::Ok,
                     );
                 } else {
                     self.set_status(
-                        "EQ revertido (perfil anterior não estava na lista).",
+                        tr(self.lang, "EQ revertido (perfil anterior não estava na lista)."),
                         StatusKind::Ok,
                     );
                 }
             }
             None => {
                 self.set_status(
-                    "EQ revertido no dispositivo. 7.1/efeito não podem ser lidos de volta — re-aplique um perfil se necessário.",
+                    tr(self.lang, "EQ revertido no dispositivo. 7.1/efeito não podem ser lidos de volta — re-aplique um perfil se necessário."),
                     StatusKind::Info,
                 );
             }
@@ -500,11 +549,14 @@ impl Hg23App {
     /// (sem gravar no perfil).
     pub fn apply_mic_now(&mut self, percent: u8, muted: bool) {
         let Some(m) = self.mic.as_ref() else {
-            self.set_status("Controle de mic indisponível.", StatusKind::Error);
+            self.set_status(tr(self.lang, "Controle de mic indisponível."), StatusKind::Error);
             return;
         };
         let Some(id) = self.mic_selected.as_deref() else {
-            self.set_status("Selecione um dispositivo de captura.", StatusKind::Error);
+            self.set_status(
+                tr(self.lang, "Selecione um dispositivo de captura."),
+                StatusKind::Error,
+            );
             return;
         };
         let mut errs = Vec::new();
@@ -515,9 +567,12 @@ impl Hg23App {
             errs.push(format!("mute: {e}"));
         }
         if errs.is_empty() {
-            self.set_status("Micrófone ajustado.", StatusKind::Ok);
+            self.set_status(tr(self.lang, "Microfone ajustado."), StatusKind::Ok);
         } else {
-            self.set_status(format!("Falha ao ajustar mic — {}", errs.join("; ")), StatusKind::Error);
+            self.set_status(
+                tf!(tr(self.lang, "Falha ao ajustar mic — {}"), errs.join("; ")),
+                StatusKind::Error,
+            );
         }
     }
 
@@ -527,12 +582,12 @@ impl Hg23App {
         self.profiles.push(AudioProfile::new(name));
         self.selected = self.profiles.len() - 1;
         self.save_config();
-        self.set_status("Perfil criado.", StatusKind::Ok);
+        self.set_status(tr(self.lang, "Perfil criado."), StatusKind::Ok);
     }
 
     pub fn duplicate_current(&mut self) {
         let mut p = self.current().clone();
-        p.name = format!("{} (cópia)", p.name);
+        p.name = tf!(tr(self.lang, "{} (cópia)"), p.name);
         self.profiles.push(p);
         self.selected = self.profiles.len() - 1;
         self.save_config();
@@ -540,7 +595,10 @@ impl Hg23App {
 
     pub fn delete_profile(&mut self, idx: usize) {
         if self.profiles.len() <= 1 {
-            self.set_status("É preciso manter ao menos um perfil.", StatusKind::Error);
+            self.set_status(
+                tr(self.lang, "É preciso manter ao menos um perfil."),
+                StatusKind::Error,
+            );
             return;
         }
         self.profiles.remove(idx);
@@ -551,7 +609,7 @@ impl Hg23App {
             self.active = None;
         }
         self.save_config();
-        self.set_status("Perfil excluído.", StatusKind::Ok);
+        self.set_status(tr(self.lang, "Perfil excluído."), StatusKind::Ok);
     }
 
     /// Restaura os presets de fábrica (substitui a lista atual).
@@ -562,7 +620,10 @@ impl Hg23App {
         self.can_undo = false;
         self.last_eq_before = None;
         self.save_config();
-        self.set_status("Perfis restaurados para o padrão de fábrica.", StatusKind::Ok);
+        self.set_status(
+            tr(self.lang, "Perfis restaurados para o padrão de fábrica."),
+            StatusKind::Ok,
+        );
     }
 
     /// Importa perfis de um arquivo JSON (perfil simples ou envelope).
@@ -571,7 +632,10 @@ impl Hg23App {
             Ok(text) => match AudioProfile::import_list(&text) {
                 Ok(mut list) => {
                     if list.is_empty() {
-                        self.set_status("Nenhum perfil no arquivo.", StatusKind::Error);
+                        self.set_status(
+                            tr(self.lang, "Nenhum perfil no arquivo."),
+                            StatusKind::Error,
+                        );
                         return;
                     }
                     for p in list.iter_mut() {
@@ -581,11 +645,20 @@ impl Hg23App {
                     self.profiles.append(&mut list);
                     self.selected = self.profiles.len().saturating_sub(n);
                     self.save_config();
-                    self.set_status(format!("{n} perfil(is) importado(s)."), StatusKind::Ok);
+                    self.set_status(
+                        tf!(tr(self.lang, "{} perfil(is) importado(s)."), n),
+                        StatusKind::Ok,
+                    );
                 }
-                Err(e) => self.set_status(format!("JSON inválido: {e}"), StatusKind::Error),
+                Err(e) => self.set_status(
+                    tf!(tr(self.lang, "JSON inválido: {}"), e),
+                    StatusKind::Error,
+                ),
             },
-            Err(e) => self.set_status(format!("Falha ao ler arquivo: {e}"), StatusKind::Error),
+            Err(e) => self.set_status(
+                tf!(tr(self.lang, "Falha ao ler arquivo: {}"), e),
+                StatusKind::Error,
+            ),
         }
     }
 
@@ -593,10 +666,19 @@ impl Hg23App {
     pub fn export_profiles(&mut self, path: &str) {
         match AudioProfile::export_list(&self.profiles) {
             Ok(text) => match std::fs::write(path, text) {
-                Ok(()) => self.set_status(format!("Exportado para {path}"), StatusKind::Ok),
-                Err(e) => self.set_status(format!("Falha ao gravar: {e}"), StatusKind::Error),
+                Ok(()) => self.set_status(
+                    tf!(tr(self.lang, "Exportado para {}"), path),
+                    StatusKind::Ok,
+                ),
+                Err(e) => self.set_status(
+                    tf!(tr(self.lang, "Falha ao gravar: {}"), e),
+                    StatusKind::Error,
+                ),
             },
-            Err(e) => self.set_status(format!("Falha ao serializar: {e}"), StatusKind::Error),
+            Err(e) => self.set_status(
+                tf!(tr(self.lang, "Falha ao serializar: {}"), e),
+                StatusKind::Error,
+            ),
         }
     }
 

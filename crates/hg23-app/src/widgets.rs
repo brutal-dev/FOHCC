@@ -89,19 +89,51 @@ pub fn text_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response
     ui.add_sized([ui.available_width().min(140.0), theme::BTN_H], btn)
 }
 
-/// Linha de switch (toggle) com rótulo à esquerda e controle à direita.
-/// Retorna `true` se o valor mudou neste frame.
-pub fn switch_row(ui: &mut egui::Ui, label: impl Into<String>, value: &mut bool) -> bool {
+/// Interruptor liga/desliga clássico (trilho + knob deslizante) com ícone
+/// opcional à esquerda do rótulo. O estado LIGADO pinta o trilho no vermelho
+/// da marca com o knob à direita; DESLIGADO o trilho escuro com contorno
+/// visível e o knob à esquerda. Retorna `true` se mudou neste frame.
+pub fn toggle_switch(
+    ui: &mut egui::Ui,
+    label: &str,
+    value: &mut bool,
+    icon: Option<fn(&egui::Painter, egui::Rect, Color32)>,
+) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(label)
-                .size(theme::T_BODY)
-                .color(theme::TEXT),
-        );
+        if let Some(f) = icon {
+            let (ir, _) =
+                ui.allocate_exact_size(egui::Vec2::splat(theme::ICON_SIZE), egui::Sense::hover());
+            f(
+                &ui.painter(),
+                ir,
+                if *value { theme::ACCENT } else { theme::TEXT_VARIANT },
+            );
+            ui.add_space(theme::GAP_SM);
+        }
+        ui.label(RichText::new(label).size(theme::T_BODY).color(theme::TEXT));
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            let resp = ui.toggle_value(value, "");
-            changed = changed || resp.changed();
+            let (rect, resp) =
+                ui.allocate_exact_size(egui::Vec2::new(38.0, 20.0), egui::Sense::click());
+            let rounding = egui::CornerRadius::same(10);
+            if *value {
+                ui.painter().rect_filled(rect, rounding, theme::PRIMARY);
+            } else {
+                ui.painter().rect_filled(rect, rounding, theme::SURFACE_HIGHEST);
+                ui.painter().rect_stroke(
+                    rect,
+                    rounding,
+                    egui::Stroke::new(1.0, theme::OUTLINE),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            let knob_x = if *value { rect.right() - 10.0 } else { rect.left() + 10.0 };
+            ui.painter()
+                .circle(egui::pos2(knob_x, rect.center().y), 7.0, theme::ON_PRIMARY, egui::Stroke::NONE);
+            if resp.clicked() {
+                *value = !*value;
+                changed = true;
+            }
         });
     });
     changed
