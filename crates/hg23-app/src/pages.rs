@@ -15,120 +15,127 @@ use crate::widgets;
 
 pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
     ui.horizontal_top(|ui| {
-        // Coluna esquerda: lista de perfis.
-        widgets::card(ui, |ui| {
-            widgets::section_title(ui, "Perfis");
-            ui.add_space(theme::GAP_SM);
-            egui::ScrollArea::vertical()
-                .max_height(360.0)
-                .show(ui, |ui| {
-                    for i in 0..app.profiles.len() {
-                        let name = app.profiles[i].name.clone();
-                        let selected = app.selected == i;
-                        let active = app.active == Some(i);
-                        if profile_row(ui, &name, selected, active) {
-                            app.selected = i;
+        // Coluna esquerda: lista de perfis (largura fixa; o card interno
+        // preenche a largura disponível da coluna, não a linha inteira).
+        ui.vertical(|ui| {
+            ui.set_width(theme::PERFIS_LIST_WIDTH);
+            widgets::card(ui, |ui| {
+                widgets::section_title(ui, "Perfis");
+                ui.add_space(theme::GAP_SM);
+                egui::ScrollArea::vertical()
+                    .max_height(360.0)
+                    .show(ui, |ui| {
+                        for i in 0..app.profiles.len() {
+                            let name = app.profiles[i].name.clone();
+                            let selected = app.selected == i;
+                            let active = app.active == Some(i);
+                            if profile_row(ui, &name, selected, active) {
+                                app.selected = i;
+                            }
                         }
+                    });
+                ui.add_space(theme::GAP_MD);
+                ui.horizontal(|ui| {
+                    if widgets::text_button(ui, "+ Novo").clicked() {
+                        app.add_profile(format!("Perfil {}", app.profiles.len() + 1));
+                    }
+                    if widgets::text_button(ui, "Duplicar").clicked() {
+                        app.duplicate_current();
                     }
                 });
-            ui.add_space(theme::GAP_MD);
-            ui.horizontal(|ui| {
-                if widgets::text_button(ui, "+ Novo").clicked() {
-                    app.add_profile(format!("Perfil {}", app.profiles.len() + 1));
+                ui.add_space(theme::GAP_SM);
+                if widgets::ghost_button(ui, "Importar JSON").clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .pick_file()
+                    {
+                        app.import_profiles(&path.to_string_lossy());
+                    }
                 }
-                if widgets::text_button(ui, "Duplicar").clicked() {
-                    app.duplicate_current();
+                ui.add_space(theme::GAP_SM);
+                if widgets::ghost_button(ui, "Exportar JSON").clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .set_file_name("hg23-perfis.json")
+                        .save_file()
+                    {
+                        app.export_profiles(&path.to_string_lossy());
+                    }
                 }
             });
-            ui.add_space(theme::GAP_SM);
-            if widgets::ghost_button(ui, "Importar JSON").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .pick_file()
-                {
-                    app.import_profiles(&path.to_string_lossy());
-                }
-            }
-            ui.add_space(theme::GAP_SM);
-            if widgets::ghost_button(ui, "Exportar JSON").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name("hg23-perfis.json")
-                    .save_file()
-                {
-                    app.export_profiles(&path.to_string_lossy());
-                }
-            }
         });
 
         ui.add_space(theme::CARD_GAP);
 
         // Coluna direita: edição do perfil selecionado + ações.
-        widgets::card(ui, |ui| {
-            widgets::section_title(ui, "Perfil selecionado");
-            ui.add_space(theme::GAP_SM);
+        ui.vertical(|ui| {
+            ui.set_width(ui.available_width());
+            widgets::card(ui, |ui| {
+                widgets::section_title(ui, "Perfil selecionado");
+                ui.add_space(theme::GAP_SM);
 
-            // Renomear (TextEdit sempre ativo para o selecionado).
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Nome:").color(theme::TEXT_VARIANT));
-                let mut name = app.current().name.clone();
-                if ui
-                    .add(egui::TextEdit::singleline(&mut name).desired_width(220.0))
-                    .changed()
-                {
-                    let trimmed = name.trim().to_string();
-                    if !trimmed.is_empty() {
-                        app.current_mut().name = trimmed;
+                // Renomear (TextEdit sempre ativo para o selecionado).
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Nome:").color(theme::TEXT_VARIANT));
+                    let mut name = app.current().name.clone();
+                    if ui
+                        .add(egui::TextEdit::singleline(&mut name).desired_width(220.0))
+                        .changed()
+                    {
+                        let trimmed = name.trim().to_string();
+                        if !trimmed.is_empty() {
+                            app.current_mut().name = trimmed;
+                            app.save_config();
+                        }
+                    }
+                });
+                ui.add_space(theme::GAP_MD);
+
+                // Resumo do perfil.
+                let p = app.current();
+                widgets::caption(
+                    ui,
+                    format!(
+                        "EQ {} · 7.1 {} · Efeito: {} · Mic {}",
+                        if p.eq.enabled { "ligado" } else { "desligado" },
+                        if p.virtual71.enabled { "ligado" } else { "desligado" },
+                        hg23_profile::EFFECT_NAMES
+                            .get(p.effect_mode as usize)
+                            .copied()
+                            .unwrap_or("?"),
+                        match &p.mic {
+                            Some(m) => format!("{}%{}", m.percent, if m.muted { " (mudo)" } else { "" }),
+                            None => "—".into(),
+                        },
+                    ),
+                );
+                ui.add_space(theme::GAP_MD);
+
+                // Ação principal: aplicar no dispositivo (com confirmação).
+                if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
+                    app.confirm_apply = true;
+                }
+                ui.add_space(theme::GAP_SM);
+                ui.horizontal(|ui| {
+                    if widgets::text_button(ui, "Salvar").clicked() {
                         app.save_config();
+                        app.set_status("Perfil salvo.", StatusKind::Ok);
                     }
-                }
-            });
-            ui.add_space(theme::GAP_MD);
-
-            // Resumo do perfil.
-            let p = app.current();
-            widgets::caption(
-                ui,
-                format!(
-                    "EQ {} · 7.1 {} · Efeito: {} · Mic {}",
-                    if p.eq.enabled { "ligado" } else { "desligado" },
-                    if p.virtual71.enabled { "ligado" } else { "desligado" },
-                    hg23_profile::EFFECT_NAMES
-                        .get(p.effect_mode as usize)
-                        .copied()
-                        .unwrap_or("?"),
-                    match &p.mic {
-                        Some(m) => format!("{}%{}", m.percent, if m.muted { " (mudo)" } else { "" }),
-                        None => "—".into(),
-                    },
-                ),
-            );
-            ui.add_space(theme::GAP_MD);
-
-            // Ação principal: aplicar no dispositivo (com confirmação).
-            if widgets::primary_button(ui, "Aplicar no dispositivo").clicked() {
-                app.confirm_apply = true;
-            }
-            ui.add_space(theme::GAP_SM);
-            ui.horizontal(|ui| {
-                if widgets::text_button(ui, "Salvar").clicked() {
-                    app.save_config();
-                    app.set_status("Perfil salvo.", StatusKind::Ok);
-                }
-                if app.can_undo {
-                    if widgets::ghost_button(ui, "Desfazer").clicked() {
-                        app.undo_last();
+                    if app.can_undo {
+                        if widgets::ghost_button(ui, "Desfazer").clicked() {
+                            app.undo_last();
+                        }
                     }
-                }
-            });
-            ui.add_space(theme::GAP_SM);
-            ui.horizontal(|ui| {
-                if widgets::ghost_button(ui, "Excluir").clicked() {
-                    app.confirm_delete = Some(app.selected);
-                }
-                if widgets::ghost_button(ui, "Restaurar padrão").clicked() {
-                    app.confirm_reset = true;
-                }
+                });
+                ui.add_space(theme::GAP_SM);
+                ui.horizontal(|ui| {
+                    if widgets::ghost_button(ui, "Excluir").clicked() {
+                        app.confirm_delete = Some(app.selected);
+                    }
+                    if widgets::ghost_button(ui, "Restaurar padrão").clicked() {
+                        app.confirm_reset = true;
+                    }
+                });
             });
         });
     });
@@ -173,7 +180,7 @@ fn profile_row(ui: &mut egui::Ui, name: &str, selected: bool, active: bool) -> b
         painter.circle(
             egui::pos2(rect.right() - 16.0, rect.center().y),
             5.0,
-            theme::AMBER,
+            theme::ACCENT,
             egui::Stroke::NONE,
         );
     }
@@ -242,7 +249,7 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
     });
 }
 
-/// Desenha a curva do EQ (eixo x = frequência log, y = dB) em âmbar.
+/// Desenha a curva do EQ (eixo x = frequência log, y = dB) em vermelho.
 fn eq_curve(ui: &mut egui::Ui, bands: &[f32; 5]) {
     let (rect, _) = ui.allocate_exact_size(
         Vec2::new(ui.available_width(), 130.0),
@@ -279,13 +286,13 @@ fn eq_curve(ui: &mut egui::Ui, bands: &[f32; 5]) {
     }
     pts.push(egui::pos2(fx(20000.0), dy(bands[4])));
     for w in pts.windows(2) {
-        painter.line_segment([w[0], w[1]], egui::Stroke::new(2.5, theme::AMBER));
+        painter.line_segment([w[0], w[1]], egui::Stroke::new(2.5, theme::ACCENT));
     }
     for (i, &f) in hg23_profile::BAND_HZ.iter().enumerate() {
         painter.circle(
             egui::pos2(fx(f as f32), dy(bands[i])),
             4.0,
-            theme::AMBER,
+            theme::ACCENT,
             egui::Stroke::NONE,
         );
         // rótulo de frequência
@@ -611,7 +618,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
                 ui.label(
                     RichText::new(combo)
                         .monospace()
-                        .color(theme::AMBER)
+                        .color(theme::ACCENT)
                         .size(theme::T_MONO),
                 );
                 ui.label(

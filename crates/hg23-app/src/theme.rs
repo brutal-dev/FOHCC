@@ -1,42 +1,43 @@
-//! Tokens Material You (M3 Dark) do HG23 Octane Control.
+//! Tokens de cor/estilo do HG23 Octane Control.
 //!
-//! Paleta pedida pelo usuário — **azul + dourado/âmbar `0xFEE5C2` + branco**,
-//! com base escura amostrada da skin original do app oficial (CAPTAIN-Blue):
-//! fundo `0F1419`, painéis `1A1C1E`, texto branco. O azul é a cor de marca/
-//! interativa (nav ativo, botões primários); o âmbar `0xFEE5C2` é o acento
-//! quente (valores de EQ, destaque do perfil ativo, "Aplicar"); branco é o
-//! texto. Minimalista: superfícies planas, cantos arredondados, pouco contorno.
+//! Paleta pedida pelo usuário — **vermelho/preto** do programa original
+//! (CAPTAIN Audio 7.1), modernizada: base quase preta com tom quente, o
+//! vermelho da marca como cor interativa (nav ativa, botões primários, curva
+//! do EQ) e branco quente para texto. Amostras da skin/logo original:
+//! vermelho `#E00000`, fundo `#000000`, cinzas `#202020`/`#404040`.
+//! Minimalista: superfícies planas, cantos arredondados, pouco contorno.
 
 use eframe::egui::{self, Color32, Stroke, Visuals};
 
 // ---- Cores (tokens `color.*`) ---------------------------------------------
-// Fundo / superfícies (escuro azulado amostrado da skin original).
-pub const SURFACE: Color32 = Color32::from_rgb(0x0F, 0x14, 0x19);
-pub const SURFACE_LOW: Color32 = Color32::from_rgb(0x15, 0x1A, 0x20);
-pub const SURFACE_CONTAINER: Color32 = Color32::from_rgb(0x1A, 0x1F, 0x26);
-pub const SURFACE_HIGH: Color32 = Color32::from_rgb(0x23, 0x2A, 0x33);
-pub const SURFACE_HIGHEST: Color32 = Color32::from_rgb(0x2D, 0x35, 0x40);
+// Fundo / superfícies (preto quente, amostrado da skin original).
+pub const SURFACE: Color32 = Color32::from_rgb(0x10, 0x0B, 0x0B);
+pub const SURFACE_LOW: Color32 = Color32::from_rgb(0x18, 0x10, 0x10);
+pub const SURFACE_CONTAINER: Color32 = Color32::from_rgb(0x20, 0x15, 0x15);
+pub const SURFACE_HIGH: Color32 = Color32::from_rgb(0x2C, 0x1D, 0x1D);
+pub const SURFACE_HIGHEST: Color32 = Color32::from_rgb(0x3A, 0x27, 0x27);
 
-// Azul (marca / interativo).
-pub const PRIMARY: Color32 = Color32::from_rgb(0x6E, 0xB6, 0xFF);
-pub const ON_PRIMARY: Color32 = Color32::from_rgb(0x00, 0x33, 0x5C);
-pub const PRIMARY_CONTAINER: Color32 = Color32::from_rgb(0x00, 0x49, 0x7D);
-pub const ON_PRIMARY_CONTAINER: Color32 = Color32::from_rgb(0xD3, 0xE4, 0xFF);
+// Vermelho (marca / interativo) — modernização do `#E00000` original.
+pub const PRIMARY: Color32 = Color32::from_rgb(0xE0, 0x3B, 0x3B);
+pub const ON_PRIMARY: Color32 = Color32::from_rgb(0xFF, 0xF6, 0xF5);
+pub const PRIMARY_CONTAINER: Color32 = Color32::from_rgb(0x7E, 0x24, 0x24);
+pub const ON_PRIMARY_CONTAINER: Color32 = Color32::from_rgb(0xFF, 0xD2, 0xCE);
 
-// Âmbar / dourado (acento quente do usuário).
-pub const AMBER: Color32 = Color32::from_rgb(0xFE, 0xE5, 0xC2);
-pub const AMBER_DIM: Color32 = Color32::from_rgb(0xC9, 0xB4, 0x93);
-pub const ON_AMBER: Color32 = Color32::from_rgb(0x41, 0x2D, 0x00);
+// Vermelho vivo (acento: curva do EQ, valores, destaques).
+pub const ACCENT: Color32 = Color32::from_rgb(0xFF, 0x52, 0x52);
+pub const ACCENT_DIM: Color32 = Color32::from_rgb(0xC2, 0x3A, 0x3A);
 
-// Container de seleção (pill da nav) — tom azulado profundo.
-pub const SECONDARY_CONTAINER: Color32 = Color32::from_rgb(0x1E, 0x3A, 0x5F);
-pub const ON_SECONDARY_CONTAINER: Color32 = Color32::from_rgb(0xD3, 0xE4, 0xFF);
+// Container de seleção (pill da nav) — tom de vinho profundo.
+pub const SECONDARY_CONTAINER: Color32 = Color32::from_rgb(0x4A, 0x17, 0x17);
+pub const ON_SECONDARY_CONTAINER: Color32 = Color32::from_rgb(0xFF, 0xD6, 0xD2);
+/// Ícone da nav ativa (um tom acima do texto do container).
+pub const NAV_ACTIVE_ICON: Color32 = Color32::from_rgb(0xFF, 0x8A, 0x80);
 
-// Contornos e texto.
-pub const OUTLINE: Color32 = Color32::from_rgb(0x8C, 0x96, 0x9B);
-pub const OUTLINE_VARIANT: Color32 = Color32::from_rgb(0x3A, 0x42, 0x4A);
-pub const TEXT: Color32 = Color32::WHITE;
-pub const TEXT_VARIANT: Color32 = Color32::from_rgb(0xC4, 0xCC, 0xD4);
+// Contornos e texto (quentes, harmonizando com o preto avermelhado).
+pub const OUTLINE: Color32 = Color32::from_rgb(0x9A, 0x85, 0x85);
+pub const OUTLINE_VARIANT: Color32 = Color32::from_rgb(0x42, 0x31, 0x31);
+pub const TEXT: Color32 = Color32::from_rgb(0xF7, 0xEE, 0xEE);
+pub const TEXT_VARIANT: Color32 = Color32::from_rgb(0xC9, 0xB6, 0xB6);
 
 // Semântica de estado (feedback de aplicação/erro).
 pub const SUCCESS: Color32 = Color32::from_rgb(0x6B, 0xCB, 0x77);
@@ -61,6 +62,11 @@ pub const GAP_SM: f32 = 8.0;
 pub const GAP_MD: f32 = 12.0;
 pub const BTN_H: f32 = 40.0;
 pub const ICON_SIZE: f32 = 18.0;
+/// Largura da coluna de perfis na página "Perfis" (lista à esquerda).
+pub const PERFIS_LIST_WIDTH: f32 = 340.0;
+/// Tamanho do logo (topbar) e da textura embutida (64x64).
+pub const LOGO_PX: f32 = 30.0;
+pub const LOGO_SIZE: usize = 64;
 
 // ---- Tipografia -----------------------------------------------------------
 pub const T_APP_TITLE: f32 = 18.0;
@@ -70,7 +76,7 @@ pub const T_BODY: f32 = 13.0;
 pub const T_SMALL: f32 = 11.0;
 pub const T_MONO: f32 = 12.0;
 
-/// Visuals M3 Dark a partir dos tokens.
+/// Visuals dark a partir dos tokens (vermelho/preto).
 pub fn visuals() -> Visuals {
     let mut v = Visuals::dark();
     v.panel_fill = SURFACE;
@@ -95,13 +101,14 @@ pub fn visuals() -> Visuals {
     v.widgets.hovered.weak_bg_fill = SURFACE_HIGHEST;
     v.widgets.hovered.bg_stroke = Stroke::new(1.0, OUTLINE);
     v.widgets.hovered.corner_radius = RADIUS_INPUT.into();
-    v.widgets.active.bg_fill = SECONDARY_CONTAINER;
-    v.widgets.active.weak_bg_fill = SECONDARY_CONTAINER;
+    // Vermelho vivo no trilho dos sliders / estado pressionado.
+    v.widgets.active.bg_fill = PRIMARY_CONTAINER;
+    v.widgets.active.weak_bg_fill = PRIMARY_CONTAINER;
     v.widgets.active.bg_stroke = Stroke::NONE;
     v.widgets.active.corner_radius = RADIUS_INPUT.into();
     v.widgets.open.bg_fill = SECONDARY_CONTAINER;
 
-    v.selection.bg_fill = SECONDARY_CONTAINER;
+    v.selection.bg_fill = PRIMARY_CONTAINER;
     // egui casa a cor do texto selecionado com `selection.stroke.color`; com
     // Stroke::NONE o texto some. Pedimos texto on-secondary-container.
     v.selection.stroke = Stroke::new(1.0, ON_SECONDARY_CONTAINER);

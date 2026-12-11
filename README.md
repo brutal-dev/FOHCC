@@ -3,8 +3,10 @@
 Controle de áudio **não-oficial** (rebuild independente) para o headset **Fantech
 HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.
 
-Interface **Material You minimalista** (azul + âmbar `#FEE5C2` + branco sobre
-base escura), escrita em **Rust**, sem modificar o firmware do dispositivo.
+Interface **vermelho/preto** (o vermelho da marca `#E03B3B` + branco quente
+sobre base quase preta, modernizando o visual original do CAPTAIN Audio 7.1,
+com o logo original na topbar e no ícone do app), escrita em **Rust**, sem
+modificar o firmware do dispositivo.
 
 > **Sobre o RGB:** os LEDs deste headset **não são controláveis por software**.
 > A verificação empírica (2026-12-10) mostrou que o espaço de registradores do
@@ -125,7 +127,7 @@ hg23-control/
 │  ├─ hg23-hid/       Transporte HID + EQ + filtro UAExt  (baixo nível)
 │  ├─ hg23-profile/   Modelo de perfil JSON + presets      (dados)
 │  ├─ hg23-audio/     Sessão de dispositivo + mic + orquestração (lógica)
-│  └─ hg23-app/       UI egui/eframe (Material You) + binário (apresentação)
+│  └─ hg23-app/       UI egui/eframe (tema vermelho/preto) + binário
 └─ docs/runtime/      Scripts de verificação (PowerShell) + logs
 ```
 
@@ -139,9 +141,10 @@ hg23-control/
   mic), `presets()`, `factory_default()`, serialização/desserialização JSON.
 - **`hg23-audio`** — `DeviceSession` (abre HID + filtro, `apply`, `revert_eq`)
   e `MicController` (endpoints de captura via MMDevice/`IAudioEndpointVolume`).
-- **`hg23-app`** — `theme.rs` (tokens Material You), `widgets.rs` (cards,
-  botões, sliders), `pages.rs` (5 páginas), `app.rs` (estado + lógica +
-  persistência), `lib.rs` (chrome, dispatch, diálogos, atalhos).
+- **`hg23-app`** — `theme.rs` (tokens vermelho/preto), `icons.rs` (ícones
+  vetoriais da nav), `widgets.rs` (cards, botões, sliders), `pages.rs`
+  (5 páginas), `app.rs` (estado + lógica + persistência), `lib.rs` (chrome,
+  dispatch, diálogos, atalhos). Assets em `assets/` (logo original + `.ico`).
 
 ## 🔬 Notas técnicas
 
@@ -158,8 +161,8 @@ hg23-control/
 - **Mic:** `CLSID_MMDeviceEnumerator` + `IAudioEndpointVolume` em endpoints de
   captura (mesma família de API do SDK oficial).
 - Verificação empírica completa (leituras/escritas, oráculo do chip ID,
-  conclusão do RGB) registrada em `VERIFICACAO_EMPIRICA.md` (fora do repositório,
-  no diretório de trabalho da análise).
+  conclusão do RGB) registrada em
+  [`docs/VERIFICACAO_EMPIRICA.md`](docs/VERIFICACAO_EMPIRICA.md).
 
 ## 🗺️ Roadmap (v1.1 — a implementar)
 

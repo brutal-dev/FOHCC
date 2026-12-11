@@ -1,8 +1,10 @@
 //! # hg23-app — UI do controle do Fantech HG23 Octane
 //!
-//! egui/eframe com tema Material You minimalista (`theme.rs`): azul + âmbar
-//! `0xFEE5C2` + branco sobre base escura. Navegação lateral de 5 páginas
-//! (`pages.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Micrófone e
+//! egui/eframe com o tema **vermelho/preto** original (`theme.rs`),
+//! modernizado: vermelho da marca + branco quente sobre base quase preta,
+//! com o logo original do CAPTAIN Audio 7.1 na topbar e no ícone da janela.
+//! Navegação lateral de 5 páginas (`pages.rs`) com ícones vetoriais
+//! (`icons.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Micrófone e
 //! Configurações. O estado e a lógica de dispositivo ficam em `app.rs`.
 //!
 //! Regra de segurança do projeto: **toda escrita no dispositivo passa por um
@@ -10,6 +12,7 @@
 //! hardware; 7.1/efeito/mic re-aplicando o perfil ativo anterior).
 
 pub mod app;
+pub mod icons;
 pub mod pages;
 pub mod theme;
 pub mod widgets;
@@ -18,6 +21,19 @@ use eframe::egui;
 
 use app::{Hg23App, Page, StatusKind};
 
+/// Logo original (CAPTAIN Audio 7.1), 64x64 RGBA separado, embutido em
+/// compile-time para a topbar e o ícone da janela.
+const LOGO_RGBA: &[u8] = include_bytes!("../../../assets/logo.rgba");
+
+/// Textura do logo (carregada uma única vez pelo contexto).
+fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
+    let img = egui::ColorImage::from_rgba_unmultiplied(
+        [theme::LOGO_SIZE, theme::LOGO_SIZE],
+        LOGO_RGBA,
+    );
+    ctx.load_texture("hg23-logo", img, egui::TextureOptions::LINEAR)
+}
+
 /// Abre a janela do app.
 pub fn run() {
     let options = eframe::NativeOptions {
@@ -25,7 +41,12 @@ pub fn run() {
             .with_inner_size([980.0, 680.0])
             .with_min_inner_size([820.0, 560.0])
             .with_title("HG23 Octane Control")
-            .with_resizable(true),
+            .with_resizable(true)
+            .with_icon(std::sync::Arc::new(egui::IconData {
+                rgba: LOGO_RGBA.to_vec(),
+                width: theme::LOGO_SIZE as u32,
+                height: theme::LOGO_SIZE as u32,
+            })),
         ..Default::default()
     };
     eframe::run_native(
@@ -117,7 +138,12 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.add_space(theme::INSET_X);
-                // Marca.
+                // Logo original (embutido) + marca.
+                ui.add(
+                    egui::Image::from_texture(&logo_texture(ui.ctx()))
+                        .fit_to_exact_size(egui::Vec2::splat(theme::LOGO_PX)),
+                );
+                ui.add_space(theme::GAP_MD);
                 ui.label(
                     egui::RichText::new("Fantech HG23")
                         .strong()
@@ -125,9 +151,15 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         .color(theme::TEXT),
                 );
                 ui.label(
-                    egui::RichText::new("Octane Control")
+                    egui::RichText::new("Octane")
+                        .strong()
+                        .size(theme::T_APP_TITLE)
+                        .color(theme::ACCENT),
+                );
+                ui.label(
+                    egui::RichText::new("Control")
                         .size(theme::T_BODY)
-                        .color(theme::AMBER),
+                        .color(theme::TEXT_VARIANT),
                 );
                 // Página atual à direita + status do dispositivo.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -157,7 +189,7 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
     ui.add_space(theme::INSET_X);
     for page in Page::ALL {
         let active = app.page == page;
-        if nav_item(ui, page.label(), active) {
+        if nav_item(ui, page, page.label(), active) {
             app.page = page;
         }
         ui.add_space(theme::NAV_GAP);
@@ -174,8 +206,8 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
     });
 }
 
-/// Item de nav (pill arredondada; ativa ganha fundo SecondaryContainer).
-fn nav_item(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
+/// Item de nav (pill arredondada + ícone; ativa ganha fundo SecondaryContainer).
+fn nav_item(ui: &mut egui::Ui, page: Page, label: &str, active: bool) -> bool {
     let desired = ui.available_size();
     let (rect, resp) = ui.allocate_exact_size(
         egui::Vec2::new(desired.x.max(1.0), theme::NAV_ITEM_HEIGHT),
@@ -187,8 +219,26 @@ fn nav_item(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
     if active {
         painter.rect_filled(rect, rounding, theme::SECONDARY_CONTAINER);
     }
+    // Ícone vetorial à esquerda do rótulo.
+    let icon_rect = egui::Rect::from_center_size(
+        egui::pos2(
+            rect.left() + 16.0 + theme::ICON_SIZE / 2.0,
+            rect.center().y,
+        ),
+        egui::Vec2::splat(theme::ICON_SIZE),
+    );
+    icons::draw(
+        page,
+        &painter,
+        icon_rect,
+        if active {
+            theme::NAV_ACTIVE_ICON
+        } else {
+            theme::TEXT_VARIANT
+        },
+    );
     painter.text(
-        egui::pos2(rect.left() + 16.0, rect.center().y),
+        egui::pos2(rect.left() + 16.0 + theme::ICON_SIZE + 10.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
         label,
         egui::FontId::proportional(theme::T_NAV),

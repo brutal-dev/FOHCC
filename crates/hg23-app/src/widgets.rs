@@ -1,8 +1,8 @@
-//! Widgets compartilhados (minimalistas, Material You) do app HG23.
+//! Widgets compartilhados (minimalistas, tema vermelho/preto) do app HG23.
 //!
 //! Helpers pequenos para manter as páginas limpas: cards arredondados,
 //! botões primário/ghost, linhas de switch, títulos de seção e o slider de
-//! destaque do EQ (trilho âmbar).
+//! destaque do EQ (trilho vermelho).
 
 use eframe::egui::{self, Align, Color32, RichText, Vec2};
 
@@ -40,21 +40,21 @@ pub fn caption(ui: &mut egui::Ui, text: impl Into<String>) {
     );
 }
 
-/// Botão primário: preenchido âmbar `0xFEE5C2`, texto escuro.
+/// Botão primário: preenchido com o vermelho da marca, texto branco quente.
 pub fn primary_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let btn = egui::Button::new(
         RichText::new(text)
             .strong()
-            .color(theme::ON_AMBER),
+            .color(theme::ON_PRIMARY),
     )
-    .fill(theme::AMBER)
+    .fill(theme::PRIMARY)
     .stroke(egui::Stroke::NONE)
     .min_size(Vec2::new(0.0, theme::BTN_H))
     .corner_radius(theme::RADIUS_INPUT);
     ui.add_sized([ui.available_width().min(220.0), theme::BTN_H], btn)
 }
 
-/// Botão fantasma: contorno, texto na cor primária (azul).
+/// Botão fantasma: contorno, texto na cor primária (vermelho).
 pub fn ghost_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let btn = egui::Button::new(
         RichText::new(text)
@@ -103,7 +103,7 @@ pub fn status_dot(ui: &mut egui::Ui, color: Color32) {
         .circle(rect.center(), 5.0, color, egui::Stroke::NONE);
 }
 
-/// Slider de destaque (EQ): trilho âmbar, rótulo e valor à direita.
+/// Slider de destaque (EQ): trilho vermelho, rótulo e valor à direita.
 /// `text` é o rótulo (ex.: "60 Hz"); o valor em dB é mostrado formatado.
 pub fn accent_slider(
     ui: &mut egui::Ui,
@@ -122,7 +122,7 @@ pub fn accent_slider(
                     .color(theme::TEXT_VARIANT),
             );
         });
-        // Slider com trailing âmbar. O rótulo é lido antes de `value` ser
+        // Slider com trailing vermelho. O rótulo é lido antes de `value` ser
         // tomado emprestado mutavelmente pelo slider.
         let disp = format!("{:+.1} dB", *value);
         let slider = egui::Slider::new(value, range)
