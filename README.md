@@ -181,9 +181,9 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.0.0`):
-`FOHCC-1.0.0-windows-x64.zip` contains the release executable, the LICENSE and
-this README — no installer needed, just unzip and run.
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.0`):
+`FOHCC-1.1.0-windows-x64.zip` contains the release executable, the LICENSE and
+this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
 
