@@ -179,6 +179,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Pronto. Ajuste as bandas e clique em Aplicar." => "就緒。請調整頻段並點擊套用。",
         "Pronto. Ajuste e clique em Aplicar." => "就緒。請調整並點擊套用。",
         "Pronto." => "就緒。",
+        "Minimizar na bandeja ao fechar" => "關閉時最小化到系統匣",
+        "Iniciar com o sistema" => "隨系統啟動",
         _ => key,
     }
 }

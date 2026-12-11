@@ -253,6 +253,8 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Pronto. Ajuste e clique em Aplicar." => "Pronto. Regola e fai clic su Applica.",
         "Pronto." => "Pronto.",
+        "Minimizar na bandeja ao fechar" => "Riduci a icona nel tray alla chiusura",
+        "Iniciar com o sistema" => "Avvia con il sistema",
         _ => key,
     }
 }

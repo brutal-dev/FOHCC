@@ -13,6 +13,7 @@
 //! hardware; 7.1/efeito/mic re-aplicando o perfil ativo anterior).
 
 pub mod app;
+pub mod autorun;
 pub mod hotkeys;
 pub mod i18n;
 pub mod icons;
@@ -20,6 +21,7 @@ pub mod pages;
 pub mod theme;
 pub mod tray;
 pub mod widgets;
+pub mod win_close;
 
 use eframe::egui;
 
@@ -65,6 +67,8 @@ fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
 
 /// Abre a janela do app.
 pub fn run() {
+    // Hook de WM_CLOSE (minimizar na bandeja ao fechar) + restore pelo tray.
+    win_close::spawn_hook();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 680.0])
@@ -116,12 +120,15 @@ impl eframe::App for Hg23App {
         }
         if let Some(ev) = tray_event {
             match ev {
-                TrayEvent::Open => tray::focus_main_window(),
+                // Restore também com a janela escondida (tray "Abrir").
+                TrayEvent::Open => win_close::show_main_window(),
                 TrayEvent::Save => {
                     self.save_config();
                     self.set_status(tr(self.lang, "Perfil salvo."), StatusKind::Ok);
                 }
                 TrayEvent::Exit => {
+                    // Saída forçada: o hook de WM_CLOSE deixa o close passar.
+                    win_close::force_exit();
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             }

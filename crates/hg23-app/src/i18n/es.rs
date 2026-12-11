@@ -255,6 +255,8 @@ pub fn tr(key: &'static str) -> &'static str {
             "Listo. Ajuste y pulse Aplicar."
         }
         "Pronto." => "Listo.",
+        "Minimizar na bandeja ao fechar" => "Minimizar en la bandeja al cerrar",
+        "Iniciar com o sistema" => "Iniciar con el sistema",
         _ => key,
     }
 }

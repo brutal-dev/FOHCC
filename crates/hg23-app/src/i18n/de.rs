@@ -253,6 +253,8 @@ pub fn tr(key: &'static str) -> &'static str {
             "Bereit. Nehmen Sie Anpassungen vor und klicken Sie auf Anwenden."
         }
         "Pronto." => "Bereit.",
+        "Minimizar na bandeja ao fechar" => "Beim Schließen in den Tray minimieren",
+        "Iniciar com o sistema" => "Mit dem System starten",
         _ => key,
     }
 }

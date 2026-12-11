@@ -582,6 +582,10 @@ pub enum StateIcon {
     Surround71,
     Waves,
     Mic,
+    /// S5: seta para a bandeja (minimizar ao fechar).
+    Tray,
+    /// S5: símbolo de energia (iniciar com o sistema).
+    Power,
 }
 
 /// Pinta o ícone de estado (viewBox 18×18 escalado ao rect): cor = sucesso
@@ -623,6 +627,18 @@ pub fn draw_state_icon(painter: &egui::Painter, kind: StateIcon, rect: egui::Rec
             );
             painter.line_segment([pt(9.0, 10.0), pt(9.0, 13.0)], stroke);
             painter.line_segment([pt(5.0, 13.0), pt(13.0, 13.0)], stroke);
+        }
+        StateIcon::Tray => {
+            // Seta descendente + barra da bandeja (design S5).
+            painter.line_segment([pt(9.0, 1.0), pt(9.0, 9.0)], stroke);
+            painter.line_segment([pt(5.5, 6.5), pt(9.0, 10.0)], stroke);
+            painter.line_segment([pt(9.0, 10.0), pt(12.5, 6.5)], stroke);
+            painter.line_segment([pt(3.0, 14.5), pt(15.0, 14.5)], stroke);
+        }
+        StateIcon::Power => {
+            // Círculo + haste (design S5).
+            painter.circle(pt(9.0, 10.0), 6.0 * s, Color32::TRANSPARENT, stroke);
+            painter.line_segment([pt(9.0, 2.0), pt(9.0, 9.0)], stroke);
         }
     }
 }

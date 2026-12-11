@@ -253,6 +253,8 @@ pub fn tr(key: &'static str) -> &'static str {
             "준비 완료. 조정하고 적용을 클릭하세요."
         }
         "Pronto." => "준비 완료.",
+        "Minimizar na bandeja ao fechar" => "닫을 때 트레이로 최소화",
+        "Iniciar com o sistema" => "시스템과 함께 시작",
         _ => key,
     }
 }

@@ -695,6 +695,49 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     });
     ui.add_space(theme::CARD_GAP);
 
+    // Card: comportamento (design S5: rótulo à esquerda, par de estado à
+    // direita; margem vertical 8 entre as linhas).
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(tr(lang, "Minimizar na bandeja ao fechar"))
+                    .size(theme::T_BODY)
+                    .color(p.text_secondary),
+            );
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::switch_with_icon(
+                    ui,
+                    widgets::StateIcon::Tray,
+                    &mut app.minimize_on_close,
+                    true,
+                ) {
+                    crate::win_close::set_minimize(app.minimize_on_close);
+                    app.save_config();
+                }
+            });
+        });
+        ui.add_space(theme::S2);
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(tr(lang, "Iniciar com o sistema"))
+                    .size(theme::T_BODY)
+                    .color(p.text_secondary),
+            );
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::switch_with_icon(
+                    ui,
+                    widgets::StateIcon::Power,
+                    &mut app.start_with_system,
+                    true,
+                ) {
+                    crate::autorun::set(app.start_with_system);
+                    app.save_config();
+                }
+            });
+        });
+    });
+    ui.add_space(theme::CARD_GAP);
+
     // Card: idioma — grid 5×2 de colunas iguais (design: chips 100% da
     // coluna, gap 8, rótulos centrados).
     widgets::card(ui, |ui| {

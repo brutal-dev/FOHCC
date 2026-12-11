@@ -253,6 +253,8 @@ pub fn tr(key: &'static str) -> &'static str {
             "準備完了。調整して「適用」をクリックしてください。"
         }
         "Pronto." => "準備完了。",
+        "Minimizar na bandeja ao fechar" => "閉じる際にトレイへ最小化",
+        "Iniciar com o sistema" => "システムと連動して起動",
         _ => key,
     }
 }

@@ -254,6 +254,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
             "Official CAPTAIN Audio 7.1 is running — possible HID command contention."
         },
+        "Minimizar na bandeja ao fechar" => "Minimize to tray on close",
+        "Iniciar com o sistema" => "Start with system",
         _ => key,
     }
 }

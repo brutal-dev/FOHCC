@@ -99,6 +99,16 @@ struct Config {
     /// Tema visual (dark/light do redesign v1).
     #[serde(default)]
     theme: crate::theme::Theme,
+    /// Minimizar na bandeja ao fechar (comportamento S5; default ligado).
+    #[serde(default = "default_minimize_on_close")]
+    minimize_on_close: bool,
+    /// Iniciar com o sistema (chave Run de HKCU; default desligado).
+    #[serde(default)]
+    start_with_system: bool,
+}
+
+fn default_minimize_on_close() -> bool {
+    true
 }
 
 /// Estado completo do app.
@@ -158,6 +168,10 @@ pub struct Hg23App {
     pub lang: Lang,
     /// Tema visual (dark/light; persistido em config).
     pub theme: crate::theme::Theme,
+    /// Minimizar na bandeja ao fechar (switch S5; persistido em config).
+    pub minimize_on_close: bool,
+    /// Iniciar com o sistema (switch S5; chave Run de HKCU).
+    pub start_with_system: bool,
     /// Processo (exe) em primeiro plano no poll anterior (edge de associação).
     pub last_fg_proc: Option<String>,
     /// Hotkeys globais Ctrl+Alt+1..5: receptor da thread dedicada.
@@ -199,11 +213,15 @@ impl Hg23App {
             next_poll: std::time::Instant::now(),
             lang: Lang::Pt,
             theme: crate::theme::Theme::Dark,
+            minimize_on_close: true,
+            start_with_system: false,
             last_fg_proc: None,
             hotkey_rx: crate::hotkeys::spawn(),
             tray_rx: None,
         };
         app.load_config();
+        // Comportamento de fechamento desde o início (hook Win32).
+        crate::win_close::set_minimize(app.minimize_on_close);
         // Ícone de bandeja com o idioma carregado (menu criado uma vez).
         app.tray_rx = crate::tray::spawn(app.lang);
         app.connect_device();
@@ -348,6 +366,8 @@ impl Hg23App {
                 self.lang = cfg.lang;
                 self.page = Page::from_index(cfg.page as usize);
                 self.theme = cfg.theme;
+                self.minimize_on_close = cfg.minimize_on_close;
+                self.start_with_system = cfg.start_with_system;
             }
             Err(e) => {
                 eprintln!("config.json inválida ({e}); usando presets");
@@ -369,6 +389,8 @@ impl Hg23App {
             lang: self.lang,
             page: self.page.index() as u8,
             theme: self.theme,
+            minimize_on_close: self.minimize_on_close,
+            start_with_system: self.start_with_system,
         };
         match serde_json::to_string_pretty(&cfg) {
             Ok(text) => {
