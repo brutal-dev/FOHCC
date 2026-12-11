@@ -138,7 +138,7 @@ pub struct Hg23App {
     pub reapply_name: String,
     /// Throttle do poll de operação (2 s).
     pub next_poll: std::time::Instant,
-    /// Idioma da UI (pt-BR padrão / EN).
+    /// Idioma da UI (10 línguas; pt-BR padrão).
     pub lang: Lang,
     /// Processo (exe) em primeiro plano no poll anterior (edge de associação).
     pub last_fg_proc: Option<String>,

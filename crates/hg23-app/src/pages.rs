@@ -649,8 +649,10 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Idioma"));
         ui.add_space(theme::GAP_SM);
-        ui.horizontal(|ui| {
-            for lang_opt in [Lang::Pt, Lang::En] {
+        // 10 línguas (paridade com o programa original); nomes nativos,
+        // pills com largura por conteúdo em linha quebrável.
+        ui.horizontal_wrapped(|ui| {
+            for lang_opt in Lang::ALL {
                 let active = app.lang == lang_opt;
                 let variant = if active {
                     widgets::BtnVariant::Primary
@@ -659,9 +661,9 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 };
                 let resp = widgets::semantic_button(
                     ui,
-                    lang_opt.code(),
+                    lang_opt.native_name(),
                     variant,
-                    Some(56.0),
+                    None,
                     theme::BTN_H,
                     theme::T_BODY,
                     true,

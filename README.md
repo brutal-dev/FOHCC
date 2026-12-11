@@ -38,7 +38,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 | Undo (hardware revert) | not observed | yes | reads the previous EQ from the device and reverts; re-applies the previous profile |
 | Profile ↔ program association | no | yes | selects the profile by foreground process (browse the `.exe`) |
 | Shortcuts (in-app + global) | not observed | yes | `Ctrl+1..5` and `Ctrl+Alt+1..5` with the app in the background |
-| PT/EN languages | yes (Language.ini) | yes | in-app selector persisted in config |
+| Languages (10) | yes (Language.ini) | yes | in-app selector with native names, persisted in config |
 | Reconnect / re-apply | not observed | yes | connection backoff + re-apply dialog (EQ is volatile) |
 | Official-software conflict warning | no | yes | detects "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
 | Empirical protocol verification | — (closed binary) | yes | `docs/EMPIRICAL_VERIFICATION.md` (§1–§10) + A/B write tests |
@@ -69,8 +69,10 @@ above.
   via the Windows MMDevice endpoint (same COM path as the official software;
   100% reversible, no registers in the headset).
 - **Menu** Save / Load / About in the topbar (like the original).
-- **PT-BR / EN languages** with a selector in Settings (the choice persists in
-  `config.json`); the app reopens on the last page used.
+- **10 languages** — the same set as the original program (Português, English,
+  Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文) —
+  with a selector in Settings (the choice persists in `config.json`); the app
+  reopens on the last page used.
 - **Classic on/off toggles** (track + knob) with a function icon left of the
   label: EQ, 3D, Virtual 7.1 and mic mute.
 - **Presets verified online** (`docs/PRESET_VERIFICATION.md`): EQ curves and

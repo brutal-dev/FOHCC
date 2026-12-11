@@ -1,0 +1,212 @@
+﻿//! Tradução japonesa (JA). Chaves = strings pt-BR da UI.
+
+pub fn tr(key: &'static str) -> &'static str {
+    match key {
+        // Navegação / chrome.
+        "Perfis" => "プロファイル",
+        "Equalizador" => "イコライザー",
+        "Espacial" => "空間",
+        "Microfone" => "マイク",
+        "Configurações" => "設定",
+        "Salvar" => "保存",
+        "Carregar" => "読み込み",
+        "Sobre" => "このアプリについて",
+        // Perfis.
+        "Perfil selecionado" => "選択中のプロファイル",
+        "Nome:" => "名前：",
+        "+ Novo" => "+ 新規",
+        "Duplicar" => "複製",
+        "Importar JSON" => "JSONをインポート",
+        "Exportar JSON" => "JSONをエクスポート",
+        "Aplicar no dispositivo" => "デバイスに適用",
+        "Desfazer" => "元に戻す",
+        "Excluir" => "削除",
+        "Restaurar padrão" => "デフォルトに戻す",
+        "ligado" => "オン",
+        "desligado" => "オフ",
+        "Efeito:" => "エフェクト：",
+        // Equalizador.
+        "Equalizador de 5 bandas" => "5バンド・イコライザー",
+        "Ganhos em dB (faixa ±12). A curva é gravada no firmware do headset via HID." => {
+            "dBゲイン（±12の範囲）。カーブはHID経由でヘッドセットのファームウェアに書き込まれます。"
+        }
+        "\"3D\" = processamento espacial da marca (bit 4 de 0x129 + bit 7 de 0x18a no firmware), como no programa original." => {
+            "\"3D\" = メーカーの空間処理（ファームウェアの0x129ビット4 + 0x18aビット7）。元のアプリと同じです。"
+        }
+        "Ler do dispositivo" => "デバイスから読み込む",
+        // Espacial.
+        "Surround virtual 7.1 processado pelo filtro de áudio (UAExt) do driver." => {
+            "ドライバーのオーディオフィルター（UAExt）で処理される仮想7.1サラウンド。"
+        }
+        "Efeito ambiental" => "環境エフェクト",
+        "Reverb espacial processado pelo filtro de áudio. Escolha o ambiente." => {
+            "オーディオフィルターで処理される空間リバーブ。環境を選択してください。"
+        }
+        "Nenhum" => "なし",
+        "Teatro" => "シアター",
+        "Banheiro" => "バスルーム",
+        "Sala de Estar" => "リビング",
+        "Galeria de Pedra" => "石のギャラリー",
+        "Sem reverb — áudio direto do headset." => "リバーブなし — ヘッドセットからのダイレクトオーディオ。",
+        "Teatro: sala grande de projeção, reverberação ampla." => "シアター：大きな上映ホール、広々とした残響。",
+        "Banheiro: reflexos rápidos e brilhantes (reverb curto)." => "バスルーム：速く明るい反射（短いリバーブ）。",
+        "Sala de estar: ambiente doméstico acolhedor." => "リビング：居心地のよい家庭環境。",
+        "Galeria de pedra: eco longo e espaçoso." => "石のギャラリー：長く広々としたエコー。",
+        "Filtro de áudio (UAExt) disponível" => "オーディオフィルター（UAExt）利用可能",
+        "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
+            "オーディオフィルター利用不可 — 7.1/エフェクトは書き込まれません"
+        }
+        // Microfone.
+        "Dispositivo de captura" => "キャプチャデバイス",
+        "O mic do headset é identificado pelo VID/PID da interface USB (mesmo match do SDK oficial)." => {
+            "ヘッドセットのマイクはUSBインターフェースのVID/PIDで識別されます（公式SDKと同じ一致方式）。"
+        }
+        "— nenhum dispositivo —" => "— デバイスなし —",
+        "(padrão)" => "（デフォルト）",
+        "Controle do microfone" => "マイク制御",
+        "Volume:" => "音量：",
+        "Microfone mudo" => "ミュート中",
+        "Ler do sistema" => "システムから読み込む",
+        "Aplicar agora no sistema" => "今すぐシステムに適用",
+        "Atualizar" => "更新",
+        "ativo" => "アクティブ",
+        "Conectado" => "接続済み",
+        "Desconectado" => "切断済み",
+        "MUDO" => "ミュート",
+        "No sistema agora: {}% · {}" => "現在のシステム：{}% · {}",
+        "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset." => {
+            "Windowsのキャプチャエンドポイント（MMDeviceファミリー — 公式アプリと同じCOMパス）経由で制御：キャプチャの音量/ミュート、100%元に戻せ、ヘッドセットのレジスタには書き込みません。"
+        }
+        "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap." => {
+            "元のアプリはデバイスのUSBミキサーのGain/Mute/Boostも公開します（winmmパス）。このリビルドはエンドポイントを維持しています — 完全に戻せるためです。ロードマップの対応事項です。"
+        }
+        "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)." => {
+            "元のアプリはデバイスのUSBミキサーのGain/Mute/Boostも公開します（winmmパス）。検証済み：このドライバーのミキサーには標準コントロール（ミュート/音量）のみがあり、メーカーのGain/Boostはありません — エンドポイントがアプリのメインパスのままです。ミキサーはCLIの補完機能として残します（`micmix`）。"
+        }
+        // Configurações.
+        "Dispositivo" => "デバイス",
+        "Headset HG23 conectado (HID + filtro UAExt)" => "HG23ヘッドセット接続済み（HID + UAExtフィルター）",
+        "Headset não encontrado" => "ヘッドセットが見つかりません",
+        "Reconectar" => "再接続",
+        "Detalhe: {}" => "詳細：{}",
+        "Filtro: {}" => "フィルター：{}",
+        "FOHCC — Fantech Octane HG23 Control Center — controle de áudio sem firmware modificado; reconstrução independente." => {
+            "FOHCC — Fantech Octane HG23 Control Center — ファームウェアを改造しないオーディオ制御。独立したリビルドです。"
+        }
+        "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação." => {
+            "RGB：このファームウェアのLEDはソフトウェアで制御できません（MCUレジスタ空間が空、公式DLLも同様）。そのため照明ページはありません。"
+        }
+        "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial); o liga/desliga do LED é por botão físico do headset. Por isso não há página de iluminação." => {
+            "RGB：このファームウェアのLEDはソフトウェアで制御できません（MCUレジスタ空間が空、公式DLLも同様）。LEDのオン/オフはヘッドセットの物理ボタンです。そのため照明ページはありません。"
+        }
+        "Processo alvo:" => "ターゲットプロセス：",
+        "ex.: cs2.exe ou caminho…" => "例：cs2.exe またはパス…",
+        "Procurar…" => "参照…",
+        "Perfil \"{}\" associado a {} em primeiro plano." => {
+            "プロファイル \"{}\" をフォアグラウンドの {} に関連付けました。"
+        }
+        "Trocar de página em segundo plano" => "バックグラウンドでページ切り替え",
+        "Versão do app: {}." => "アプリのバージョン：{}。",
+        "Atalhos de teclado" => "キーボードショートカット",
+        "Alternar entre páginas" => "ページ切り替え",
+        "Salvar perfil" => "プロファイルを保存",
+        "Abrir FOHCC" => "FOHCCを開く",
+        "Sair" => "終了",
+        "Perfil:" => "プロファイル：",
+        "(ativo)" => "（アクティブ）",
+        "Desfazer última aplicação" => "最後の適用を取り消す",
+        "Idioma" => "言語",
+        "Perfil {}" => "プロファイル {}",
+        "{} (cópia)" => "{}（コピー）",
+        "Idioma alterado." => "言語を変更しました。",
+        "mudo" => "ミュート",
+        "Excluir perfil" => "プロファイルを削除",
+        "Reaplicar perfil" => "プロファイルを再適用",
+        // Diálogos.
+        "Gravar o perfil \"{}\" no headset?" => "プロファイル \"{}\" をヘッドセットに書き込みますか？",
+        "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer." => {
+            "EQをファームウェア（HID）に、7.1/エフェクトをオーディオフィルターに書き込みます。元に戻せます：前のEQは「元に戻す」用に保持されます。"
+        }
+        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID." => {
+            "警告：公式のCAPTAIN Audio 7.1が実行中です。HIDコマンドの競合/上書きが発生する可能性があります。"
+        }
+        "Confirmar" => "確認",
+        "Cancelar" => "キャンセル",
+        "Excluir o perfil \"{}\"?" => "プロファイル \"{}\" を削除しますか？",
+        "Restaurar os perfis para o padrão de fábrica?" => "プロファイルを工場出荷時のデフォルトに戻しますか？",
+        "Isso substitui a lista atual de perfis pelos presets (FPS, Cinema, Música, Voz, Streaming)." => {
+            "現在のプロファイル一覧をプリセット（FPS、Cinema、Música、Voz、Streaming）で置き換えます。"
+        }
+        "Restaurar" => "復元",
+        "Dispositivo reconectado. Reaplicar o perfil \"{}\" no headset?" => {
+            "デバイスが再接続されました。プロファイル \"{}\" をヘッドセットに再適用しますか？"
+        }
+        "O EQ é volátil: power-cycle reseta para flat. Reaplicar grava o perfil ativo (EQ/3D/7.1/efeito/mic) com confirmação." => {
+            "EQは揮発性で、電源の入れ直しによりフラットな状態に戻ります。再適用では確認の後にアクティブなプロファイル（EQ/3D/7.1/エフェクト/マイク）を書き込みます。"
+        }
+        "Reaplicar" => "再適用",
+        "Agora não" => "後で",
+        "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane." => {
+            "Fantech HG23 Octaneヘッドセット用の非公式オーディオ制御（独立リビルド）です。"
+        }
+        "Não modifica firmware; tema vermelho/preto modernizado com marca própria." => {
+            "ファームウェアを改造しません。独自マーク付きの赤/黒モダンテーマです。"
+        }
+        "Verificação empírica: docs/EMPIRICAL_VERIFICATION.md." => {
+            "実証検証：docs/EMPIRICAL_VERIFICATION.md。"
+        }
+        "Fechar" => "閉じる",
+        // Status.
+        "Pronto. Selecione um perfil e clique em Aplicar." => {
+            "準備完了。プロファイルを選択して「適用」をクリックしてください。"
+        }
+        "Perfil salvo." => "プロファイルを保存しました。",
+        "Perfil criado." => "プロファイルを作成しました。",
+        "Perfil excluído." => "プロファイルを削除しました。",
+        "É preciso manter ao menos um perfil." => "最低1つのプロファイルを保持する必要があります。",
+        "Perfis restaurados para o padrão de fábrica." => "プロファイルを工場出荷時のデフォルトに戻しました。",
+        "Dispositivo conectado." => "デバイスが接続されました。",
+        "Dispositivo reconectado." => "デバイスが再接続されました。",
+        "Headset desconectado." => "ヘッドセットが切断されました。",
+        "Dispositivo não conectado." => "デバイスが接続されていません。",
+        "Dispositivo indisponível: {}" => "デバイス利用不可：{}",
+        "desconhecido" => "不明",
+        "Perfil \"{}\" aplicado no dispositivo." => "プロファイル \"{}\" をデバイスに適用しました。",
+        "Aplicação de \"{}\" com avisos:" => "\"{}\" の適用に警告があります：",
+        "verifique a conexão do dispositivo" => "デバイス接続を確認してください",
+        "JSON inválido: {}" => "無効なJSON：{}",
+        "{} perfil(is) importado(s)." => "{}個のプロファイルをインポートしました。",
+        "Exportado para {}" => "{}にエクスポートしました",
+        "Ainda não encontrado: {}" => "まだ見つかりません：{}",
+        "Erro ao enumerar: {}" => "列挙エラー：{}",
+        "EQ lido do dispositivo e aplicado ao perfil em edição." => {
+            "デバイスからEQを読み込み、編集中のプロファイルに適用しました。"
+        }
+        "Falha ao ler EQ do dispositivo." => "デバイスからのEQ読み取りに失敗しました。",
+        "Nada para desfazer." => "元に戻す項目はありません。",
+        "Falha ao reverter EQ no dispositivo." => "デバイスでのEQ戻しに失敗しました。",
+        "Desfeito: EQ revertido e perfil anterior re-aplicado." => {
+            "元に戻しました：EQを戻し、前のプロファイルを再適用しました。"
+        }
+        "EQ revertido (perfil anterior não estava na lista)." => {
+            "EQを戻しました（前のプロファイルが一覧にありませんでした）。"
+        }
+        "EQ revertido no dispositivo. 7.1/efeito não podem ser lidos de volta — re-aplique um perfil se necessário." => {
+            "デバイスでEQを戻しました。7.1/エフェクトは読み戻せません — 必要に応じてプロファイルを再適用してください。"
+        }
+        "Nenhum perfil no arquivo." => "ファイルにプロファイルがありません。",
+        "Falha ao ler arquivo: {}" => "ファイルの読み取りに失敗しました：{}",
+        "Falha ao gravar: {}" => "書き込みに失敗しました：{}",
+        "Falha ao serializar: {}" => "シリアライズに失敗しました：{}",
+        "Falha ao salvar config: {}" => "設定の保存に失敗しました：{}",
+        "Falha ao serializar config: {}" => "設定のシリアライズに失敗しました：{}",
+        "Controle de mic indisponível." => "マイク制御は利用できません。",
+        "Selecione um dispositivo de captura." => "キャプチャデバイスを選択してください。",
+        "Microfone ajustado." => "マイクを調整しました。",
+        "Falha ao ajustar mic — {}" => "マイク調整に失敗しました — {}",
+        "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
+            "公式のCAPTAIN Audio 7.1が実行中です — HIDコマンドの競合の可能性があります。"
+        },
+        _ => key,
+    }
+}
