@@ -96,6 +96,24 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                         }
                     }
                 });
+                // Associação a programa (exe) em primeiro plano.
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(tr(lang, "Processo alvo:")).color(theme::TEXT_VARIANT));
+                    let mut prog = app.current().program.clone().unwrap_or_default();
+                    if ui
+                        .add(
+                            egui::TextEdit::singleline(&mut prog)
+                                .desired_width(220.0)
+                                .hint_text(tr(lang, "ex.: cs2.exe")),
+                        )
+                        .changed()
+                    {
+                        let trimmed = prog.trim().to_string();
+                        app.current_mut().program =
+                            if trimmed.is_empty() { None } else { Some(trimmed) };
+                        app.save_config();
+                    }
+                });
                 ui.add_space(theme::GAP_MD);
 
                 // Resumo do perfil.
@@ -697,7 +715,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            tr(lang, "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação."),
+            tr(lang, "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial); o liga/desliga do LED é por botão físico do headset. Por isso não há página de iluminação."),
         );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
@@ -714,6 +732,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App) {
         ui.add_space(theme::GAP_SM);
         for (combo, desc) in [
             ("Ctrl+1..5", "Alternar entre páginas"),
+            ("Ctrl+Alt+1..5", "Trocar de página em segundo plano"),
             ("Ctrl+S", "Salvar perfil"),
             ("Ctrl+Enter", "Aplicar no dispositivo"),
             ("Ctrl+Z", "Desfazer última aplicação"),

@@ -154,28 +154,31 @@ An√°lise REA/Ghidra de `DLL3S_UsbAudio16xx_x32.dll` (exports ‚Üí thunk ‚Üí n√∫cl
   - Qual caminho o oficial usa neste dispositivo depende de um flag do
     contexto (`*in_ECX == 1` ‚Üí A); pendente de confirma√ß√£o emp√≠rica antes de
     implementar A no rebuild (roadmap).
+- **Bot√£o f√≠sico (2026-12-11)**: usu√°rio confirmou que o liga/desliga (e o
+  modo) do LED √© controlado por **bot√£o f√≠sico** do headset ‚Äî consistente com
+  a aus√™ncia total de registradores de LED por software nesta unidade.
 
-## 9. Escrita A/B do 3D ó VERIFICADA (2026-12-10)
+## 9. Escrita A/B do 3D ‚Äî VERIFICADA (2026-12-10)
 
-- \hg23-cli 3d on --confirm\: OK, readback **LIGADO**; \hg23-cli 3d off --confirm\:
+- `hg23-cli 3d on --confirm`: OK, readback **LIGADO**; `hg23-cli 3d off --confirm`:
   OK, readback **desligado** (estado original restaurado).
-- Params \[10, 3, 10, 3]\ inalterados nos dois estados.
-- Conclus„o: escrita 3D via bit4(0x129) + bit7(0x18a) È consistente e reversÌvel.
+- Params `[10, 3, 10, 3]` inalterados nos dois estados.
+- Conclus√£o: escrita 3D via bit4(0x129) + bit7(0x18a) √© consistente e revers√≠vel.
 
-## 10. Caminho winmm/mixer (path A do oficial) ó probe empÌrico (2026-12-10)
+## 10. Caminho winmm/mixer (path A do oficial) ‚Äî probe emp√≠rico (2026-12-10)
 
-- \hg23-cli micmix\ (READ-ONLY; winmm via bindings \Win32_Media_Audio\ da crate
-  \windows\ ó as bindings EXISTEM, bastava a feature):
-  - 6 dispositivos de mixer; o HG23 aparece duas vezes: \[0] Headset Fantech
-    Octane HG23 (USÖ)\ (playback) e \[4] Microphone (USB PnP Audio DevicÖ)\
+- `hg23-cli micmix` (READ-ONLY; winmm via bindings `Win32_Media_Audio` da crate
+  `windows` ‚Äî as bindings EXISTEM, bastava a feature):
+  - 6 dispositivos de mixer; o HG23 aparece duas vezes: `[0] Headset Fantech
+    Octane HG23 (US‚Ä¶)` (playback) e `[4] Microphone (USB PnP Audio Devic‚Ä¶)`
     (captura).
-  - Cada um expıe SOMENTE controles padr„o: 0x3 mute (0..1) e 0x4 volume
+  - Cada um exp√µe SOMENTE controles padr√£o: 0x3 mute (0..1) e 0x4 volume
     (0..65535); volume de captura lido = 58981 (= 90%).
   - Os IDs de controle vendor do oficial (0x50030001 / 0x20010002 /
-    0x70010001) **n„o existem** neste driver: o path A oficial, nesta m·quina,
-    corresponde aos controles padr„o (mesma famÌlia do endpoint MMDevice).
-  - Escrita A/B na captura: set 52428 (readback OK) ? restaurado 58981
+    0x70010001) **n√£o existem** neste driver: o path A oficial, nesta m√°quina,
+    corresponde aos controles padr√£o (mesma fam√≠lia do endpoint MMDevice).
+  - Escrita A/B na captura: set 52428 (readback OK) ‚Üí restaurado 58981
     (readback OK).
-- Conclus„o: o mixer n„o acrescenta nada alÈm do MMDevice nesta unidade
-  (mesmos controles; sem Gain/Boost vendor). \hg23-audio::mixer\ permanece
-  como complemento de CLI (\micmix\); o endpoint continua o caminho do app.
+- Conclus√£o: o mixer n√£o acrescenta nada al√©m do MMDevice nesta unidade
+  (mesmos controles; sem Gain/Boost vendor). `hg23-audio::mixer` permanece
+  como complemento de CLI (`micmix`); o endpoint continua o caminho do app.

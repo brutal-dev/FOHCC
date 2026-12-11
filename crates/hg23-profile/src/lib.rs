@@ -75,6 +75,11 @@ pub struct AudioProfile {
     pub effect_mode: u8,
     /// `None` = o perfil não toca no mic ao ser aplicado.
     pub mic: Option<MicProfile>,
+    /// Nome de processo (exe, ex.: `cs2.exe`) que seleciona este perfil
+    /// automaticamente quando entra em primeiro plano (roadmap v1.1).
+    /// `None` = perfil não associado a nenhum programa.
+    #[serde(default)]
+    pub program: Option<String>,
 }
 
 impl AudioProfile {
@@ -91,6 +96,7 @@ impl AudioProfile {
             three_d: false,
             effect_mode: EFFECT_NONE,
             mic: None,
+            program: None,
         }
     }
 

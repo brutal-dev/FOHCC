@@ -140,6 +140,10 @@ pub struct Hg23App {
     pub next_poll: std::time::Instant,
     /// Idioma da UI (pt-BR padrão / EN).
     pub lang: Lang,
+    /// Processo (exe) em primeiro plano no poll anterior (edge de associação).
+    pub last_fg_proc: Option<String>,
+    /// Hotkeys globais Ctrl+Alt+1..5: receptor da thread dedicada.
+    pub hotkey_rx: Option<std::sync::mpsc::Receiver<usize>>,
 }
 
 impl Hg23App {
@@ -173,6 +177,8 @@ impl Hg23App {
             reapply_name: String::new(),
             next_poll: std::time::Instant::now(),
             lang: Lang::Pt,
+            last_fg_proc: None,
+            hotkey_rx: crate::hotkeys::spawn(),
         };
         app.load_config();
         app.connect_device();
@@ -210,6 +216,31 @@ impl Hg23App {
                     tr(self.lang, "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível."),
                     StatusKind::Error,
                 );
+            }
+        }
+
+        // Associação perfil ↔ programa (processo em primeiro plano).
+        if let Some(name) = official::foreground_process_name() {
+            if self.last_fg_proc.as_deref() != Some(name.as_str()) {
+                self.last_fg_proc = Some(name.clone());
+                let hit = self.profiles.iter().enumerate().find(|(_, p)| {
+                    p.program
+                        .as_deref()
+                        .is_some_and(|pr| pr.eq_ignore_ascii_case(&name))
+                });
+                if let Some((idx, p)) = hit {
+                    if self.selected != idx {
+                        self.selected = idx;
+                        self.set_status(
+                            tf!(
+                                tr(self.lang, "Perfil \"{}\" associado a {} em primeiro plano."),
+                                p.name,
+                                name
+                            ),
+                            StatusKind::Info,
+                        );
+                    }
+                }
             }
         }
 
@@ -720,6 +751,50 @@ mod official {
         fn Process32FirstW(snap: *mut c_void, pe: *mut ProcessEntry32W) -> i32;
         fn Process32NextW(snap: *mut c_void, pe: *mut ProcessEntry32W) -> i32;
         fn CloseHandle(handle: *mut c_void) -> i32;
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+        fn QueryFullProcessImageNameW(
+            h: *mut c_void,
+            flags: u32,
+            name: *mut u16,
+            len: *mut u32,
+        ) -> i32;
+    }
+
+    #[link(name = "User32")]
+    unsafe extern "system" {
+        fn GetForegroundWindow() -> *mut c_void;
+        fn GetWindowThreadProcessId(hwnd: *mut c_void, pid: *mut u32) -> u32;
+    }
+
+    /// Nome (exe) do processo dono da janela em primeiro plano.
+    pub fn foreground_process_name() -> Option<String> {
+        const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+        // SAFETY: ponteiros válidos durante as chamadas; o buffer tem tamanho
+        // declarado antes do uso e o handle é fechado ao final.
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.is_null() {
+                return None;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid == 0 {
+                return None;
+            }
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return None;
+            }
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len);
+            CloseHandle(h);
+            if ok == 0 {
+                return None;
+            }
+            let full = String::from_utf16_lossy(&buf[..len as usize]);
+            full.rsplit(['\\', '/']).next().map(str::to_string)
+        }
     }
 
     /// O "CAPTAIN Audio 7.1.exe" (programa oficial) está em execução?

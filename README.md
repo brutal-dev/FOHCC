@@ -12,7 +12,9 @@ modificar o firmware do dispositivo.
 > A verificação empírica (2026-12-10) mostrou que o espaço de registradores do
 > MCU está vazio — inclusive para a DLL oficial — e a família de comandos
 > `PWM_SetRGB_*` é inativa. Por isso **não há página de iluminação** neste app.
-> Detalhes em [`docs/`](#notas-técnicas) e na verificação empírica.
+> O liga/desliga (e o modo) do LED é controlado por **botão físico** do próprio
+> headset (confirmado pelo usuário, 2026-12-11). Detalhes em [`docs/`](#notas-técnicas)
+> e na verificação empírica.
 
 ---
 
@@ -40,6 +42,11 @@ modificar o firmware do dispositivo.
   e escolhas de 7.1/3D/efeito alinhadas ao consenso publicado (estéreo para
   competitivo; uma só espacialização por uso), dentro das specs do headset
   (5 bandas ±12 dB, drivers 50 mm, 20 Hz–20 kHz).
+- **Hotkeys globais** `Ctrl+Alt+1..5`: trocam de página mesmo com o app em
+  segundo plano (thread message-only + `RegisterHotKey`/`WM_HOTKEY`).
+- **Associação automática de perfil a programa**: cada perfil pode indicar um
+  processo alvo (exe); quando ele entra em primeiro plano o app seleciona o
+  perfil (aplicar no dispositivo continua exigindo confirmação).
 - **Operação robusta**: reconexão com backoff, reaplicação do perfil ativo ao
   reconectar (EQ é volátil no power-cycle) e aviso quando o CAPTAIN oficial
   está em execução (disputa de HID).
@@ -180,21 +187,25 @@ hg23-control/
   conclusão do RGB) registrada em
   [`docs/VERIFICACAO_EMPIRICA.md`](docs/VERIFICACAO_EMPIRICA.md).
 
-## 🗺️ Roadmap (v1.1 — a implementar)
+## 🗺️ Roadmap
 
-Itens pedidos que ainda **não** estão na v1.0 (todos viáveis, pendentes de
-verificação na máquina do usuário):
+Entregues na v1.1:
 
-- **Tray icon** (minimizar para a bandeja) — crate `tray-icon`.
 - **Mic via mixer USB do dispositivo** (caminho winmm do original) —
   verificado empiricamente e implementado como complemento na CLI
   (`hg23-cli micmix`): neste driver o mixer expõe apenas os controles padrão
   (mute/volume), sem Gain/Boost do fabricante; o caminho endpoint continua
   como padrão do app.
-- **Hotkeys globais** (funcionam com o app em segundo plano) —
-  `RegisterHotKey` em thread dedicada + canal `mpsc`.
-- **Associação automática de perfil a programas/jogos** — polling da janela
-  em primeiro plano (`GetForegroundWindow`) e troca de perfil por processo.
+- **Hotkeys globais** (`Ctrl+Alt+1..5`) — thread dedicada com janela
+  message-only, `RegisterHotKey` + `WM_HOTKEY` via `mpsc`.
+- **Associação automática de perfil a programas/jogos** — poll do processo em
+  primeiro plano (`GetForegroundWindow` + `QueryFullProcessImageName`) e
+  seleção do perfil associado.
+
+Pendentes:
+
+- **Tray icon** (minimizar para a bandeja) — crate `tray-icon` (loop de
+  mensagens próprio no Windows).
 
 ## 📄 Licença
 

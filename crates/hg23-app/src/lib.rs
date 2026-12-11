@@ -13,6 +13,7 @@
 //! hardware; 7.1/efeito/mic re-aplicando o perfil ativo anterior).
 
 pub mod app;
+pub mod hotkeys;
 pub mod i18n;
 pub mod icons;
 pub mod pages;
@@ -90,6 +91,19 @@ impl eframe::App for Hg23App {
         theme::apply(ui.ctx());
         self.handle_hotkeys(ui);
         self.poll_operations();
+
+        // Hotkeys globais (Ctrl+Alt+1..5): consome a fila da thread dedicada.
+        let mut hotkey_page = None;
+        if let Some(rx) = &self.hotkey_rx {
+            while let Ok(i) = rx.try_recv() {
+                hotkey_page = Some(i);
+            }
+        }
+        if let Some(i) = hotkey_page {
+            eprintln!("[hotkeys] page -> {}", Page::from_index(i).label(self.lang));
+            self.set_page(Page::from_index(i));
+            ui.ctx().request_repaint();
+        }
 
         top_bar(ui, self);
         status_bar(ui, self);

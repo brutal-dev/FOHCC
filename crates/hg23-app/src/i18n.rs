@@ -124,6 +124,15 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial). Por isso não há página de iluminação." => {
                 "RGB: the LEDs of this firmware are not software-controllable (empty MCU register space, including for the official DLL). Hence no lighting page."
             }
+            "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial); o liga/desliga do LED é por botão físico do headset. Por isso não há página de iluminação." => {
+                "RGB: the LEDs of this firmware are not software-controllable (empty MCU register space, including for the official DLL); the LED on/off is a physical button on the headset. Hence no lighting page."
+            }
+            "Processo alvo:" => "Target process:",
+            "ex.: cs2.exe" => "e.g.: cs2.exe",
+            "Perfil \"{}\" associado a {} em primeiro plano." => {
+                "Profile \"{}\" associated with {} in the foreground."
+            }
+            "Trocar de página em segundo plano" => "Switch page in the background",
             "Versão do app: {}." => "App version: {}.",
             "Atalhos de teclado" => "Keyboard shortcuts",
             "Alternar entre páginas" => "Switch pages",
