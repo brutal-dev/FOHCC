@@ -268,16 +268,6 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
         }
         ui.add_space(theme::NAV_GAP);
     }
-    // Rodapé: marca discreta.
-    ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-        ui.add_space(theme::INSET_X);
-        ui.label(
-            egui::RichText::new(tr(app.lang, "rebuild independente · sem RGB"))
-                .size(theme::T_SMALL)
-                .color(theme::TEXT_VARIANT),
-        );
-        ui.add_space(theme::GAP_MD);
-    });
 }
 
 /// Item de nav (pill arredondada + ícone; ativa ganha fundo SecondaryContainer).

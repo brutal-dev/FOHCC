@@ -146,7 +146,6 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Idioma" => "Language",
             "Perfil {}" => "Profile {}",
             "{} (cópia)" => "{} (copy)",
-            "rebuild independente · sem RGB" => "independent rebuild · no RGB",
             "Idioma alterado." => "Language changed.",
             "mudo" => "muted",
             "Excluir perfil" => "Delete profile",
