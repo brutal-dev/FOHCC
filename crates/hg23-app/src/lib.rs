@@ -464,7 +464,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                 );
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
-                    if widgets::primary_button(ui, tr(app.lang, "Excluir")).clicked() {
+                    if widgets::danger_button(ui, tr(app.lang, "Excluir")).clicked() {
                         app.delete_profile(idx);
                         app.confirm_delete = None;
                     }

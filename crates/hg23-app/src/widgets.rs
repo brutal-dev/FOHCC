@@ -40,66 +40,231 @@ pub fn caption(ui: &mut egui::Ui, text: impl Into<String>) {
     );
 }
 
-/// Botão primário: preenchido com o vermelho da marca, texto branco quente.
+// ---- Botões semânticos ----------------------------------------------------
+//
+// Um único desenho (`semantic_button`) para todas as variantes de cor, com
+// altura, padding horizontal e largura mínima uniformes. O feedback de estado
+// é pintado à mão: hover clareia a base, pressionado escurece e desloca o
+// texto 1px (efeito "on-click").
+
+/// Variantes semânticas de botão (a cor carrega o significado da ação).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BtnVariant {
+    /// Ação principal (preenchido com a cor da marca).
+    Primary,
+    /// Ação neutra (superfície de container).
+    Secondary,
+    /// Ação secundária (só contorno).
+    Ghost,
+    /// Ação destrutiva (cor de erro).
+    Danger,
+    /// Chrome da topbar (discreto e compacto).
+    Chrome,
+}
+
+fn mix(c: Color32, target: Color32, f: f32) -> Color32 {
+    Color32::from_rgb(
+        (c.r() as f32 + (target.r() as f32 - c.r() as f32) * f) as u8,
+        (c.g() as f32 + (target.g() as f32 - c.g() as f32) * f) as u8,
+        (c.b() as f32 + (target.b() as f32 - c.b() as f32) * f) as u8,
+    )
+}
+
+fn lighten(c: Color32, f: f32) -> Color32 {
+    mix(c, Color32::from_rgb(255, 255, 255), f)
+}
+
+fn darken(c: Color32, f: f32) -> Color32 {
+    mix(c, Color32::from_rgb(0, 0, 0), f)
+}
+
+fn with_alpha(c: Color32, a: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+}
+
+impl BtnVariant {
+    /// `(fill, texto, contorno)` para o estado `(hover, pressed)`.
+    fn palette(self, hovered: bool, pressed: bool) -> (Color32, Color32, Option<Color32>) {
+        match self {
+            BtnVariant::Primary => {
+                let fill = if pressed {
+                    darken(theme::PRIMARY, 0.18)
+                } else if hovered {
+                    lighten(theme::PRIMARY, 0.10)
+                } else {
+                    theme::PRIMARY
+                };
+                (fill, theme::ON_PRIMARY, None)
+            }
+            BtnVariant::Secondary => {
+                let fill = if pressed {
+                    darken(theme::SURFACE_HIGH, 0.18)
+                } else if hovered {
+                    theme::SURFACE_HIGHEST
+                } else {
+                    theme::SURFACE_HIGH
+                };
+                (fill, theme::TEXT, None)
+            }
+            BtnVariant::Ghost => {
+                let fill = if pressed {
+                    with_alpha(theme::PRIMARY, 56)
+                } else if hovered {
+                    with_alpha(theme::PRIMARY, 32)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                (fill, theme::PRIMARY, Some(theme::PRIMARY))
+            }
+            BtnVariant::Danger => {
+                let fill = if pressed {
+                    with_alpha(theme::ERROR, 56)
+                } else if hovered {
+                    with_alpha(theme::ERROR, 32)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                (fill, theme::ERROR, Some(theme::ERROR))
+            }
+            BtnVariant::Chrome => {
+                let fill = if pressed {
+                    darken(theme::SURFACE_LOW, 0.20)
+                } else if hovered {
+                    theme::SURFACE_HIGH
+                } else {
+                    theme::SURFACE_LOW
+                };
+                (fill, theme::TEXT_VARIANT, None)
+            }
+        }
+    }
+}
+
+/// Núcleo semântico de botão: altura e padding uniformes, largura por
+/// conteúdo com mínimo (`MIN_W`) ou fixa; hover/pressed pintados à mão.
+pub fn semantic_button(
+    ui: &mut egui::Ui,
+    text: &str,
+    variant: BtnVariant,
+    width: Option<f32>,
+    height: f32,
+    font: f32,
+    strong: bool,
+) -> egui::Response {
+    const PAD_X: f32 = 16.0;
+    const MIN_W: f32 = 96.0;
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(font),
+            Color32::WHITE,
+        )
+    });
+    // Margem extra para o peso bold (medição aproximada).
+    let bold_pad = if strong { 2.0 } else { 0.0 };
+    let w = width.unwrap_or((galley.size().x + 2.0 * PAD_X + bold_pad).max(MIN_W));
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, height), egui::Sense::click());
+    let pressed = resp.is_pointer_button_down_on();
+    let (fill, text_col, stroke) = variant.palette(resp.hovered(), pressed);
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(theme::RADIUS_INPUT as u8),
+        fill,
+        egui::Stroke::new(1.0, stroke.unwrap_or(Color32::TRANSPARENT)),
+        egui::StrokeKind::Inside,
+    );
+    let mut center = rect.center();
+    if pressed {
+        center.y += 1.0; // feedback "on-click"
+    }
+    ui.painter()
+        .galley(center - galley.size() / 2.0, galley, text_col);
+    resp
+}
+
+/// Ação principal: preenchido com a cor da marca, texto branco quente.
 pub fn primary_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
-    let btn = egui::Button::new(
-        RichText::new(text)
-            .strong()
-            .color(theme::ON_PRIMARY),
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Primary,
+        None,
+        theme::BTN_H,
+        theme::T_BODY,
+        true,
     )
-    .fill(theme::PRIMARY)
-    .stroke(egui::Stroke::NONE)
-    .min_size(Vec2::new(0.0, theme::BTN_H))
-    .corner_radius(theme::RADIUS_INPUT);
-    ui.add_sized([ui.available_width().min(220.0), theme::BTN_H], btn)
 }
 
-/// Botão fantasma: contorno, texto na cor primária (vermelho).
+/// Ação neutra (superfície de container, texto de corpo).
+pub fn secondary_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Secondary,
+        None,
+        theme::BTN_H,
+        theme::T_BODY,
+        false,
+    )
+}
+
+/// Ação secundária: contorno na cor primária.
 pub fn ghost_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
-    let btn = egui::Button::new(
-        RichText::new(text)
-            .strong()
-            .color(theme::PRIMARY),
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Ghost,
+        None,
+        theme::BTN_H,
+        theme::T_BODY,
+        true,
     )
-    .fill(Color32::TRANSPARENT)
-    .stroke(egui::Stroke::new(1.0, theme::PRIMARY))
-    .min_size(Vec2::new(0.0, theme::BTN_H))
-    .corner_radius(theme::RADIUS_INPUT);
-    ui.add_sized([ui.available_width().min(160.0), theme::BTN_H], btn)
 }
 
-/// Botão compacto de menu (topbar): Salvar/Carregar/Sobre como no original.
-pub fn menu_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
-    let btn = egui::Button::new(
-        RichText::new(text)
-            .color(theme::TEXT_VARIANT)
-            .size(theme::T_SMALL),
+/// Ação destrutiva: contorno e texto na cor de erro.
+pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Danger,
+        None,
+        theme::BTN_H,
+        theme::T_BODY,
+        true,
     )
-    .corner_radius(theme::RADIUS_INPUT);
-    ui.add(btn)
-}
-
-/// Botão de texto simples (neutro).
-pub fn text_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
-    let btn = egui::Button::new(RichText::new(text).color(theme::TEXT))
-        .fill(theme::SURFACE_HIGH)
-        .stroke(egui::Stroke::NONE)
-        .min_size(Vec2::new(0.0, theme::BTN_H))
-        .corner_radius(theme::RADIUS_INPUT);
-    ui.add_sized([ui.available_width().min(140.0), theme::BTN_H], btn)
 }
 
 /// Botão compacto de largura fixa — para acrescentar ações numa linha cujo
 /// controle principal se expande (ex.: "Procurar…" ao lado de um campo).
-/// Diferente de `text_button`, não consome a largura disponível: evita
-/// overflow quando o restante da linha já reserva espaço.
 pub fn fixed_button(ui: &mut egui::Ui, text: impl Into<String>, width: f32) -> egui::Response {
-    let btn = egui::Button::new(RichText::new(text).color(theme::TEXT))
-        .fill(theme::SURFACE_HIGH)
-        .stroke(egui::Stroke::NONE)
-        .min_size(Vec2::new(0.0, theme::BTN_H))
-        .corner_radius(theme::RADIUS_INPUT);
-    ui.add_sized([width, theme::BTN_H], btn)
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Secondary,
+        Some(width),
+        theme::BTN_H,
+        theme::T_BODY,
+        false,
+    )
+}
+
+/// Botão compacto de menu (topbar): Salvar/Carregar/Sobre como no original.
+pub fn menu_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+    let t = text.into();
+    semantic_button(
+        ui,
+        &t,
+        BtnVariant::Chrome,
+        None,
+        28.0,
+        theme::T_SMALL,
+        false,
+    )
 }
 
 /// Campo de formulário com padrão semântico: **rótulo em cima** (texto
