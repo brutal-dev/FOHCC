@@ -1,6 +1,6 @@
 [package]
 name = "hg23-app"
-description = "Controle do headset Fantech HG23 Octane: perfis de áudio (EQ 5 bandas, Virtual 7.1, efeitos, mic) com interface Material You minimalista"
+description = "FOHCC — Fantech Octane HG23 Control Center: controle do headset Fantech HG23 Octane: perfis de áudio (EQ 5 bandas, Virtual 7.1, efeitos, mic) com interface Material You minimalista"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

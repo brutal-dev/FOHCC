@@ -1,4 +1,4 @@
-# HG23 Octane Control
+# FOHCC — Fantech Octane HG23 Control Center
 
 Controle de áudio **não-oficial** (rebuild independente) para o headset **Fantech
 HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.

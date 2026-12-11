@@ -67,7 +67,7 @@ pub fn run() {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 680.0])
             .with_min_inner_size([820.0, 560.0])
-            .with_title("HG23 Octane Control")
+            .with_title("FOHCC — Fantech Octane HG23 Control Center")
             .with_resizable(true)
             .with_icon(std::sync::Arc::new(egui::IconData {
                 rgba: LOGO_RGBA.to_vec(),
@@ -359,7 +359,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
             .show(ui.ctx(), |ui| {
                 ui.label(
                     egui::RichText::new(format!(
-                        "HG23 Octane Control v{}",
+                        "FOHCC v{}",
                         env!("CARGO_PKG_VERSION")
                     ))
                     .strong()
