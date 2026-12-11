@@ -217,7 +217,7 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         if connected {
                             theme::SUCCESS
                         } else {
-                            theme::ERROR
+                            theme::PRIMARY
                         },
                     );
                     ui.add_space(theme::GAP_SM);
@@ -302,7 +302,7 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
     egui::Panel::bottom("statusbar")
         .exact_size(34.0)
         .show(ui, |ui| {
-            ui.horizontal_centered(|ui| {
+            ui.horizontal(|ui| {
                 ui.add_space(theme::INSET_X);
                 let color = match app.status_kind {
                     StatusKind::Ok => theme::SUCCESS,
@@ -314,6 +314,28 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
                         .size(theme::T_SMALL)
                         .color(color),
                 );
+                // Indicador On/Off do dispositivo à direita: círculo verde
+                // (conectado) / vermelho (desconectado) + rótulo bilíngue.
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add_space(theme::INSET_X);
+                    let connected = app.device.is_some();
+                    ui.label(
+                        egui::RichText::new(tr(
+                            app.lang,
+                            if connected { "Conectado" } else { "Desconectado" },
+                        ))
+                        .size(theme::T_SMALL)
+                        .color(theme::TEXT_VARIANT),
+                    );
+                    widgets::status_dot(
+                        ui,
+                        if connected {
+                            theme::SUCCESS
+                        } else {
+                            theme::PRIMARY
+                        },
+                    );
+                });
             });
         });
 }

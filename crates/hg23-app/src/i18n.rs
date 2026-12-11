@@ -98,6 +98,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Aplicar agora no sistema" => "Apply to system now",
             "Atualizar" => "Refresh",
             "ativo" => "active",
+            "Conectado" => "Connected",
+            "Desconectado" => "Disconnected",
             "MUDO" => "MUTED",
             "No sistema agora: {}% · {}" => "On the system now: {}% · {}",
             "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset." => {
