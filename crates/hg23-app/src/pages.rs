@@ -24,229 +24,181 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     // Largura estável ancorada ao chrome (ver `lib.rs`): evita feedback de
     // layout dentro do ScrollArea.
     ui.set_width(w);
-    ui.horizontal_top(|ui| {
-        // Coluna esquerda: lista de perfis (largura fixa; o card interno
-        // preenche a largura disponível da coluna, não a linha inteira).
-        ui.vertical(|ui| {
-            ui.set_width(theme::PERFIS_LIST_WIDTH);
-            widgets::card(ui, |ui| {
-                widgets::section_title(ui, tr(lang, "Perfis"));
-                ui.add_space(theme::GAP_SM);
-                egui::ScrollArea::vertical()
-                    .max_height(360.0)
-                    .show(ui, |ui| {
-                        for i in 0..app.profiles.len() {
-                            let name = app.profiles[i].name.clone();
-                            let selected = app.selected == i;
-                            let active = app.active == Some(i);
-                            if profile_row(ui, &name, selected, active) {
-                                app.selected = i;
-                            }
-                        }
-                    });
-                ui.add_space(theme::GAP_MD);
-                ui.horizontal(|ui| {
-                    if widgets::text_button(ui, tr(lang, "+ Novo")).clicked() {
-                        app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
-                    }
-                    if widgets::text_button(ui, tr(lang, "Duplicar")).clicked() {
-                        app.duplicate_current();
-                    }
-                });
-                ui.add_space(theme::GAP_SM);
-                if widgets::ghost_button(ui, tr(lang, "Importar JSON")).clicked() {
-                    if let Some(path) = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .pick_file()
-                    {
-                        app.import_profiles(&path.to_string_lossy());
-                    }
-                }
-                ui.add_space(theme::GAP_SM);
-                if widgets::ghost_button(ui, tr(lang, "Exportar JSON")).clicked() {
-                    if let Some(path) = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .set_file_name("hg23-perfis.json")
-                        .save_file()
-                    {
-                        app.export_profiles(&path.to_string_lossy());
-                    }
-                }
-            });
-        });
+    // Card único: menu selecionável de perfis (tamanho fixo independente da
+    // quantidade de perfis) + edição do perfil selecionado.
+    widgets::card(ui, |ui| {
+        widgets::section_title(ui, tr(lang, "Perfis"));
+        ui.add_space(theme::GAP_SM);
 
-        ui.add_space(theme::CARD_GAP);
-
-        // Coluna direita: edição do perfil selecionado + ações.
-        ui.vertical(|ui| {
-            ui.set_width(ui.available_width());
-            widgets::card(ui, |ui| {
-                widgets::section_title(ui, tr(lang, "Perfil selecionado"));
-                ui.add_space(theme::GAP_SM);
-
-                // Campos de formulário (padrão semântico `widgets::field`:
-                // rótulo em cima, controle expansível abaixo, GAP_MD entre
-                // blocos). Evita overflow e alinha os dois campos.
-                widgets::field(ui, tr(lang, "Nome:"), |ui| {
-                    let mut name = app.current().name.clone();
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut name)
-                                .desired_width(ui.available_width()),
-                        )
-                        .changed()
-                    {
-                        let trimmed = name.trim().to_string();
-                        if !trimmed.is_empty() {
-                            app.current_mut().name = trimmed;
-                            app.save_config();
+        // Menu selecionável (ComboBox) — substitui a lista vertical que
+        // expandia a tela conforme perfis eram adicionados.
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(tr(lang, "Perfil:")).color(theme::TEXT_VARIANT));
+            let mut sel_new = app.selected;
+            let sel_name = app
+                .profiles
+                .get(sel_new)
+                .map(|p| p.name.clone())
+                .unwrap_or_default();
+            egui::ComboBox::from_id_salt("profile_select")
+                .selected_text(RichText::new(sel_name).color(theme::TEXT))
+                .width(280.0)
+                .show_ui(ui, |ui| {
+                    for i in 0..app.profiles.len() {
+                        let name = app.profiles[i].name.clone();
+                        if ui.selectable_value(&mut sel_new, i, name).changed() {
+                            app.selected = i;
                         }
                     }
                 });
-                // Associação a programa (exe) em primeiro plano: digitação
-                // livre (nome) ou browse do .exe (caminho completo). O campo
-                // se expande; "Procurar…" tem largura fixa para não estourar
-                // a linha.
-                widgets::field(ui, tr(lang, "Processo alvo:"), |ui| {
-                    let mut prog = app.current().program.clone().unwrap_or_default();
-                    const BROWSE_W: f32 = 96.0;
-                    let w = (ui.available_width() - theme::GAP_SM - BROWSE_W).max(60.0);
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut prog)
-                                .desired_width(w)
-                                .hint_text(tr(lang, "ex.: cs2.exe ou caminho…")),
-                        )
-                        .changed()
-                    {
-                        let trimmed = prog.trim().to_string();
-                        app.current_mut().program =
-                            if trimmed.is_empty() { None } else { Some(trimmed) };
-                        app.save_config();
-                    }
-                    ui.add_space(theme::GAP_SM);
-                    if widgets::fixed_button(ui, tr(lang, "Procurar…"), BROWSE_W).clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
-                            .add_filter("Executável", &["exe"])
-                            .pick_file()
-                        {
-                            app.current_mut().program =
-                                Some(path.to_string_lossy().to_string());
-                            app.save_config();
-                        }
-                    }
-                });
-
-                // Resumo do perfil.
-                let p = app.current();
-                let mic = match &p.mic {
-                    Some(m) => format!(
-                        "{}%{}",
-                        m.percent,
-                        if m.muted {
-                            format!(" {}", tr(lang, "mudo"))
-                        } else {
-                            String::new()
-                        }
-                    ),
-                    None => "—".into(),
-                };
-                widgets::caption(
-                    ui,
-                    format!(
-                        "{} {} · {} {} · {} {} · {}: {} · {} {}",
-                        tr(lang, "EQ"),
-                        on_off(lang, p.eq.enabled),
-                        tr(lang, "3D"),
-                        on_off(lang, p.three_d),
-                        tr(lang, "7.1"),
-                        on_off(lang, p.virtual71.enabled),
-                        tr(lang, "Efeito:"),
-                        tr(lang, hg23_profile::EFFECT_NAMES
-                            .get(p.effect_mode as usize)
-                            .copied()
-                            .unwrap_or("?")),
-                        tr(lang, "Mic"),
-                        mic,
-                    ),
+            if app.active == Some(app.selected) {
+                ui.label(
+                    RichText::new(tr(lang, "(ativo)"))
+                        .color(theme::ACCENT)
+                        .size(theme::T_SMALL),
                 );
-                ui.add_space(theme::GAP_MD);
+            }
+        });
+        ui.add_space(theme::GAP_MD);
 
-                // Ação principal: aplicar no dispositivo (com confirmação).
-                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                    app.confirm_apply = true;
+        // Campos de formulário (padrão semântico `widgets::field`: rótulo em
+        // cima, controle expansível abaixo, GAP_MD entre blocos).
+        widgets::field(ui, tr(lang, "Nome:"), |ui| {
+            let mut name = app.current().name.clone();
+            if ui
+                .add(
+                    egui::TextEdit::singleline(&mut name)
+                        .desired_width(ui.available_width()),
+                )
+                .changed()
+            {
+                let trimmed = name.trim().to_string();
+                if !trimmed.is_empty() {
+                    app.current_mut().name = trimmed;
+                    app.save_config();
                 }
-                ui.add_space(theme::GAP_SM);
-                ui.horizontal(|ui| {
-                    if widgets::text_button(ui, tr(lang, "Salvar")).clicked() {
-                        app.save_config();
-                        app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
-                    }
-                    if app.can_undo {
-                        if widgets::ghost_button(ui, tr(lang, "Desfazer")).clicked() {
-                            app.undo_last();
-                        }
-                    }
-                });
-                ui.add_space(theme::GAP_SM);
-                ui.horizontal(|ui| {
-                    if widgets::ghost_button(ui, tr(lang, "Excluir")).clicked() {
-                        app.confirm_delete = Some(app.selected);
-                    }
-                    if widgets::ghost_button(ui, tr(lang, "Restaurar padrão")).clicked() {
-                        app.confirm_reset = true;
-                    }
-                });
-            });
+            }
+        });
+        // Associação a programa (exe) em primeiro plano: digitação livre
+        // (nome) ou browse do .exe (caminho completo).
+        widgets::field(ui, tr(lang, "Processo alvo:"), |ui| {
+            let mut prog = app.current().program.clone().unwrap_or_default();
+            if ui
+                .add(
+                    egui::TextEdit::singleline(&mut prog)
+                        .desired_width(ui.available_width())
+                        .hint_text(tr(lang, "ex.: cs2.exe ou caminho…")),
+                )
+                .changed()
+            {
+                let trimmed = prog.trim().to_string();
+                app.current_mut().program =
+                    if trimmed.is_empty() { None } else { Some(trimmed) };
+                app.save_config();
+            }
+        });
+        // "Procurar…" abaixo da barra (linha própria): sem aperto horizontal.
+        if widgets::secondary_button(ui, tr(lang, "Procurar…")).clicked() {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter("Executável", &["exe"])
+                .pick_file()
+            {
+                app.current_mut().program = Some(path.to_string_lossy().to_string());
+                app.save_config();
+            }
+        }
+        ui.add_space(theme::GAP_MD);
+
+        // Resumo do perfil.
+        let p = app.current();
+        let mic = match &p.mic {
+            Some(m) => format!(
+                "{}%{}",
+                m.percent,
+                if m.muted {
+                    format!(" {}", tr(lang, "mudo"))
+                } else {
+                    String::new()
+                }
+            ),
+            None => "—".into(),
+        };
+        widgets::caption(
+            ui,
+            format!(
+                "{} {} · {} {} · {} {} · {}: {} · {} {}",
+                tr(lang, "EQ"),
+                on_off(lang, p.eq.enabled),
+                tr(lang, "3D"),
+                on_off(lang, p.three_d),
+                tr(lang, "7.1"),
+                on_off(lang, p.virtual71.enabled),
+                tr(lang, "Efeito:"),
+                tr(lang, hg23_profile::EFFECT_NAMES
+                    .get(p.effect_mode as usize)
+                    .copied()
+                    .unwrap_or("?")),
+                tr(lang, "Mic"),
+                mic,
+            ),
+        );
+        ui.add_space(theme::GAP_MD);
+
+        // Ação principal: aplicar no dispositivo (com confirmação).
+        if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+            app.confirm_apply = true;
+        }
+        ui.add_space(theme::GAP_SM);
+        ui.horizontal(|ui| {
+            if widgets::secondary_button(ui, tr(lang, "Salvar")).clicked() {
+                app.save_config();
+                app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
+            }
+            if app.can_undo {
+                if widgets::ghost_button(ui, tr(lang, "Desfazer")).clicked() {
+                    app.undo_last();
+                }
+            }
+        });
+        ui.add_space(theme::GAP_SM);
+        ui.horizontal(|ui| {
+            if widgets::danger_button(ui, tr(lang, "Excluir")).clicked() {
+                app.confirm_delete = Some(app.selected);
+            }
+            if widgets::ghost_button(ui, tr(lang, "Restaurar padrão")).clicked() {
+                app.confirm_reset = true;
+            }
+        });
+        ui.add_space(theme::GAP_SM);
+        // Gestão de perfis (nova linha única; larguras por conteúdo).
+        ui.horizontal(|ui| {
+            if widgets::secondary_button(ui, tr(lang, "+ Novo")).clicked() {
+                app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
+            }
+            if widgets::secondary_button(ui, tr(lang, "Duplicar")).clicked() {
+                app.duplicate_current();
+            }
+            if widgets::ghost_button(ui, tr(lang, "Importar JSON")).clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file()
+                {
+                    app.import_profiles(&path.to_string_lossy());
+                }
+            }
+            if widgets::ghost_button(ui, tr(lang, "Exportar JSON")).clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .set_file_name("hg23-perfis.json")
+                    .save_file()
+                {
+                    app.export_profiles(&path.to_string_lossy());
+                }
+            }
         });
     });
 }
 
-/// Linha de perfil selecionável (nome + badge de ativo). Retorna `true` se clicada.
-fn profile_row(ui: &mut egui::Ui, name: &str, selected: bool, active: bool) -> bool {
-    let desired = ui.available_size();
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(desired.x.max(1.0), 40.0),
-        egui::Sense::click(),
-    );
-    let clicked = resp.clicked();
-    let painter = ui.painter();
-    let bg = if selected {
-        theme::SECONDARY_CONTAINER
-    } else {
-        theme::SURFACE_HIGH
-    };
-    let rounding = egui::CornerRadius::same(10);
-    painter.rect_filled(rect, rounding, bg);
-    if selected {
-        painter.rect_stroke(
-            rect,
-            rounding,
-            egui::Stroke::new(1.0, theme::PRIMARY),
-            egui::StrokeKind::Inside,
-        );
-    }
-    painter.text(
-        egui::pos2(rect.left() + 14.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        name,
-        egui::FontId::proportional(theme::T_BODY),
-        if selected {
-            theme::ON_SECONDARY_CONTAINER
-        } else {
-            theme::TEXT
-        },
-    );
-    if active {
-        painter.circle(
-            egui::pos2(rect.right() - 16.0, rect.center().y),
-            5.0,
-            theme::ACCENT,
-            egui::Stroke::NONE,
-        );
-    }
-    clicked
-}
 
 // ---------------------------------------------------------------------------
 // Equalizador
@@ -307,13 +259,13 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         ui.add_space(theme::GAP_MD);
 
         ui.horizontal(|ui| {
-            if widgets::text_button(ui, "Flat (0 dB)").clicked() {
+            if widgets::secondary_button(ui, "Flat (0 dB)").clicked() {
                 for b in app.current_mut().eq.bands_db.iter_mut() {
                     *b = 0.0;
                 }
                 app.save_config();
             }
-            if widgets::text_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
+            if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
                 app.read_device_eq_into_profile();
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
@@ -548,7 +500,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                     app.save_config();
                 }
             }
-            if widgets::text_button(ui, tr(lang, "Atualizar")).clicked() {
+            if widgets::secondary_button(ui, tr(lang, "Atualizar")).clicked() {
                 app.refresh_mic();
             }
         });
@@ -613,7 +565,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
 
         ui.add_space(theme::GAP_MD);
         ui.horizontal(|ui| {
-            if widgets::text_button(ui, tr(lang, "Ler do sistema")).clicked() {
+            if widgets::secondary_button(ui, tr(lang, "Ler do sistema")).clicked() {
                 if let Some((v, m)) = app.mic_current_state() {
                     let prof = app.ensure_mic_in_profile();
                     prof.percent = v;
@@ -621,7 +573,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                     app.save_config();
                 }
             }
-            if widgets::text_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
+            if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
                 app.apply_mic_now(percent, muted);
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
@@ -676,7 +628,7 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             }
         }
         ui.add_space(theme::GAP_MD);
-        if widgets::text_button(ui, tr(lang, "Reconectar")).clicked() {
+        if widgets::secondary_button(ui, tr(lang, "Reconectar")).clicked() {
             app.connect_device();
             match app.device.is_some() {
                 true => app.set_status(tr(lang, "Dispositivo reconectado."), StatusKind::Ok),
@@ -700,24 +652,21 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         ui.horizontal(|ui| {
             for lang_opt in [Lang::Pt, Lang::En] {
                 let active = app.lang == lang_opt;
-                let btn = egui::Button::new(
-                    RichText::new(lang_opt.code())
-                        .strong()
-                        .color(if active {
-                            theme::ON_PRIMARY
-                        } else {
-                            theme::TEXT_VARIANT
-                        }),
-                )
-                .fill(if active {
-                    theme::PRIMARY
+                let variant = if active {
+                    widgets::BtnVariant::Primary
                 } else {
-                    theme::SURFACE_HIGH
-                })
-                .stroke(egui::Stroke::NONE)
-                .corner_radius(theme::RADIUS_INPUT)
-                .min_size(Vec2::new(56.0, theme::BTN_H));
-                if ui.add(btn).clicked() && !active {
+                    widgets::BtnVariant::Secondary
+                };
+                let resp = widgets::semantic_button(
+                    ui,
+                    lang_opt.code(),
+                    variant,
+                    Some(56.0),
+                    theme::BTN_H,
+                    theme::T_BODY,
+                    true,
+                );
+                if resp.clicked() && !active {
                     app.lang = lang_opt;
                     app.save_config();
                     app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);

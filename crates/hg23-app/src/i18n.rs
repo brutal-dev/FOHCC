@@ -140,6 +140,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Salvar perfil" => "Save profile",
             "Abrir FOHCC" => "Open FOHCC",
             "Sair" => "Exit",
+            "Perfil:" => "Profile:",
+            "(ativo)" => "(active)",
             "Desfazer última aplicação" => "Undo last apply",
             "Idioma" => "Language",
             "Perfil {}" => "Profile {}",
