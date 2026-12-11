@@ -18,12 +18,14 @@ pub mod i18n;
 pub mod icons;
 pub mod pages;
 pub mod theme;
+pub mod tray;
 pub mod widgets;
 
 use eframe::egui;
 
 use app::{Hg23App, Page, StatusKind};
 use i18n::tr;
+use tray::TrayEvent;
 
 /// `format!` que aceita template em runtime (ex.: `tf!(tr(lang, "…{}"), x)`):
 /// substitui cada `{}` por um argumento, na ordem. Com template literal o
@@ -103,6 +105,26 @@ impl eframe::App for Hg23App {
             eprintln!("[hotkeys] page -> {}", Page::from_index(i).label(self.lang));
             self.set_page(Page::from_index(i));
             ui.ctx().request_repaint();
+        }
+
+        // Ícone de bandeja: consome a fila da thread dedicada (Open/Save/Exit).
+        let mut tray_event = None;
+        if let Some(rx) = &self.tray_rx {
+            while let Ok(ev) = rx.try_recv() {
+                tray_event = Some(ev);
+            }
+        }
+        if let Some(ev) = tray_event {
+            match ev {
+                TrayEvent::Open => tray::focus_main_window(),
+                TrayEvent::Save => {
+                    self.save_config();
+                    self.set_status(tr(self.lang, "Perfil salvo."), StatusKind::Ok);
+                }
+                TrayEvent::Exit => {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
         }
 
         top_bar(ui, self);
@@ -376,7 +398,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                 );
                 widgets::caption(
                     ui,
-                    tr(app.lang, "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md."),
+                    tr(app.lang, "Verificação empírica: docs/EMPIRICAL_VERIFICATION.md."),
                 );
                 ui.add_space(theme::GAP_MD);
                 if widgets::primary_button(ui, tr(app.lang, "Fechar")).clicked() {

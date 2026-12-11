@@ -144,6 +144,8 @@ pub struct Hg23App {
     pub last_fg_proc: Option<String>,
     /// Hotkeys globais Ctrl+Alt+1..5: receptor da thread dedicada.
     pub hotkey_rx: Option<std::sync::mpsc::Receiver<usize>>,
+    /// Fila de eventos do ícone de bandeja (Open/Save/Exit).
+    pub tray_rx: Option<std::sync::mpsc::Receiver<crate::tray::TrayEvent>>,
 }
 
 impl Hg23App {
@@ -179,8 +181,11 @@ impl Hg23App {
             lang: Lang::Pt,
             last_fg_proc: None,
             hotkey_rx: crate::hotkeys::spawn(),
+            tray_rx: None,
         };
         app.load_config();
+        // Ícone de bandeja com o idioma carregado (menu criado uma vez).
+        app.tray_rx = crate::tray::spawn(app.lang);
         app.connect_device();
         app.device_was_present = app.device.is_some();
         app.refresh_mic();

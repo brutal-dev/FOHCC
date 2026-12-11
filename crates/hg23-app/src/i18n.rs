@@ -138,6 +138,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Atalhos de teclado" => "Keyboard shortcuts",
             "Alternar entre páginas" => "Switch pages",
             "Salvar perfil" => "Save profile",
+            "Abrir FOHCC" => "Open FOHCC",
+            "Sair" => "Exit",
             "Desfazer última aplicação" => "Undo last apply",
             "Idioma" => "Language",
             "Perfil {}" => "Profile {}",
@@ -177,8 +179,8 @@ pub fn tr(lang: Lang, key: &'static str) -> &'static str {
             "Não modifica firmware; tema vermelho/preto modernizado com marca própria." => {
                 "Does not modify firmware; red/black theme modernized with an own mark."
             }
-            "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md." => {
-                "Empirical verification: docs/VERIFICACAO_EMPIRICA.md."
+            "Verificação empírica: docs/EMPIRICAL_VERIFICATION.md." => {
+                "Empirical verification: docs/EMPIRICAL_VERIFICATION.md."
             }
             "Fechar" => "Close",
             // Status.
