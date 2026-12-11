@@ -1,0 +1,13 @@
+[package]
+name = "hg23-hid"
+description = "HID transport + SSS16xx (DLL3S) register protocol for the Fantech HG23 Octane headset"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hidapi = { workspace = true }
+
+[[bin]]
+name = "hg23-test"
+path = "src/bin/hg23_test.rs"

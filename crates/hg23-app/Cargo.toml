@@ -1,0 +1,23 @@
+[package]
+name = "hg23-app"
+description = "Controle do headset Fantech HG23 Octane: perfis de áudio (EQ 5 bandas, Virtual 7.1, efeitos, mic) com interface Material You minimalista"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hg23-app"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+rfd = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hg23-audio = { path = "../hg23-audio" }
+hg23-hid = { path = "../hg23-hid" }
+hg23-profile = { path = "../hg23-profile" }
+
+[build-dependencies]
+winres = "0.1"

@@ -1,0 +1,5 @@
+/target
+
+# logs de runtime do hg23-test/hg23-cli (regeneráveis; evidências pontuais
+# ficam resumidas em docs/VERIFICACAO_EMPIRICA.md)
+docs/runtime/*.log

@@ -1,0 +1,179 @@
+# HG23 Octane Control
+
+Controle de áudio **não-oficial** (rebuild independente) para o headset **Fantech
+HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.
+
+Interface **Material You minimalista** (azul + âmbar `#FEE5C2` + branco sobre
+base escura), escrita em **Rust**, sem modificar o firmware do dispositivo.
+
+> **Sobre o RGB:** os LEDs deste headset **não são controláveis por software**.
+> A verificação empírica (2026-12-10) mostrou que o espaço de registradores do
+> MCU está vazio — inclusive para a DLL oficial — e a família de comandos
+> `PWM_SetRGB_*` é inativa. Por isso **não há página de iluminação** neste app.
+> Detalhes em [`docs/`](#notas-técnicas) e na verificação empírica.
+
+---
+
+## ✨ Recursos (v1.0)
+
+- **Perfis de áudio** pré-configurados e personalizáveis:
+  - **FPS Competitivo**, **Cinema**, **Música**, **Voz / Chamadas**, **Streaming**
+    (presets embutidos, editáveis).
+- **Equalizador de 5 bandas** (60 Hz · 300 Hz · 1.2 kHz · 3.6 kHz · 12 kHz),
+  ganhos em **dB** (faixa ±12), com **curva de preview** ao vivo.
+- **Virtual 7.1** (liga/desliga) e **efeito ambiental** (Nenhum · Teatro ·
+  Banheiro · Sala de Estar · Galeria de Pedra).
+- **Micrófone**: seleção do dispositivo de captura, volume (0–100%) e mute —
+  controlado no lado do Windows (100% reversível).
+- **Importar/Exportar perfis em JSON** (perfil simples ou lote).
+- **Aplicar com confirmação** + **Desfazer** (reverte o EQ no hardware e
+  re-aplica o perfil anterior).
+- **Restaurar padrão** (presets de fábrica).
+- **Atalhos in-app**: `Ctrl+1..5` (páginas), `Ctrl+S` (salvar),
+  `Ctrl+Enter` (aplicar), `Ctrl+Z` (desfazer).
+- **Ícone de status** do dispositivo e do filtro de áudio na barra superior.
+
+## 🚫 Fora do escopo (por decisão/verificação)
+
+- **RGB / iluminação** — impossível por software neste firmware (ver acima).
+- **Sidetone** — não é exposto pelo hardware.
+- **Escrita no firmware / EEPROM / I2C** — nunca tocada (segurança).
+
+---
+
+## 💻 Requisitos
+
+- **Windows 10 ou 11** (x64).
+- **Rust** (edition 2024) — [rustup](https://rustup.rs). Toolchain mínima:
+  estável atual (o workspace usa `resolver = "3"` / edition 2024).
+- O **headset HG23 Octane** conectado via USB (para aplicar/ler no dispositivo).
+  - O app **abre sem o headset** (mostra status "não encontrado"); reconecte e
+    use **Configurações → Reconectar**.
+- O **filtro de áudio UAExt** (`UAExt.sys`) deve estar presente — é o caminho
+  do Virtual 7.1/efeitos instalado pelo driver oficial. Se ausente, o app
+  ainda controla EQ (HID) e mic, e avisa que 7.1/efeito serão pulados.
+
+## 🔨 Instalação e build
+
+```powershell
+# clone/entre na pasta do projeto
+cd hg23-control
+
+# build de release (binário em target\release\hg23-app.exe)
+cargo build --release
+
+# rodar
+.\target\release\hg23-app.exe
+```
+
+Durante o desenvolvimento, também é útil o harness de verificação do protocolo
+HID (leitura/escrita crua com `--confirm`):
+
+```powershell
+cargo run -p hg23-hid --release --bin hg23-test -- list      # interfaces HID
+cargo run -p hg23-hid --release --bin hg23-test -- chipid    # oráculo do chip (read-only)
+cargo run -p hg23-hid --release --bin hg23-test -- eqread    # estado do EQ (read-only)
+```
+
+> **Regra do projeto:** toda escrita no dispositivo exige `--confirm` (harness)
+> ou passa por um diálogo de confirmação (app). Leituras são sempre seguras.
+
+## 🖱️ Uso
+
+A janela tem uma **navegação lateral** com 5 páginas:
+
+| Página | O que faz |
+|---|---|
+| **Perfis** | Lista de perfis; selecionar, renomear, criar, duplicar, excluir; **Aplicar no dispositivo**; importar/exportar JSON; restaurar padrão; desfazer. |
+| **Equalizador** | Liga/desliga o EQ; 5 sliders de ganho (dB); curva de preview; **Flat**; **Ler do dispositivo** (traz o EQ atual do hardware para o perfil). |
+| **Espacial** | Virtual 7.1 (liga/desliga) e Efeito ambiental (dropdown). |
+| **Micrófone** | Dispositivo de captura; volume e mute; **Ler do sistema**; **Aplicar agora no sistema**. |
+| **Configurações** | Status do dispositivo/filtro; **Reconectar**; sobre; atalhos. |
+
+### Aplicar e reverter
+
+1. Escolha/edite um perfil.
+2. Clique em **Aplicar no dispositivo** → aparece um **diálogo de
+   confirmação** descrevendo o que será gravado.
+3. **Confirmar** grava no headset. O app guarda o **EQ anterior** (lido do
+   hardware) e o **perfil ativo anterior**.
+4. **Desfazer** (`Ctrl+Z`) reverte o EQ no hardware e re-aplica o perfil
+   anterior quando existir.
+
+> O **EQ** é reversível de verdade (estado lido do dispositivo antes de
+> escrever). **7.1/efeito** não podem ser lidos de volta do filtro, então o
+> "desfazer" deles re-aplica o perfil anterior. O **mic** é puramente de
+> software (endpoint do Windows) e nunca grava no headset.
+
+### Perfis e JSON
+
+- **Exportar JSON** grava todos os perfis num envelope
+  `{"hg23_profiles": 1, "profiles": [ ... ]}`.
+- **Importar JSON** aceita esse envelope **ou** um perfil simples.
+- Os perfis são salvos automaticamente em
+  `%APPDATA%\hg23-control\config.json` (junto com a seleção e o mic).
+
+---
+
+## 🏗️ Arquitetura
+
+Workspace Cargo com 4 crates (espelhando a estrutura do `sgk60-rebuild`):
+
+```
+hg23-control/
+├─ crates/
+│  ├─ hg23-hid/       Transporte HID + EQ + filtro UAExt  (baixo nível)
+│  ├─ hg23-profile/   Modelo de perfil JSON + presets      (dados)
+│  ├─ hg23-audio/     Sessão de dispositivo + mic + orquestração (lógica)
+│  └─ hg23-app/       UI egui/eframe (Material You) + binário (apresentação)
+└─ docs/runtime/      Scripts de verificação (PowerShell) + logs
+```
+
+- **`hg23-hid`** — transporte fiel ao SDK oficial: `HidD_SetOutputReport` /
+  `HidD_GetInputReport` via `CreateFileW`; dialeto **D5** (relatórios de
+  5 bytes). Módulo `eq` (bandas em `0x120–0x129`, enable no bit 7 de
+  `0x129`, escala geométrica `1024·10^(dB/20)`). Módulo `filter`
+  (`DeviceIoControl` no filtro `UAExt`, blocos de 286 bytes). Inclui o
+  harness CLI `hg23-test`.
+- **`hg23-profile`** — `AudioProfile` (nome, EQ em dB, Virtual 7.1, efeito,
+  mic), `presets()`, `factory_default()`, serialização/desserialização JSON.
+- **`hg23-audio`** — `DeviceSession` (abre HID + filtro, `apply`, `revert_eq`)
+  e `MicController` (endpoints de captura via MMDevice/`IAudioEndpointVolume`).
+- **`hg23-app`** — `theme.rs` (tokens Material You), `widgets.rs` (cards,
+  botões, sliders), `pages.rs` (5 páginas), `app.rs` (estado + lógica +
+  persistência), `lib.rs` (chrome, dispatch, diálogos, atalhos).
+
+## 🔬 Notas técnicas
+
+- **Protocolo D5:** escrever offset `O=V`: TX `00 60 O_lo O_hi 10` +
+  `00 60 V 01 20`; ler: `00 60 O_lo O_hi 10`, resposta em `input[2]`;
+  `read_len=5`. Poll ocioso: ler `0x0B` até `< 0x80`.
+- **EQ:** bandas 1–5 em `0x120–0x129` (2 bytes LE). Centro `0x400 = 0 dB`;
+  faixa `0x100–0xFFF`. Constante máx da SDK `12.039079 = 20·log10(4095/1024)`.
+  Enable = bit 7 de `0x129` (invertido: `1 = off`). Banda 5 faz RMW
+  preservando os bits 4–7 de `0x129`.
+- **Virtual 7.1 / efeitos:** bloco de 286 bytes `{WORD cmd, DWORDs}` via
+  `DeviceIoControl(\\.\Class#UsbAudioExtension&..., 0x8232800)`. Comandos:
+  `0x0002` = 7.1 on/off, `0x0208` = effect mode.
+- **Mic:** `CLSID_MMDeviceEnumerator` + `IAudioEndpointVolume` em endpoints de
+  captura (mesma família de API do SDK oficial).
+- Verificação empírica completa (leituras/escritas, oráculo do chip ID,
+  conclusão do RGB) registrada em `VERIFICACAO_EMPIRICA.md` (fora do repositório,
+  no diretório de trabalho da análise).
+
+## 🗺️ Roadmap (v1.1 — a implementar)
+
+Itens pedidos que ainda **não** estão na v1.0 (todos viáveis, pendentes de
+verificação na máquina do usuário):
+
+- **Tray icon** (minimizar para a bandeja) — crate `tray-icon`.
+- **Hotkeys globais** (funcionam com o app em segundo plano) —
+  `RegisterHotKey` em thread dedicada + canal `mpsc`.
+- **Associação automática de perfil a programas/jogos** — polling da janela
+  em primeiro plano (`GetForegroundWindow`) e troca de perfil por processo.
+
+## 📄 Licença
+
+MIT — rebuild independente, sem afiliação com a Fantech/Sharkoon. "HG23
+Octane" e "CAPTAIN Audio" são marcas de seus respectivos donos; este projeto
+não as utiliza comercialmente.

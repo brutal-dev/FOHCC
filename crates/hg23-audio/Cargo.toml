@@ -1,0 +1,24 @@
+[package]
+name = "hg23-audio"
+description = "Aplicação de perfis no HG23 Octane: sessão de dispositivo (HID + filtro UAExt), orquestração EQ/7.1/efeito e controle de mic via endpoint de captura do Windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hg23-hid = { path = "../hg23-hid" }
+hg23-profile = { path = "../hg23-profile" }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[[bin]]
+name = "hg23-cli"
+path = "src/bin/hg23_cli.rs"
