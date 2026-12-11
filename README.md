@@ -73,6 +73,12 @@ above.
   Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文) —
   with a selector in Settings (the choice persists in `config.json`); the app
   reopens on the last page used.
+- **EQ shape presets** — Flat · V-Shape · Vocal · Bass boost on the Equalizer
+  page (values within the ±12 dB range; writing to firmware still requires
+  confirmation).
+- **Dark / light theme** — the "Redesign v1" design tokens (Figma handoff:
+  surfaces, 4/8pt spacing, 6/8/12/pill radii, WCAG AA contrast) with a toggle
+  in Settings; the choice persists in `config.json`.
 - **Classic on/off toggles** (track + knob) with a function icon left of the
   label: EQ, 3D, Virtual 7.1 and mic mute.
 - **Presets verified online** (`docs/PRESET_VERIFICATION.md`): EQ curves and
