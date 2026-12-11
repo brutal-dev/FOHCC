@@ -54,7 +54,9 @@ Date: 2026-12-10. Target: C:\Program Files (x86)\CAPTAIN Audio 7.1\
   - ENC (mic noise cancellation): SetEncOnOff/Level/Scalar/Parameters; registry EncEnable/EncScalar(default 10).
   - MagicSound (voice changer baby/boy/girl/monster): SetMagicSoundOnOff/Level (registry VoiceMagicEnable=0 default).
   - DRC, Echo, NoiseClean, SoundField, SwEQ: functions exist (some may be unused on this product).
-  - MicBoost: chip hardware gain (+20 dB typical on SSS16xx).
+  - MicBoost: chip hardware gain (+20 dB typical on SSS16xx) — **corrected**:
+    `SetMicBoost` in this DLL is Windows-side (mixer/COM), not a chip register
+    (see `EMPIRICAL_VERIFICATION.md` §11).
 - WINDOWS (non-firmware):
   - Mic volume/gain (SetMicVolume → FUN_10013980): two paths —
     (a) flag==1: legacy mixer API (mixerGetLineControlsW/mixerSetControlDetails, controls 0x50030001/0x20010002/0x70010001);

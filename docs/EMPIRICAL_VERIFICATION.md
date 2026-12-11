@@ -185,3 +185,25 @@ REA/Ghidra analysis of `DLL3S_UsbAudio16xx_x32.dll` (exports → thunk → core)
 - Conclusion: the mixer adds nothing beyond MMDevice on this unit
   (same controls; no vendor Gain/Boost). `hg23-audio::mixer` remains
   as a CLI complement (`micmix`); the endpoint stays the app's path.
+
+## 11. MicBoost decoded + probed (2026-12-11) — NOT available on this unit
+
+- Decode (REA/Ghidra, `DLL3S_UsbAudio16xx_x32.dll`): `DLL3S_SetMicBoost(v)` →
+  `FUN_10007c20` → `FUN_10013860(vid,pid,v)`; `DLL3S_GetMicBoost(*out)` →
+  `FUN_10007cd0` → `FUN_100138e0`. Both are **Windows-side only** — no D5
+  register transaction to the chip (the earlier "chip hardware gain" note in
+  `ANALYSIS_STEP1.md` was a datasheet inference, corrected here):
+  - Path A (context flag == 1): winmm mixer command 5 (set) / 4 (get) with
+    the vendor control-ID family `0x70010001` (same family as volume
+    `0x50030001`/`0x20010002`).
+  - Path B: MMDevice COM enumeration + interface call with the value.
+- Probe (`docs/runtime/micboost_probe.ps1`, 32-bit PowerShell P/Invoke;
+  `Search_Present_Device` + `SetActive_Device(0x0C76,0x1612)` first):
+  - Read-only: `GetMicBoost rc=0 value=-1` (sentinel = no control).
+  - A/B write: `SetMicBoost(5/10/15)` rc=0 but readback stays -1 (no control
+    accepts the value).
+- Consistent with §10: this driver's capture mixer exposes only mute (0x3) /
+  volume (0x4); vendor IDs absent.
+- **Conclusion**: mic boost is not available on this unit through any
+  supported/official path. A 5/10/15% UI scale would be placebo → out of
+  scope (README). Re-probe if a driver update ever exposes the control.

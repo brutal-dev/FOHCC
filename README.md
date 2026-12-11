@@ -128,6 +128,9 @@ In English (language selector):
 ## 🚫 Out of scope (by decision/verification)
 
 - **RGB / lighting** — impossible by software on this firmware (see above).
+- **Mic boost** — verified unavailable on this unit (§11 of the empirical
+  verification): the official `Set/GetMicBoost` never reaches a working
+  control here (the mixer exposes no vendor IDs); no placebo UI.
 - **Sidetone** — not exposed by the hardware.
 - **Firmware / EEPROM / I2C writing** — never touched (safety).
 
