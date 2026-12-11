@@ -68,6 +68,10 @@ pub struct AudioProfile {
     pub version: u32,
     pub eq: EqProfile,
     pub virtual71: Virtual71Profile,
+    /// Processamento espacial 3D (toggle "3D on" da UI oficial; bit 4 de
+    /// 0x129 + bit 7 de 0x18a no firmware, ver `hg23_hid::spatial3d`).
+    #[serde(default)]
+    pub three_d: bool,
     pub effect_mode: u8,
     /// `None` = o perfil não toca no mic ao ser aplicado.
     pub mic: Option<MicProfile>,
@@ -84,6 +88,7 @@ impl AudioProfile {
                 bands_db: [0.0; BAND_COUNT],
             },
             virtual71: Virtual71Profile { enabled: false },
+            three_d: false,
             effect_mode: EFFECT_NONE,
             mic: None,
         }

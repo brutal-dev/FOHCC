@@ -57,25 +57,30 @@ fn espacial(p: &egui::Painter, r: Rect, c: Color32) {
     }
 }
 
-/// Micrófone: cápsula + haste + base.
+/// Micrófone: cápsula + arco (suporte) + haste + base.
 fn mic(p: &egui::Painter, r: Rect, c: Color32) {
-    let cap_h = 9.5f32;
-    let cap = Rect::from_center_size(
-        egui::pos2(r.center().x, r.top() + cap_h / 2.0 + 0.5),
-        Vec2::new(6.0, cap_h),
-    );
+    let cx = r.center().x;
+    // Cápsula (cápsula de microfone, preenchida).
+    let cap = Rect::from_center_size(egui::pos2(cx, r.top() + 6.5), Vec2::new(5.5, 8.0));
     p.rect_filled(cap, egui::CornerRadius::same(3), c);
+    // Arco do suporte (meia-circunferência inferior ao redor da cápsula),
+    // como polilinha (egui 0.38 não tem Shape::arc).
+    let arc_pts: Vec<egui::Pos2> = (0..=24)
+        .map(|i| {
+            let a = std::f32::consts::PI * i as f32 / 24.0;
+            egui::pos2(cx + 4.5 * a.cos(), r.top() + 7.0 + 4.5 * a.sin())
+        })
+        .collect();
+    p.add(egui::Shape::line(arc_pts, Stroke::new(1.6, c)));
+    // Haste + base.
     p.line_segment(
-        [
-            egui::pos2(r.center().x, cap.bottom()),
-            egui::pos2(r.center().x, r.bottom() - 3.2),
-        ],
+        [egui::pos2(cx, r.top() + 11.5), egui::pos2(cx, r.top() + 14.6)],
         Stroke::new(1.6, c),
     );
     p.line_segment(
         [
-            egui::pos2(r.center().x - 4.0, r.bottom() - 1.4),
-            egui::pos2(r.center().x + 4.0, r.bottom() - 1.4),
+            egui::pos2(cx - 4.0, r.top() + 15.6),
+            egui::pos2(cx + 4.0, r.top() + 15.6),
         ],
         Stroke::new(1.8, c),
     );

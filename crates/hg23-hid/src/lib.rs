@@ -57,6 +57,7 @@ use std::time::{Duration, Instant};
 
 pub mod eq;
 pub mod filter;
+pub mod spatial3d;
 
 /// Fantech HG23 Octane — USB identifiers (verified against live PnP hardware).
 pub const VID: u16 = 0x0C76;
@@ -372,6 +373,15 @@ impl Drop for Transport {
             unsafe { CloseHandle(self.handle) };
         }
     }
+}
+
+/// O headset está presente agora (enumera interfaces HID; NÃO abre handle —
+/// seguro para polls de operação).
+pub fn headset_present() -> bool {
+    let Ok(api) = HidApi::new() else {
+        return false;
+    };
+    !Transport::list(&api).is_empty()
 }
 
 /// Hex formatting helper for logs.

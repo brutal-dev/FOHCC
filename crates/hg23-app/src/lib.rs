@@ -63,6 +63,7 @@ impl eframe::App for Hg23App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         theme::apply(ui.ctx());
         self.handle_hotkeys(ui);
+        self.poll_operations();
 
         top_bar(ui, self);
         status_bar(ui, self);
@@ -90,6 +91,9 @@ impl eframe::App for Hg23App {
 
         // Diálogos de confirmação (por cima de tudo).
         dialogs(ui, self);
+
+        // Mantém o loop vivo para o poll de operação (presença/retry/CAPTAIN).
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(1500));
     }
 }
 
@@ -161,6 +165,23 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         .size(theme::T_BODY)
                         .color(theme::TEXT_VARIANT),
                 );
+                // Menu (como no original: Salvar / Carregar / Sobre).
+                ui.add_space(theme::GAP_MD);
+                if widgets::menu_button(ui, "Salvar").clicked() {
+                    app.save_config();
+                    app.set_status("Perfil salvo.", StatusKind::Ok);
+                }
+                if widgets::menu_button(ui, "Carregar").clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .pick_file()
+                    {
+                        app.import_profiles(&path.to_string_lossy());
+                    }
+                }
+                if widgets::menu_button(ui, "Sobre").clicked() {
+                    app.show_about = true;
+                }
                 // Página atual à direita + status do dispositivo.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme::INSET_X);
@@ -276,6 +297,41 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
 // ---------------------------------------------------------------------------
 
 fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
+    // Sobre (menu da topbar).
+    if app.show_about {
+        egui::Window::new("Sobre")
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ui.ctx(), |ui| {
+                ui.label(
+                    egui::RichText::new(format!(
+                        "HG23 Octane Control v{}",
+                        env!("CARGO_PKG_VERSION")
+                    ))
+                    .strong()
+                    .color(theme::TEXT),
+                );
+                ui.add_space(theme::GAP_SM);
+                widgets::caption(
+                    ui,
+                    "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane.",
+                );
+                widgets::caption(
+                    ui,
+                    "Não modifica firmware; tema vermelho/preto original modernizado com o logo original.",
+                );
+                widgets::caption(
+                    ui,
+                    "Verificação empírica: docs/VERIFICACAO_EMPIRICA.md.",
+                );
+                ui.add_space(theme::GAP_MD);
+                if widgets::primary_button(ui, "Fechar").clicked() {
+                    app.show_about = false;
+                }
+            });
+    }
+
     // Aplicar no dispositivo.
     if app.confirm_apply {
         let name = app.current().name.clone();
@@ -293,6 +349,13 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                     ui,
                     "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer.",
                 );
+                if app.captain_running {
+                    ui.add_space(theme::GAP_SM);
+                    widgets::caption(
+                        ui,
+                        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID.",
+                    );
+                }
                 ui.add_space(theme::GAP_MD);
                 ui.horizontal(|ui| {
                     if widgets::primary_button(ui, "Confirmar").clicked() {
@@ -329,6 +392,41 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                     }
                     if widgets::ghost_button(ui, "Cancelar").clicked() {
                         app.confirm_delete = None;
+                    }
+                });
+            });
+    }
+
+    // Dispositivo reconectado: reaplicar o perfil ativo.
+    if app.confirm_reapply {
+        let name = app.reapply_name.clone();
+        egui::Window::new("Reaplicar perfil")
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ui.ctx(), |ui| {
+                ui.label(
+                    egui::RichText::new(format!(
+                        "Dispositivo reconectado. Reaplicar o perfil \"{name}\" no headset?"
+                    ))
+                    .color(theme::TEXT),
+                );
+                ui.add_space(theme::GAP_SM);
+                widgets::caption(
+                    ui,
+                    "O EQ é volátil: power-cycle reseta para flat. Reaplicar grava o perfil ativo (EQ/3D/7.1/efeito/mic) com confirmação.",
+                );
+                ui.add_space(theme::GAP_MD);
+                ui.horizontal(|ui| {
+                    if widgets::primary_button(ui, "Reaplicar").clicked() {
+                        if let Some(i) = app.active {
+                            app.selected = i;
+                        }
+                        app.confirm_reapply = false;
+                        app.confirm_apply = true;
+                    }
+                    if widgets::ghost_button(ui, "Agora não").clicked() {
+                        app.confirm_reapply = false;
                     }
                 });
             });

@@ -104,6 +104,24 @@ pub struct Hg23App {
     pub confirm_apply: bool,
     pub confirm_delete: Option<usize>,
     pub confirm_reset: bool,
+    /// Diálogo "Sobre" aberto (menu da topbar).
+    pub show_about: bool,
+
+    // --- otimizações de operação ---
+    /// O CAPTAIN Audio 7.1 oficial está em execução (disputa de HID).
+    pub captain_running: bool,
+    /// Presença do dispositivo no poll anterior (edge de reconexão).
+    pub device_was_present: bool,
+    /// Próximo instante permitido de retry de conexão (backoff).
+    pub retry_at: std::time::Instant,
+    /// Estágio do backoff de conexão (0..=4 → 2/4/8/16/32 s).
+    pub retry_stage: u32,
+    /// Dispositivo reconectado: oferecer reaplicação do perfil ativo.
+    pub confirm_reapply: bool,
+    /// Nome do perfil ativo a reaplicar (texto do diálogo).
+    pub reapply_name: String,
+    /// Throttle do poll de operação (2 s).
+    pub next_poll: std::time::Instant,
 }
 
 impl Hg23App {
@@ -128,9 +146,18 @@ impl Hg23App {
             confirm_apply: false,
             confirm_delete: None,
             confirm_reset: false,
+            show_about: false,
+            captain_running: false,
+            device_was_present: false,
+            retry_at: std::time::Instant::now(),
+            retry_stage: 0,
+            confirm_reapply: false,
+            reapply_name: String::new(),
+            next_poll: std::time::Instant::now(),
         };
         app.load_config();
         app.connect_device();
+        app.device_was_present = app.device.is_some();
         app.refresh_mic();
         if app.profiles.is_empty() {
             app.profiles = hg23_profile::presets();
@@ -140,6 +167,66 @@ impl Hg23App {
         }
         app.set_status("Pronto. Selecione um perfil e clique em Aplicar.", StatusKind::Info);
         app
+    }
+
+    /// Poll de operação (throttled a cada 2 s): presença do dispositivo com
+    /// edge de reconexão (oferece reaplicar o perfil ativo, pois EQ é
+    /// volátil), retry de conexão com backoff e detecção do CAPTAIN oficial.
+    pub fn poll_operations(&mut self) {
+        let now = std::time::Instant::now();
+        if now < self.next_poll {
+            return;
+        }
+        self.next_poll = now + std::time::Duration::from_secs(2);
+
+        // CAPTAIN oficial em execução? (disputa de comandos HID)
+        let cap = official::captain_audio_running();
+        if cap != self.captain_running {
+            self.captain_running = cap;
+            if cap {
+                self.set_status(
+                    "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível.",
+                    StatusKind::Error,
+                );
+            }
+        }
+
+        // Presença (enumera interfaces HID sem abrir handle).
+        let present = hg23_hid::headset_present();
+        if present && !self.device_was_present {
+            self.device_was_present = true;
+            self.retry_stage = 0;
+            self.connect_device();
+            if self.device.is_some() {
+                self.device_error = None;
+                self.set_status("Dispositivo conectado.", StatusKind::Ok);
+                if let Some(i) = self.active {
+                    if let Some(p) = self.profiles.get(i) {
+                        self.reapply_name = p.name.clone();
+                        self.confirm_reapply = true;
+                    }
+                }
+            }
+        } else if !present && self.device_was_present {
+            self.device_was_present = false;
+            self.device = None;
+            self.device_error = Some("dispositivo desconectado".into());
+            self.set_status("Headset desconectado.", StatusKind::Error);
+        }
+
+        // Retry com backoff enquanto não conectado.
+        if self.device.is_none() && now >= self.retry_at {
+            self.connect_device();
+            if self.device.is_some() {
+                self.device_error = None;
+                self.device_was_present = true;
+                self.set_status("Dispositivo reconectado.", StatusKind::Ok);
+            } else {
+                self.retry_stage = (self.retry_stage + 1).min(4);
+                self.retry_at =
+                    now + std::time::Duration::from_secs(2u64 << self.retry_stage);
+            }
+        }
     }
 
     /// Perfil em edição (o selecionado).
@@ -520,5 +607,85 @@ impl Hg23App {
             percent: 80,
             muted: false,
         })
+    }
+}
+
+/// Detecção do programa oficial em execução (Toolhelp32 — FFI direta, sem
+/// dependências extras). O CAPTAIN aplica o perfil salvo ao iniciar e disputa
+/// os comandos HID; avisar evita escrita cega.
+#[cfg(windows)]
+mod official {
+    use std::ffi::c_void;
+
+    const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_process_id: u32,
+        th32_default_heap_id: usize,
+        th32_module_id: u32,
+        th32_parent_process_id: u32,
+        pc_pri_class_base: i32,
+        dw_flags: u32,
+        sz_exe_file: [u16; 260],
+    }
+
+    #[link(name = "Kernel32")]
+    unsafe extern "system" {
+        fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
+        fn Process32FirstW(snap: *mut c_void, pe: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snap: *mut c_void, pe: *mut ProcessEntry32W) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    /// O "CAPTAIN Audio 7.1.exe" (programa oficial) está em execução?
+    pub fn captain_audio_running() -> bool {
+        // SAFETY: ponteiros válidos durante as chamadas; buffer de tamanho
+        // declarado em `dw_size` antes de cada iteração.
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            if snap.is_null() || snap == usize::MAX as *mut c_void {
+                return false;
+            }
+            let mut pe = ProcessEntry32W {
+                dw_size: std::mem::size_of::<ProcessEntry32W>() as u32,
+                cnt_usage: 0,
+                th32_process_id: 0,
+                th32_default_heap_id: 0,
+                th32_module_id: 0,
+                th32_parent_process_id: 0,
+                pc_pri_class_base: 0,
+                dw_flags: 0,
+                sz_exe_file: [0; 260],
+            };
+            let mut found = false;
+            if Process32FirstW(snap, &mut pe) != 0 {
+                loop {
+                    let buf = &pe.sz_exe_file[..];
+                    let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+                    let name = String::from_utf16_lossy(&buf[..end]);
+                    if name.eq_ignore_ascii_case("CAPTAIN Audio 7.1.exe") {
+                        found = true;
+                        break;
+                    }
+                    pe.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+                    if Process32NextW(snap, &mut pe) == 0 {
+                        break;
+                    }
+                }
+            }
+            CloseHandle(snap);
+            found
+        }
+    }
+}
+
+/// Fora do Windows: nunca detecta o oficial.
+#[cfg(not(windows))]
+mod official {
+    pub fn captain_audio_running() -> bool {
+        false
     }
 }

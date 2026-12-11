@@ -128,3 +128,29 @@ Novo CLI `hg23-cli` (crate `hg23-audio`, bin `src/bin/hg23_cli.rs`):
   app final: (a) re-aplicar o perfil ativo quando o dispositivo aparece;
   (b) detectar/avisar sobre o app oficial rodando (disputa de comandos HID).
 - Logs de runtime em `C:\Users\caiqu\hg23-control\docs\runtime\`.
+
+## 8. 3D + caminho de mic decodificados da DLL oficial (2026-12-10, noite)
+
+Análise REA/Ghidra de `DLL3S_UsbAudio16xx_x32.dll` (exports → thunk → núcleo):
+
+- **3D (página EQ, "3D on" no original):**
+  - `DLL3S_Set3D_OnOff` → `FUN_10016c50`: RMW do **bit 4 de `0x129`** e do
+    **bit 7 de `0x18a`** (ambos 1 = LIGADO; convenções opostas por offset).
+  - `DLL3S_Is3D_Enable` → `FUN_10016bd0`: ligado = bit4(0x129) OR bit7(0x18a).
+  - `DLL3S_Set3D`/`Get3D` → `FUN_10016d20`/`FUN_10016d90`: parâmetros =
+    nibbles de `0x18b` (`a<<4|b&0xF`) e `0x18c` (`c<<4|d&0xF`).
+  - Implementado em `hg23-hid::spatial3d`; leitura viva: **3D desligado,
+    params [10, 3, 10, 3]** (`hg23-cli 3d`). Escrita A/B pendente de
+    autorização do usuário.
+  - `AudioConfig.cfg`: `3DV7ch1MutuallyExclusive=0` (sem exclusividade 3D×7ch).
+- **Mic (original expõe Gain/Mute/Boost):** dois caminhos no SDK:
+  - **A)** mixer legado do Windows (winmm: `mixerGetLineControlsW`/
+    `mixerSetControlDetails`) sobre o dispositivo de captura USB (match
+    `\\?\USB#VID_%04X&PID_%04X`): cmd 0/1/3/5 = get/set volume (percent→
+    0..0xFFFF), mute, boost; IDs de controle 0x50030001/0x20010002/
+    0x70010001.
+  - **B)** MMDevice/endpoint (COM) — mesmo caminho que o rebuild usa
+    (`hg23-audio::mic`), com volume em escala 0..1 e `SetMute`.
+  - Qual caminho o oficial usa neste dispositivo depende de um flag do
+    contexto (`*in_ECX == 1` → A); pendente de confirmação empírica antes de
+    implementar A no rebuild (roadmap).

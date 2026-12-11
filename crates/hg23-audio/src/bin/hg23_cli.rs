@@ -147,6 +147,41 @@ fn cmd_session() {
     }
 }
 
+/// Lê/define o 3D via HID. `3d` lê (READ-ONLY); `3d on|off --confirm` escreve.
+fn cmd_3d(set: Option<bool>, confirm: bool) {
+    let mut sess =
+        DeviceSession::open().unwrap_or_else(|e| exit2(&format!("headset não encontrado: {e}")));
+    match set {
+        None => {
+            match sess.hid.read_3d(DIALECT, READ_LEN) {
+                Some(on) => println!("3D        = {}", if on { "LIGADO" } else { "desligado" }),
+                None => exit2("falha ao ler 3D"),
+            }
+            if let Some(p) = sess.hid.read_3d_params(DIALECT, READ_LEN) {
+                println!("params    = [{}, {}, {}, {}]", p[0], p[1], p[2], p[3]);
+            }
+        }
+        Some(on) => {
+            if !confirm {
+                exit2("recusa: escrita exige --confirm");
+            }
+            let before = sess.hid.read_3d(DIALECT, READ_LEN);
+            let ok = sess.hid.set_3d(DIALECT, READ_LEN, on);
+            let after = sess.hid.read_3d(DIALECT, READ_LEN);
+            println!(
+                "set 3D {}: {}  (antes={:?} depois={:?})",
+                if on { "on" } else { "off" },
+                if ok { "OK" } else { "FALHOU" },
+                before,
+                after
+            );
+            if !ok || after != Some(on) {
+                exit2("readback não confere — use o valor anterior para restaurar");
+            }
+        }
+    }
+}
+
 /// Aplica um preset embutido via DeviceSession::apply (REQUER --confirm).
 /// Imprime o relatório completo + o estado EQ anterior (referência para
 /// reverter com `hg23-test eqwrite ... --confirm`).
@@ -260,9 +295,18 @@ fn main() {
             cmd_micset(idx, percent, mute, confirm);
         }
         "session" => cmd_session(),
+        "3d" => {
+            let set = match pos.first().map(String::as_str) {
+                None => None,
+                Some("on") => Some(true),
+                Some("off") => Some(false),
+                _ => exit2("use: 3d | 3d on|off --confirm"),
+            };
+            cmd_3d(set, confirm);
+        }
         "apply" => cmd_apply(pos.first().cloned(), mic_idx, confirm),
         other => exit2(&format!(
-            "comando desconhecido: {other} (use: miclist | micinfo | micset | session | apply)"
+            "comando desconhecido: {other} (use: miclist | micinfo | micset | session | 3d | apply)"
         )),
     }
 }

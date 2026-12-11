@@ -25,8 +25,16 @@ modificar o firmware do dispositivo.
   ganhos em **dB** (faixa ±12), com **curva de preview** ao vivo.
 - **Virtual 7.1** (liga/desliga) e **efeito ambiental** (Nenhum · Teatro ·
   Banheiro · Sala de Estar · Galeria de Pedra).
+- **3D** — toggle "3D on" como no programa original (bit 4 de `0x129` + bit 7
+  de `0x18a` no firmware; parâmetros em `0x18b`/`0x18c`), decodificado da DLL
+  oficial.
 - **Micrófone**: seleção do dispositivo de captura, volume (0–100%) e mute —
-  controlado no lado do Windows (100% reversível).
+  via endpoint MMDevice do Windows (mesmo caminho de COM do oficial; 100%
+  reversível, sem registradores no headset).
+- **Menu** Salvar / Carregar / Sobre na topbar (como no original).
+- **Operação robusta**: reconexão com backoff, reaplicação do perfil ativo ao
+  reconectar (EQ é volátil no power-cycle) e aviso quando o CAPTAIN oficial
+  está em execução (disputa de HID).
 - **Importar/Exportar perfis em JSON** (perfil simples ou lote).
 - **Aplicar com confirmação** + **Desfazer** (reverte o EQ no hardware e
   re-aplica o perfil anterior).
@@ -170,6 +178,9 @@ Itens pedidos que ainda **não** estão na v1.0 (todos viáveis, pendentes de
 verificação na máquina do usuário):
 
 - **Tray icon** (minimizar para a bandeja) — crate `tray-icon`.
+- **Mic via mixer USB do dispositivo** (caminho winmm do original:
+  Gain/Mute/Boost) — requer confirmar qual caminho oficial este dispositivo
+  usa (mixer vs endpoint) e FFI winmm; o caminho endpoint já funciona.
 - **Hotkeys globais** (funcionam com o app em segundo plano) —
   `RegisterHotKey` em thread dedicada + canal `mpsc`.
 - **Associação automática de perfil a programas/jogos** — polling da janela

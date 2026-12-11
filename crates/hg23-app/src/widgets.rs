@@ -68,6 +68,17 @@ pub fn ghost_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respons
     ui.add_sized([ui.available_width().min(160.0), theme::BTN_H], btn)
 }
 
+/// Botão compacto de menu (topbar): Salvar/Carregar/Sobre como no original.
+pub fn menu_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+    let btn = egui::Button::new(
+        RichText::new(text)
+            .color(theme::TEXT_VARIANT)
+            .size(theme::T_SMALL),
+    )
+    .corner_radius(theme::RADIUS_INPUT);
+    ui.add(btn)
+}
+
 /// Botão de texto simples (neutro).
 pub fn text_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let btn = egui::Button::new(RichText::new(text).color(theme::TEXT))

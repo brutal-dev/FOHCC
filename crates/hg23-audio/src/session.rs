@@ -36,6 +36,8 @@ pub struct ApplyReport {
     pub eq_before: Option<EqState>,
     /// EQ escrito com sucesso?
     pub eq_ok: bool,
+    /// 3D escrito com sucesso (bit 4 de 0x129 + bit 7 de 0x18a)?
+    pub three_d_ok: bool,
     /// 7.1: `Some(true)` escrito via filtro; `None` = filtro indisponível.
     pub v71_ok: Option<bool>,
     /// Effect mode escrito com sucesso?
@@ -89,6 +91,12 @@ impl DeviceSession {
         rep.eq_ok = self.hid.eq_write_state(DIALECT, READ_LEN, &eq_state);
         if !rep.eq_ok {
             rep.notes.push("EQ: alguma escrita HID falhou".into());
+        }
+
+        // 2b) 3D via HID (bit 4 de 0x129 + bit 7 de 0x18a).
+        rep.three_d_ok = self.hid.set_3d(DIALECT, READ_LEN, p.three_d);
+        if !rep.three_d_ok {
+            rep.notes.push("3D: alguma escrita HID falhou".into());
         }
 
         // 3) Virtual 7.1 + 4) Effect via filtro UAExt

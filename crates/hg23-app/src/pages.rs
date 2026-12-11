@@ -96,8 +96,9 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App) {
                 widgets::caption(
                     ui,
                     format!(
-                        "EQ {} · 7.1 {} · Efeito: {} · Mic {}",
+                        "EQ {} · 3D {} · 7.1 {} · Efeito: {} · Mic {}",
                         if p.eq.enabled { "ligado" } else { "desligado" },
+                        if p.three_d { "ligado" } else { "desligado" },
                         if p.virtual71.enabled { "ligado" } else { "desligado" },
                         hg23_profile::EFFECT_NAMES
                             .get(p.effect_mode as usize)
@@ -201,12 +202,23 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App) {
                     app.current_mut().eq.enabled = enabled;
                     app.save_config();
                 }
+                ui.add_space(theme::GAP_SM);
+                let mut td = app.current().three_d;
+                if ui.toggle_value(&mut td, "3D on").changed() {
+                    app.current_mut().three_d = td;
+                    app.save_config();
+                }
             });
         });
         ui.add_space(theme::GAP_MD);
         widgets::caption(
             ui,
             "Ganhos em dB (faixa ±12). A curva é gravada no firmware do headset via HID.",
+        );
+        ui.add_space(theme::GAP_XS);
+        widgets::caption(
+            ui,
+            "\"3D on\" = processamento espacial da marca (bit 4 de 0x129 + bit 7 de 0x18a no firmware), como no programa original.",
         );
         ui.add_space(theme::GAP_MD);
 
@@ -420,6 +432,11 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
     widgets::card(ui, |ui| {
         widgets::section_title(ui, "Dispositivo de captura");
         ui.add_space(theme::GAP_SM);
+        widgets::caption(
+            ui,
+            "O mic do headset é identificado pelo VID/PID da interface USB (mesmo match do SDK oficial).",
+        );
+        ui.add_space(theme::GAP_SM);
         if let Some(e) = &app.mic_error {
             widgets::caption(ui, format!("Erro ao enumerar: {e}"));
         }
@@ -528,10 +545,15 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App) {
                 }
             });
         });
+        ui.add_space(theme::GAP_MD);
+        widgets::caption(
+            ui,
+            "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset.",
+        );
         ui.add_space(theme::GAP_SM);
         widgets::caption(
             ui,
-            "O mic é controlado no lado do Windows (endpoint de captura); é 100% reversível e não grava no headset.",
+            "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); o rebuild mantém o endpoint por ser totalmente reversível — pendência no roadmap.",
         );
     });
 }
