@@ -156,6 +156,53 @@ pub fn tr(key: &'static str) -> &'static str {
             "Empirical verification: docs/EMPIRICAL_VERIFICATION.md."
         }
         "Fechar" => "Close",
+        // Redesign v1 (chaves novas; EN conforme o design).
+        "Selecione um perfil, revise o resumo e aplique no headset." => {
+            "Select a profile, review its summary, then apply to the headset."
+        }
+        "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => {
+            "5-band EQ · gains in dB (±12) · curve written to headset firmware via HID."
+        }
+        "Bandas" => "Bands",
+        "Presets" => "Presets",
+        "3D espacial" => "3D spatial",
+        "EQ ativo" => "EQ enabled",
+        "Surround virtual e reverb ambiental processados localmente pelo driver." => {
+            "Virtual surround and ambient reverb, processed locally by the driver."
+        }
+        "Ambiente" => "Environment",
+        "Dispositivo de captura e controle do mic do sistema para o headset." => {
+            "Capture device and system mic control for the headset."
+        }
+        "Mudo" => "Muted",
+        "Detalhes técnicos" => "Technical details",
+        "Dispositivo, idioma e informações do aplicativo." => {
+            "Device, language and application information."
+        }
+        "Perfil ativo" => "Active profile",
+        "Ativo" => "Active",
+        "Tema" => "Theme",
+        "Escuro" => "Dark",
+        "Claro" => "Light",
+        "Headset HG23 conectado" => "HG23 headset connected",
+        "HID + filtro UAExt" => "HID + UAExt filter",
+        "Resposta flat = nenhuma banda reforçada ou cortada." => {
+            "Flat response = no band boosted or cut."
+        }
+        "Curva personalizada — aplique para gravar no headset." => {
+            "Custom curve — apply to write it to the headset."
+        }
+        "Alterações valem para a sessão ativa do dispositivo." => {
+            "Changes apply to the live device session."
+        }
+        "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware." => {
+            "Via Windows capture endpoint (MMDevice) — reversible, no firmware change."
+        }
+        "Pronto. Ajuste as bandas e clique em Aplicar." => {
+            "Ready — adjust bands and click Apply."
+        }
+        "Pronto. Ajuste e clique em Aplicar." => "Ready — adjust and click Apply.",
+        "Pronto." => "Ready.",
         // Status.
         "Pronto. Selecione um perfil e clique em Aplicar." => {
             "Ready. Select a profile and click Apply."

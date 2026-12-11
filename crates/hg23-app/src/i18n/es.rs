@@ -207,6 +207,54 @@ pub fn tr(key: &'static str) -> &'static str {
         "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
             "CAPTAIN Audio 7.1 oficial en ejecución — posible disputa de comandos HID."
         },
+        "Selecione um perfil, revise o resumo e aplique no headset." => {
+            "Seleccione un perfil, revise el resumen y aplíquelo en el auricular."
+        }
+        "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => {
+            "EQ de 5 bandas · ganancias en dB (±12) · curva grabada en el firmware del auricular vía HID."
+        }
+        "Bandas" => "Bandas",
+        "Presets" => "Presets",
+        "3D espacial" => "3D espacial",
+        "EQ ativo" => "EQ activo",
+        "Surround virtual e reverb ambiental processados localmente pelo driver." => {
+            "Surround virtual y reverb ambiental procesados localmente por el controlador."
+        }
+        "Ambiente" => "Entorno",
+        "Dispositivo de captura e controle do mic do sistema para o headset." => {
+            "Dispositivo de captura y control del micrófono del sistema para el auricular."
+        }
+        "Mudo" => "Silenciado",
+        "Detalhes técnicos" => "Detalles técnicos",
+        "Dispositivo, idioma e informações do aplicativo." => {
+            "Dispositivo, idioma e información de la aplicación."
+        }
+        "Perfil ativo" => "Perfil activo",
+        "Ativo" => "Activo",
+        "Tema" => "Tema",
+        "Escuro" => "Oscuro",
+        "Claro" => "Claro",
+        "Headset HG23 conectado" => "Auricular HG23 conectado",
+        "HID + filtro UAExt" => "HID + filtro UAExt",
+        "Resposta flat = nenhuma banda reforçada ou cortada." => {
+            "Respuesta flat = ninguna banda reforzada o atenuada."
+        }
+        "Curva personalizada — aplique para gravar no headset." => {
+            "Curva personalizada — aplique para grabar en el auricular."
+        }
+        "Alterações valem para a sessão ativa do dispositivo." => {
+            "Los cambios valen para la sesión activa del dispositivo."
+        }
+        "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware." => {
+            "Vía endpoint de captura de Windows (MMDevice) — reversible, sin cambios de firmware."
+        }
+        "Pronto. Ajuste as bandas e clique em Aplicar." => {
+            "Listo. Ajuste las bandas y pulse Aplicar."
+        }
+        "Pronto. Ajuste e clique em Aplicar." => {
+            "Listo. Ajuste y pulse Aplicar."
+        }
+        "Pronto." => "Listo.",
         _ => key,
     }
 }

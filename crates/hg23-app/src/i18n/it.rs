@@ -207,6 +207,52 @@ pub fn tr(key: &'static str) -> &'static str {
         "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
             "Il CAPTAIN Audio 7.1 ufficiale è in esecuzione — possibile contesa dei comandi HID."
         },
+        "Selecione um perfil, revise o resumo e aplique no headset." => {
+            "Seleziona un profilo, rivedi il riepilogo e applicalo all'headset."
+        }
+        "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => {
+            "EQ a 5 bande · guadagni in dB (±12) · curva scritta nel firmware del headset tramite HID."
+        }
+        "Bandas" => "Bande",
+        "Presets" => "Preset",
+        "3D espacial" => "3D spaziale",
+        "EQ ativo" => "EQ attivo",
+        "Surround virtual e reverb ambiental processados localmente pelo driver." => {
+            "Surround virtuale e riverbero ambientale elaborati localmente dal driver."
+        }
+        "Ambiente" => "Ambiente",
+        "Dispositivo de captura e controle do mic do sistema para o headset." => {
+            "Dispositivo di acquisizione e controllo del microfono di sistema per l'headset."
+        }
+        "Mudo" => "Silenziato",
+        "Detalhes técnicos" => "Dettagli tecnici",
+        "Dispositivo, idioma e informações do aplicativo." => {
+            "Dispositivo, lingua e informazioni dell'app."
+        }
+        "Perfil ativo" => "Profilo attivo",
+        "Ativo" => "Attivo",
+        "Tema" => "Tema",
+        "Escuro" => "Scuro",
+        "Claro" => "Chiaro",
+        "Headset HG23 conectado" => "Headset HG23 connesso",
+        "HID + filtro UAExt" => "HID + filtro UAExt",
+        "Resposta flat = nenhuma banda reforçada ou cortada." => {
+            "Risposta flat = nessuna banda rinforzata o tagliata."
+        }
+        "Curva personalizada — aplique para gravar no headset." => {
+            "Curva personalizzata — applica per scrivere nel headset."
+        }
+        "Alterações valem para a sessão ativa do dispositivo." => {
+            "Le modifiche valgono per la sessione attiva del dispositivo."
+        }
+        "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware." => {
+            "Tramite endpoint di acquisizione di Windows (MMDevice) — reversibile, senza modifiche al firmware."
+        }
+        "Pronto. Ajuste as bandas e clique em Aplicar." => {
+            "Pronto. Regola le bande e fai clic su Applica."
+        }
+        "Pronto. Ajuste e clique em Aplicar." => "Pronto. Regola e fai clic su Applica.",
+        "Pronto." => "Pronto.",
         _ => key,
     }
 }

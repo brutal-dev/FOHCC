@@ -207,6 +207,52 @@ pub fn tr(key: &'static str) -> &'static str {
         "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
             "公式のCAPTAIN Audio 7.1が実行中です — HIDコマンドの競合の可能性があります。"
         },
+        "Selecione um perfil, revise o resumo e aplique no headset." => {
+            "プロファイルを選択し、要約を確認してヘッドセットに適用してください。"
+        }
+        "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => {
+            "5バンドEQ · dBゲイン（±12） · カーブはHID経由でヘッドセットのファームウェアに書き込み"
+        }
+        "Bandas" => "バンド",
+        "Presets" => "プリセット",
+        "3D espacial" => "3D空間",
+        "EQ ativo" => "EQアクティブ",
+        "Surround virtual e reverb ambiental processados localmente pelo driver." => {
+            "ドライバーでローカルに処理される仮想サラウンドと環境リバーブ。"
+        }
+        "Ambiente" => "環境",
+        "Dispositivo de captura e controle do mic do sistema para o headset." => {
+            "ヘッドセット用システムマイクのキャプチャおよび制御デバイス。"
+        }
+        "Mudo" => "ミュート",
+        "Detalhes técnicos" => "技術詳細",
+        "Dispositivo, idioma e informações do aplicativo." => "デバイス、言語、アプリ情報。",
+        "Perfil ativo" => "アクティブプロファイル",
+        "Ativo" => "アクティブ",
+        "Tema" => "テーマ",
+        "Escuro" => "ダーク",
+        "Claro" => "ライト",
+        "Headset HG23 conectado" => "HG23ヘッドセット接続済み",
+        "HID + filtro UAExt" => "HID + UAExtフィルター",
+        "Resposta flat = nenhuma banda reforçada ou cortada." => {
+            "フラットな応答 = いずれのバンドも強調・カットなし。"
+        }
+        "Curva personalizada — aplique para gravar no headset." => {
+            "カスタムカーブ — 適用するとヘッドセットに書き込まれます。"
+        }
+        "Alterações valem para a sessão ativa do dispositivo." => {
+            "変更はデバイスのアクティブセッションに適用されます。"
+        }
+        "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware." => {
+            "Windowsのキャプチャエンドポイント（MMDevice）経由 — 元に戻せ、ファームウェア変更なし。"
+        }
+        "Pronto. Ajuste as bandas e clique em Aplicar." => {
+            "準備完了。バンドを調整して「適用」をクリックしてください。"
+        }
+        "Pronto. Ajuste e clique em Aplicar." => {
+            "準備完了。調整して「適用」をクリックしてください。"
+        }
+        "Pronto." => "準備完了。",
         _ => key,
     }
 }

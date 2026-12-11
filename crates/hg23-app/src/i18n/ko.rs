@@ -207,6 +207,52 @@ pub fn tr(key: &'static str) -> &'static str {
         "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
             "공식 CAPTAIN Audio 7.1 실행 중 — HID 명령 경합 가능."
         },
+        "Selecione um perfil, revise o resumo e aplique no headset." => {
+            "프로필을 선택하고 요약을 검토한 후 헤드셋에 적용하세요."
+        }
+        "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => {
+            "5밴드 EQ · dB 게인(±12) · 곡선은 HID를 통해 헤드셋 펌웨어에 기록"
+        }
+        "Bandas" => "밴드",
+        "Presets" => "프리셋",
+        "3D espacial" => "3D 공간",
+        "EQ ativo" => "EQ 활성",
+        "Surround virtual e reverb ambiental processados localmente pelo driver." => {
+            "드라이버에서 로컬로 처리되는 가상 서라운드와 환경 리버브."
+        }
+        "Ambiente" => "환경",
+        "Dispositivo de captura e controle do mic do sistema para o headset." => {
+            "헤드셋용 시스템 마이크 캡처 및 제어 장치."
+        }
+        "Mudo" => "음소거",
+        "Detalhes técnicos" => "기술 세부 정보",
+        "Dispositivo, idioma e informações do aplicativo." => "장치, 언어, 앱 정보.",
+        "Perfil ativo" => "활성 프로필",
+        "Ativo" => "활성",
+        "Tema" => "테마",
+        "Escuro" => "다크",
+        "Claro" => "라이트",
+        "Headset HG23 conectado" => "HG23 헤드셋 연결됨",
+        "HID + filtro UAExt" => "HID + UAExt 필터",
+        "Resposta flat = nenhuma banda reforçada ou cortada." => {
+            "평탄한 응답 = 어느 밴드도 강조/컷 없음."
+        }
+        "Curva personalizada — aplique para gravar no headset." => {
+            "커스텀 곡선 — 적용하면 헤드셋에 기록됩니다."
+        }
+        "Alterações valem para a sessão ativa do dispositivo." => {
+            "변경 내용은 장치의 활성 세션에 적용됩니다."
+        }
+        "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware." => {
+            "Windows 캡처 엔드포인트(MMDevice) 경유 — 되돌릴 수 있으며, 펌웨어 변경 없음."
+        }
+        "Pronto. Ajuste as bandas e clique em Aplicar." => {
+            "준비 완료. 밴드를 조정하고 적용을 클릭하세요."
+        }
+        "Pronto. Ajuste e clique em Aplicar." => {
+            "준비 완료. 조정하고 적용을 클릭하세요."
+        }
+        "Pronto." => "준비 완료.",
         _ => key,
     }
 }
