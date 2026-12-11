@@ -1,5 +1,5 @@
 //! Superfície de EQ do bridge SSS16xx — **verificada empiricamente** em
-//! 2026-12-10 (registro completo em `docs/VERIFICACAO_EMPIRICA.md`).
+//! 2026-12-10 (registro completo em `docs/EMPIRICAL_VERIFICATION.md`).
 //!
 //! ## Mapa (offsets raw, dialeto D5 — escrita persistida e testada)
 //! - Bandas 1..=5: offsets `0x120..0x129`, 2 bytes LE cada (lo, hi).

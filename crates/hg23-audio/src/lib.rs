@@ -10,7 +10,7 @@
 //!
 //! RGB: ausente de propósito — os LEDs deste firmware não são controláveis
 //! por software (verificação empírica de 2026-12-10, ver
-//! `docs/VERIFICACAO_EMPIRICA.md`); a Etapa 4 do plano foi omitida.
+//! `docs/EMPIRICAL_VERIFICATION.md`); a Etapa 4 do plano foi omitida.
 
 pub mod mic;
 pub mod mixer;

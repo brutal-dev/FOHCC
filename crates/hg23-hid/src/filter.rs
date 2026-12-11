@@ -1,7 +1,7 @@
 //! Caminho do filtro **UAExt.sys** (Virtual 7.1 e Effect Mode) — decodificado
 //! da DLL oficial e **verificado ao vivo em 2026-12-10** (abertura OK +
 //! IOCTL 0x8232800 retornou 286 bytes; registro em
-//! `docs/VERIFICACAO_EMPIRICA.md`).
+//! `docs/EMPIRICAL_VERIFICATION.md`).
 //!
 //! ## Protocolo (decompilação: `DLL3S_SetVirtual7ch1_OnOff`,
 //! `DLL3S_SetEffect_Mode`, wrappers via `FUN_10013b00`)

@@ -2,276 +2,295 @@
 
 <img src="assets/logo.png" width="96" alt="FOHCC — Fantech Octane HG23 Control Center">
 
-Controle de áudio **não-oficial** (rebuild independente) para o headset **Fantech
-HG23 Octane** — USB, surround virtual 7.1, Windows 10/11.
+**Unofficial** audio control (independent rebuild) for the **Fantech HG23
+Octane** headset — USB, virtual 7.1 surround, Windows 10/11.
 
-Interface **vermelho/preto** (o vermelho da marca `#E03B3B` + branco quente
-sobre base quase preta, modernizando o visual original do CAPTAIN Audio 7.1,
-com a marca própria (disco vermelho + onda) na topbar e no ícone do app), escrita em **Rust**, sem
-modificar o firmware do dispositivo.
+**Red/black** interface (brand red `#E03B3B` + warm white on a near-black
+base, modernizing the original CAPTAIN Audio 7.1 look, with an own mark — red
+disc + wave — in the topbar and the app icon), written in **Rust**, without
+modifying the device firmware.
 
-> **Sobre o RGB:** os LEDs deste headset **não são controláveis por software**.
-> A verificação empírica (2026-12-10) mostrou que o espaço de registradores do
-> MCU está vazio — inclusive para a DLL oficial — e a família de comandos
-> `PWM_SetRGB_*` é inativa. Por isso **não há página de iluminação** neste app.
-> O liga/desliga (e o modo) do LED é controlado por **botão físico** do próprio
-> headset (confirmado pelo usuário, 2026-12-11). Detalhes em [`docs/`](#notas-técnicas)
-> e na verificação empírica.
+> **About RGB:** the LEDs of this headset **cannot be controlled by software**.
+> Empirical verification (2026-12-10) showed the MCU register space is empty —
+> including for the official DLL — and the `PWM_SetRGB_*` command family is
+> inactive. There is therefore **no lighting page** in this app. LED on/off
+> (and mode) is controlled by a **physical button** on the headset itself
+> (confirmed by the user, 2026-12-11). Details in [`docs/`](#-technical-notes)
+> and in the empirical verification log.
 
 ---
 
-## Comparação com o software anterior (CAPTAIN Audio 7.1)
+## Comparison with the previous software (CAPTAIN Audio 7.1)
 
-O software oficial já cobria o núcleo do domínio — EQ de 5 bandas, 3D,
-Virtual 7.1, efeitos ambientais e controle de mic — e o FOHCC **não** os
-inventa: herda esse domínio. A tabela separa o que é herdado do que o FOHCC
-acrescenta ou melhora. Comparação baseada na observação da versão instalada
-(2026-12) e na decodificação do protocolo para interoperabilidade.
+The official software already covered the core of the domain — 5-band EQ, 3D,
+Virtual 7.1, ambient effects and mic control — and FOHCC does **not** invent
+them: it inherits that domain. The table separates what is inherited from
+what FOHCC adds or improves. Comparison based on observing the installed
+version (2026-12) and on decoding the protocol for interoperability.
 
-| Recurso | CAPTAIN Audio 7.1 (oficial) | FOHCC | O que muda |
+| Feature | CAPTAIN Audio 7.1 (official) | FOHCC | What changes |
 | --- | --- | --- | --- |
-| EQ 5 bandas (60 Hz–12 kHz) | sim | sim | curva de preview ao vivo, ganhos em dB legíveis, **ler do dispositivo** e desfazer |
-| 3D ("3D on") | sim | sim | persiste por perfil; escrita A/B verificada com readback |
-| Virtual 7.1 + efeitos ambientais | sim | sim | persistem por perfil; relatório na aplicação |
-| Mic (volume/mute) | sim — mixer USB (Gain/Mute/Boost) | sim — endpoint MMDevice + winmm como complemento | detecção do mic do headset por VID/PID; caminho winmm probeado e documentado |
-| Perfis nomeados / presets | sim (INI interno) | sim | JSON importar/exportar; presets verificados contra consenso online |
-| Desfazer (reversão de hardware) | não observado | sim | lê o EQ anterior do dispositivo e reverte; re-aplica o perfil anterior |
-| Associação perfil ↔ programa | não | sim | seleciona o perfil pelo processo em primeiro plano (browse do `.exe`) |
-| Atalhos (in-app + globais) | não observado | sim | `Ctrl+1..5` e `Ctrl+Alt+1..5` com o app em segundo plano |
-| Idiomas PT/EN | sim (Language.ini) | sim | seletor in-app persistido em config |
-| Reconexão / reaplicação | não observado | sim | backoff de conexão + diálogo de reaplicação (EQ é volátil) |
-| Aviso de disputa com o oficial | não | sim | detecta "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
-| Verificação empírica do protocolo | — (binário fechado) | sim | `docs/VERIFICACAO_EMPIRICA.md` (§1–§10) + testes A/B de escrita |
-| Código aberto / auditável | não | sim (MIT, Rust/egui) | transporte HID fiel ao SDK oficial; nenhum firmware modificado |
-| RGB por software | API na DLL (inativa neste firmware) | botão físico do headset | documentado; sem UI placebo |
+| 5-band EQ (60 Hz–12 kHz) | yes | yes | live preview curve, readable dB gains, **read from device** and undo |
+| 3D ("3D on") | yes | yes | persists per profile; A/B write verified with readback |
+| Virtual 7.1 + ambient effects | yes | yes | persist per profile; reported on apply |
+| Mic (volume/mute) | yes — USB mixer (Gain/Mute/Boost) | yes — MMDevice endpoint + winmm as a complement | headset mic detected by VID/PID; winmm path probed and documented |
+| Named profiles / presets | yes (internal INI) | yes | JSON import/export; presets verified against online consensus |
+| Undo (hardware revert) | not observed | yes | reads the previous EQ from the device and reverts; re-applies the previous profile |
+| Profile ↔ program association | no | yes | selects the profile by foreground process (browse the `.exe`) |
+| Shortcuts (in-app + global) | not observed | yes | `Ctrl+1..5` and `Ctrl+Alt+1..5` with the app in the background |
+| PT/EN languages | yes (Language.ini) | yes | in-app selector persisted in config |
+| Reconnect / re-apply | not observed | yes | connection backoff + re-apply dialog (EQ is volatile) |
+| Official-software conflict warning | no | yes | detects "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
+| Empirical protocol verification | — (closed binary) | yes | `docs/EMPIRICAL_VERIFICATION.md` (§1–§10) + A/B write tests |
+| Open / auditable code | no | yes (MIT, Rust/egui) | HID transport faithful to the official SDK; no firmware modified |
+| System tray icon | no | yes | open / save / exit menu; double-click restores the window |
+| Software RGB | API in the DLL (inactive on this firmware) | physical button on the headset | documented; no placebo UI |
 
-> "Não observado" = ausente da versão instalada / da decodificação para
-> interoperabilidade; não é garantia de ausência em outras versões.
+> "Not observed" = absent from the installed version / from the decoding done
+> for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Recursos (v1.0)
+## ✨ Features (v1.0)
 
-Itens herdados do domínio do produto (EQ, 7.1, 3D, mic) estão listados aqui
-pelo que o FOHCC entrega; o delta frente ao oficial está na tabela acima.
+Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
+what FOHCC delivers; the delta versus the official software is in the table
+above.
 
-- **Perfis de áudio** pré-configurados e personalizáveis:
+- **Pre-configured, customizable audio profiles**:
   - **FPS Competitivo**, **Cinema**, **Música**, **Voz / Chamadas**, **Streaming**
-    (presets embutidos, editáveis).
-- **Equalizador de 5 bandas** (60 Hz · 300 Hz · 1.2 kHz · 3.6 kHz · 12 kHz),
-  ganhos em **dB** (faixa ±12), com **curva de preview** ao vivo.
-- **Virtual 7.1** (liga/desliga) e **efeito ambiental** (Nenhum · Teatro ·
-  Banheiro · Sala de Estar · Galeria de Pedra).
-- **3D** — toggle "3D on" como no programa original (bit 4 de `0x129` + bit 7
-  de `0x18a` no firmware; parâmetros em `0x18b`/`0x18c`), decodificado da DLL
-  oficial.
-- **Micrófone**: seleção do dispositivo de captura, volume (0–100%) e mute —
-  via endpoint MMDevice do Windows (mesmo caminho de COM do oficial; 100%
-  reversível, sem registradores no headset).
-- **Menu** Salvar / Carregar / Sobre na topbar (como no original).
-- **Idiomas PT-BR / EN** com seletor em Configurações (a escolha persiste em
-  `config.json`); o app reabre na última página usada.
-- **Interruptores liga/desliga clássicos** (trilho + knob) com ícone da
-  função à esquerda do rótulo: EQ, 3D, Virtual 7.1 e mudo do mic.
-- **Presets verificados online** (`docs/PERFIS_VERIFICACAO.md`): curvas de EQ
-  e escolhas de 7.1/3D/efeito alinhadas ao consenso publicado (estéreo para
-  competitivo; uma só espacialização por uso), dentro das specs do headset
-  (5 bandas ±12 dB, drivers 50 mm, 20 Hz–20 kHz).
-- **Hotkeys globais** `Ctrl+Alt+1..5`: trocam de página mesmo com o app em
-  segundo plano (thread message-only + `RegisterHotKey`/`WM_HOTKEY`).
-- **Associação automática de perfil a programa**: cada perfil pode indicar um
-  processo alvo (exe); quando ele entra em primeiro plano o app seleciona o
-  perfil (aplicar no dispositivo continua exigindo confirmação).
-- **Operação robusta**: reconexão com backoff, reaplicação do perfil ativo ao
-  reconectar (EQ é volátil no power-cycle) e aviso quando o CAPTAIN oficial
-  está em execução (disputa de HID).
-- **Importar/Exportar perfis em JSON** (perfil simples ou lote).
-- **Aplicar com confirmação** + **Desfazer** (reverte o EQ no hardware e
-  re-aplica o perfil anterior).
-- **Restaurar padrão** (presets de fábrica).
-- **Atalhos in-app**: `Ctrl+1..5` (páginas), `Ctrl+S` (salvar),
-  `Ctrl+Enter` (aplicar), `Ctrl+Z` (desfazer).
-- **Indicador on/off do dispositivo só no rodapé** (círculo verde
-  conectado / vermelho desconectado + rótulo bilíngue); a barra superior
-  mostra apenas a página atual.
+    (built-in presets, editable).
+- **5-band equalizer** (60 Hz · 300 Hz · 1.2 kHz · 3.6 kHz · 12 kHz),
+  gains in **dB** (±12 range), with a **live preview curve**.
+- **Virtual 7.1** (on/off) and **ambient effect** (None · Theater ·
+  Bathroom · Living Room · Stone Gallery).
+- **3D** — "3D on" toggle like the original program (bit 4 of `0x129` + bit 7
+  of `0x18a` in firmware; parameters at `0x18b`/`0x18c`), decoded from the
+  official DLL.
+- **Microphone**: capture device selection, volume (0–100%) and mute —
+  via the Windows MMDevice endpoint (same COM path as the official software;
+  100% reversible, no registers in the headset).
+- **Menu** Save / Load / About in the topbar (like the original).
+- **PT-BR / EN languages** with a selector in Settings (the choice persists in
+  `config.json`); the app reopens on the last page used.
+- **Classic on/off toggles** (track + knob) with a function icon left of the
+  label: EQ, 3D, Virtual 7.1 and mic mute.
+- **Presets verified online** (`docs/PRESET_VERIFICATION.md`): EQ curves and
+  7.1/3D/effect choices aligned with published consensus (stereo for
+  competitive play; a single spatialization per use), within the headset specs
+  (5 bands ±12 dB, 50 mm drivers, 20 Hz–20 kHz).
+- **Global hotkeys** `Ctrl+Alt+1..5`: switch pages even with the app in the
+  background (message-only thread + `RegisterHotKey`/`WM_HOTKEY`).
+- **Automatic profile ↔ program association**: each profile can name a target
+  process (exe); when it enters the foreground the app selects the profile
+  (applying to the device still requires confirmation).
+- **Robust operation**: reconnection with backoff, re-apply of the active
+  profile on reconnect (EQ is volatile on power-cycle) and a warning when the
+  official CAPTAIN software is running (HID conflict).
+- **System tray icon**: menu with Open / Save profile / Exit; double-click
+  restores the window. Raw Win32 (`Shell_NotifyIconW` + message-only thread).
+- **Import/Export profiles as JSON** (single profile or batch).
+- **Apply with confirmation** + **Undo** (reverts the EQ on hardware and
+  re-applies the previous profile).
+- **Restore defaults** (factory presets).
+- **In-app shortcuts**: `Ctrl+1..5` (pages), `Ctrl+S` (save),
+  `Ctrl+Enter` (apply), `Ctrl+Z` (undo).
+- **Device on/off indicator only in the footer** (green connected / red
+  disconnected circle + bilingual label); the topbar shows only the current
+  page.
 
-## 📸 Capturas
+## 📸 Screenshots
 
-Ordem da navegação lateral (percurso completo do app):
+Side-navigation order (full app tour):
 
-1. **Perfis** — seleção/edição, processo alvo, aplicar/desfazer
+1. **Profiles** — selection/editing, target process, apply/undo
 
-   ![Perfis](docs/screenshots/01_perfis.png)
+   ![Profiles](docs/screenshots/01_perfis.png)
 
-2. **Equalizador** — toggles EQ/3D, 5 bandas, curva de preview
+2. **Equalizer** — EQ/3D toggles, 5 bands, preview curve
 
-   ![Equalizador](docs/screenshots/02_eq.png)
+   ![Equalizer](docs/screenshots/02_eq.png)
 
-3. **Espacial** — Virtual 7.1 e efeito ambiental
+3. **Spatial** — Virtual 7.1 and ambient effect
 
-   ![Espacial](docs/screenshots/03_espacial.png)
+   ![Spatial](docs/screenshots/03_espacial.png)
 
-4. **Microfone** — dispositivo de captura, volume/mute, leitura do sistema
+4. **Microphone** — capture device, volume/mute, system readback
 
-   ![Microfone](docs/screenshots/04_mic.png)
+   ![Microphone](docs/screenshots/04_mic.png)
 
-5. **Configurações** — dispositivo, idioma, sobre, atalhos
+5. **Settings** — device, language, about, shortcuts
 
-   ![Configurações](docs/screenshots/05_config.png)
+   ![Settings](docs/screenshots/05_config.png)
 
-Em inglês (seletor de idioma):
+In English (language selector):
 
-![Configurações (EN)](docs/screenshots/config_en.png)
+![Settings (EN)](docs/screenshots/config_en.png)
 
-## 🚫 Fora do escopo (por decisão/verificação)
+## 🚫 Out of scope (by decision/verification)
 
-- **RGB / iluminação** — impossível por software neste firmware (ver acima).
-- **Sidetone** — não é exposto pelo hardware.
-- **Escrita no firmware / EEPROM / I2C** — nunca tocada (segurança).
+- **RGB / lighting** — impossible by software on this firmware (see above).
+- **Sidetone** — not exposed by the hardware.
+- **Firmware / EEPROM / I2C writing** — never touched (safety).
 
 ---
 
-## 💻 Requisitos
+## 💻 Requirements
 
-- **Windows 10 ou 11** (x64).
-- **Rust** (edition 2024) — [rustup](https://rustup.rs). Toolchain mínima:
-  estável atual (o workspace usa `resolver = "3"` / edition 2024).
-- O **headset HG23 Octane** conectado via USB (para aplicar/ler no dispositivo).
-  - O app **abre sem o headset** (mostra status "não encontrado"); reconecte e
-    use **Configurações → Reconectar**.
-- O **filtro de áudio UAExt** (`UAExt.sys`) deve estar presente — é o caminho
-  do Virtual 7.1/efeitos instalado pelo driver oficial. Se ausente, o app
-  ainda controla EQ (HID) e mic, e avisa que 7.1/efeito serão pulados.
+- **Windows 10 or 11** (x64).
+- **Rust** (edition 2024) — [rustup](https://rustup.rs). Minimum toolchain:
+  current stable (the workspace uses `resolver = "3"` / edition 2024).
+- The **HG23 Octane headset** connected via USB (to apply/read on the device).
+  - The app **opens without the headset** (shows "not found" status); reconnect
+    and use **Settings → Reconnect**.
+- The **UAExt audio filter** (`UAExt.sys`) must be present — it is the path for
+  Virtual 7.1/effects installed by the official driver. If absent, the app
+  still controls EQ (HID) and mic, and warns that 7.1/effect will be skipped.
 
-## 🔨 Instalação e build
+## 🔨 Installation and build
 
 ```powershell
-# clone/entre na pasta do projeto
+# clone/enter the project folder
 cd hg23-control
 
-# build de release (binário em target\release\hg23-app.exe)
+# release build (binary at target\release\hg23-app.exe)
 cargo build --release
 
-# rodar
+# run
 .\target\release\hg23-app.exe
 ```
 
-Durante o desenvolvimento, também é útil o harness de verificação do protocolo
-HID (leitura/escrita crua com `--confirm`):
+During development, the HID protocol verification harness (raw read/write with
+`--confirm`) is also useful:
 
 ```powershell
-cargo run -p hg23-hid --release --bin hg23-test -- list      # interfaces HID
-cargo run -p hg23-hid --release --bin hg23-test -- chipid    # oráculo do chip (read-only)
-cargo run -p hg23-hid --release --bin hg23-test -- eqread    # estado do EQ (read-only)
+cargo run -p hg23-hid --release --bin hg23-test -- list      # HID interfaces
+cargo run -p hg23-hid --release --bin hg23-test -- chipid    # chip oracle (read-only)
+cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-only)
 ```
 
-> **Regra do projeto:** toda escrita no dispositivo exige `--confirm` (harness)
-> ou passa por um diálogo de confirmação (app). Leituras são sempre seguras.
+> **Project rule:** every write to the device requires `--confirm` (harness)
+> or goes through a confirmation dialog (app). Reads are always safe.
 
-## 🖱️ Uso
+## 📦 Portable package
 
-A janela tem uma **navegação lateral** com 5 páginas:
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.0.0`):
+`FOHCC-1.0.0-windows-x64.zip` contains the release executable, the LICENSE and
+this README — no installer needed, just unzip and run.
 
-| Página | O que faz |
+## 🖱️ Usage
+
+The window has a **side navigation** with 5 pages:
+
+| Page | What it does |
 |---|---|
-| **Perfis** | Lista de perfis; selecionar, renomear, criar, duplicar, excluir; **Aplicar no dispositivo**; importar/exportar JSON; restaurar padrão; desfazer. |
-| **Equalizador** | Liga/desliga o EQ; 5 sliders de ganho (dB); curva de preview; **Flat**; **Ler do dispositivo** (traz o EQ atual do hardware para o perfil). |
-| **Espacial** | Virtual 7.1 (liga/desliga) e Efeito ambiental (dropdown). |
-| **Micrófone** | Dispositivo de captura; volume e mute; **Ler do sistema**; **Aplicar agora no sistema**. |
-| **Configurações** | Status do dispositivo/filtro; **Reconectar**; sobre; atalhos. |
+| **Profiles** | Profile list; select, rename, create, duplicate, delete; **Apply to device**; import/export JSON; restore defaults; undo. |
+| **Equalizer** | EQ on/off; 5 gain sliders (dB); preview curve; **Flat**; **Read from device** (brings the current hardware EQ into the profile). |
+| **Spatial** | Virtual 7.1 (on/off) and ambient effect (dropdown). |
+| **Microphone** | Capture device; volume and mute; **Read from system**; **Apply now to system**. |
+| **Settings** | Device/filter status; **Reconnect**; about; shortcuts. |
 
-### Aplicar e reverter
+### Apply and revert
 
-1. Escolha/edite um perfil.
-2. Clique em **Aplicar no dispositivo** → aparece um **diálogo de
-   confirmação** descrevendo o que será gravado.
-3. **Confirmar** grava no headset. O app guarda o **EQ anterior** (lido do
-   hardware) e o **perfil ativo anterior**.
-4. **Desfazer** (`Ctrl+Z`) reverte o EQ no hardware e re-aplica o perfil
-   anterior quando existir.
+1. Choose/edit a profile.
+2. Click **Apply to device** → a **confirmation dialog** appears describing
+   what will be written.
+3. **Confirm** writes to the headset. The app stores the **previous EQ** (read
+   from hardware) and the **previous active profile**.
+4. **Undo** (`Ctrl+Z`) reverts the EQ on hardware and re-applies the previous
+   profile when there is one.
 
-> O **EQ** é reversível de verdade (estado lido do dispositivo antes de
-> escrever). **7.1/efeito** não podem ser lidos de volta do filtro, então o
-> "desfazer" deles re-aplica o perfil anterior. O **mic** é puramente de
-> software (endpoint do Windows) e nunca grava no headset.
+> The **EQ** is truly reversible (state read from the device before writing).
+> **7.1/effect** cannot be read back from the filter, so their "undo"
+> re-applies the previous profile. The **mic** is purely software (Windows
+> endpoint) and never writes to the headset.
 
-### Perfis e JSON
+### Profiles and JSON
 
-- **Exportar JSON** grava todos os perfis num envelope
+- **Export JSON** writes all profiles in an envelope
   `{"hg23_profiles": 1, "profiles": [ ... ]}`.
-- **Importar JSON** aceita esse envelope **ou** um perfil simples.
-- Os perfis são salvos automaticamente em
-  `%APPDATA%\hg23-control\config.json` (junto com a seleção e o mic).
+- **Import JSON** accepts that envelope **or** a single profile.
+- Profiles are saved automatically to
+  `%APPDATA%\hg23-control\config.json` (together with the selection and mic).
 
 ---
 
-## 🏗️ Arquitetura
+## 🏗️ Architecture
 
-Workspace Cargo com 4 crates (espelhando a estrutura do `sgk60-rebuild`):
+Cargo workspace with 4 crates:
 
 ```
 hg23-control/
 ├─ crates/
-│  ├─ hg23-hid/       Transporte HID + EQ + filtro UAExt  (baixo nível)
-│  ├─ hg23-profile/   Modelo de perfil JSON + presets      (dados)
-│  ├─ hg23-audio/     Sessão de dispositivo + mic + orquestração (lógica)
-│  └─ hg23-app/       UI egui/eframe (tema vermelho/preto) + binário
-└─ docs/runtime/      Scripts de verificação (PowerShell) + logs
+│  ├─ hg23-hid/       HID transport + EQ + UAExt filter  (low level)
+│  ├─ hg23-profile/   JSON profile model + presets       (data)
+│  ├─ hg23-audio/     Device session + mic + orchestration (logic)
+│  └─ hg23-app/       egui/eframe UI (red/black theme) + binary
+└─ docs/runtime/      Verification scripts (PowerShell; logs not versioned)
 ```
 
-- **`hg23-hid`** — transporte fiel ao SDK oficial: `HidD_SetOutputReport` /
-  `HidD_GetInputReport` via `CreateFileW`; dialeto **D5** (relatórios de
-  5 bytes). Módulo `eq` (bandas em `0x120–0x129`, enable no bit 7 de
-  `0x129`, escala geométrica `1024·10^(dB/20)`). Módulo `filter`
-  (`DeviceIoControl` no filtro `UAExt`, blocos de 286 bytes). Inclui o
-  harness CLI `hg23-test`.
-- **`hg23-profile`** — `AudioProfile` (nome, EQ em dB, Virtual 7.1, efeito,
-  mic), `presets()`, `factory_default()`, serialização/desserialização JSON.
-- **`hg23-audio`** — `DeviceSession` (abre HID + filtro, `apply`, `revert_eq`)
-  e `MicController` (endpoints de captura via MMDevice/`IAudioEndpointVolume`).
-- **`hg23-app`** — `theme.rs` (tokens vermelho/preto), `icons.rs` (ícones
-  vetoriais da nav), `widgets.rs` (cards, botões, sliders), `pages.rs`
-  (5 páginas), `app.rs` (estado + lógica + persistência), `lib.rs` (chrome,
-  dispatch, diálogos, atalhos). Assets em `assets/` (marca própria em `.rgba`/`.png` + `.ico`).
+- **`hg23-hid`** — transport faithful to the official SDK: `HidD_SetOutputReport` /
+  `HidD_GetInputReport` via `CreateFileW`; **D5** dialect (5-byte reports).
+  `eq` module (bands at `0x120–0x129`, enable at bit 7 of `0x129`, geometric
+  scale `1024·10^(dB/20)`). `filter` module (`DeviceIoControl` on the `UAExt`
+  filter, 286-byte blocks). Includes the `hg23-test` CLI harness.
+- **`hg23-profile`** — `AudioProfile` (name, EQ in dB, Virtual 7.1, effect,
+  mic), `presets()`, `factory_default()`, JSON serialization/deserialization.
+- **`hg23-audio`** — `DeviceSession` (opens HID + filter, `apply`, `revert_eq`)
+  and `MicController` (capture endpoints via MMDevice/`IAudioEndpointVolume`).
+- **`hg23-app`** — `theme.rs` (red/black tokens), `icons.rs` (vector nav
+  icons), `widgets.rs` (cards, buttons, sliders, form fields), `pages.rs`
+  (5 pages), `app.rs` (state + logic + persistence), `lib.rs` (chrome,
+  dispatch, dialogs, shortcuts), `hotkeys.rs` (global hotkeys), `tray.rs`
+  (system tray). Assets in `assets/` (own mark in `.rgba`/`.png` + `.ico`).
 
-## 🔬 Notas técnicas
+## 🔬 Technical notes
 
-- **Protocolo D5:** escrever offset `O=V`: TX `00 60 O_lo O_hi 10` +
-  `00 60 V 01 20`; ler: `00 60 O_lo O_hi 10`, resposta em `input[2]`;
-  `read_len=5`. Poll ocioso: ler `0x0B` até `< 0x80`.
-- **EQ:** bandas 1–5 em `0x120–0x129` (2 bytes LE). Centro `0x400 = 0 dB`;
-  faixa `0x100–0xFFF`. Constante máx da SDK `12.039079 = 20·log10(4095/1024)`.
-  Enable = bit 7 de `0x129` (invertido: `1 = off`). Banda 5 faz RMW
-  preservando os bits 4–7 de `0x129`.
-- **Virtual 7.1 / efeitos:** bloco de 286 bytes `{WORD cmd, DWORDs}` via
-  `DeviceIoControl(\\.\Class#UsbAudioExtension&..., 0x8232800)`. Comandos:
+- **D5 protocol:** write offset `O=V`: TX `00 60 O_lo O_hi 10` +
+  `00 60 V 01 20`; read: `00 60 O_lo O_hi 10`, response in `input[2]`;
+  `read_len=5`. Idle poll: read `0x0B` until `< 0x80`.
+- **EQ:** bands 1–5 at `0x120–0x129` (2 bytes LE). Center `0x400 = 0 dB`;
+  range `0x100–0xFFF`. SDK max constant `12.039079 = 20·log10(4095/1024)`.
+  Enable = bit 7 of `0x129` (inverted: `1 = off`). Band 5 does an RMW
+  preserving bits 4–7 of `0x129`.
+- **Virtual 7.1 / effects:** 286-byte block `{WORD cmd, DWORDs}` via
+  `DeviceIoControl(\\.\Class#UsbAudioExtension&..., 0x8232800)`. Commands:
   `0x0002` = 7.1 on/off, `0x0208` = effect mode.
-- **Mic:** `CLSID_MMDeviceEnumerator` + `IAudioEndpointVolume` em endpoints de
-  captura (mesma família de API do SDK oficial).
-- Verificação empírica completa (leituras/escritas, oráculo do chip ID,
-  conclusão do RGB) registrada em
-  [`docs/VERIFICACAO_EMPIRICA.md`](docs/VERIFICACAO_EMPIRICA.md).
+- **Mic:** `CLSID_MMDeviceEnumerator` + `IAudioEndpointVolume` on capture
+  endpoints (same API family as the official SDK).
+- Full empirical verification (reads/writes, chip ID oracle, RGB conclusion)
+  logged in [`docs/EMPIRICAL_VERIFICATION.md`](docs/EMPIRICAL_VERIFICATION.md).
 
 ## 🗺️ Roadmap
 
-Entregues na v1.1:
+Delivered in v1.0:
 
-- **Mic via mixer USB do dispositivo** (caminho winmm do original) —
-  verificado empiricamente e implementado como complemento na CLI
-  (`hg23-cli micmix`): neste driver o mixer expõe apenas os controles padrão
-  (mute/volume), sem Gain/Boost do fabricante; o caminho endpoint continua
-  como padrão do app.
-- **Hotkeys globais** (`Ctrl+Alt+1..5`) — thread dedicada com janela
-  message-only, `RegisterHotKey` + `WM_HOTKEY` via `mpsc`.
-- **Associação automática de perfil a programas/jogos** — poll do processo em
-  primeiro plano (`GetForegroundWindow` + `QueryFullProcessImageName`) e
-  seleção do perfil associado.
+- **System tray icon** — raw Win32 (`Shell_NotifyIconW`, message-only thread,
+  `TrackPopupMenuEx` with `TPM_RETURNCMD`); menu Open / Save profile / Exit;
+  double-click restores the window. Verified empirically (icon in the tray,
+  foreground restore, menu exit).
+- **Mic via the device USB mixer** (the original's winmm path) —
+  empirically verified and implemented as a CLI complement
+  (`hg23-cli micmix`): on this driver the mixer exposes only the standard
+  controls (mute/volume), without manufacturer Gain/Boost; the endpoint path
+  remains the app default.
+- **Global hotkeys** (`Ctrl+Alt+1..5`) — dedicated thread with a message-only
+  window, `RegisterHotKey` + `WM_HOTKEY` via `mpsc`.
+- **Automatic profile ↔ program/game association** — foreground process poll
+  (`GetForegroundWindow` + `QueryFullProcessImageName`) and selection of the
+  associated profile.
 
-Pendentes:
+Future (optional):
 
-- **Tray icon** (minimizar para a bandeja) — crate `tray-icon` (loop de
-  mensagens próprio no Windows).
+- CI on GitHub Actions (Windows build/test per push).
+- Installer (MSIX/NSIS) if distribution beyond the portable zip grows.
 
-## 📄 Licença
+## 📝 Commit convention
 
-MIT — rebuild independente, sem afiliação com a Fantech/Sharkoon. "HG23
-Octane" e "CAPTAIN Audio" são marcas de seus respectivos donos; este projeto
-não as utiliza comercialmente.
+Commits follow **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`,
+…) with concise, imperative subjects — e.g. `feat: system tray icon with
+open/save/exit menu`.
+
+## 📄 License
+
+MIT — independent rebuild, no affiliation with Fantech/Sharkoon. "HG23
+Octane" and "CAPTAIN Audio" are trademarks of their respective owners; this
+project does not use them commercially.

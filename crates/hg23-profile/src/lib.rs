@@ -156,7 +156,7 @@ impl AudioProfile {
 /// Perfis embutidos (pontos de partida editáveis pelo usuário na UI).
 ///
 /// Valores verificados contra o consenso online (2026-12-10 — fontes e
-/// racional completos em `docs/PERFIS_VERIFICACAO.md`), respeitando o
+/// racional completos em `docs/PRESET_VERIFICATION.md`), respeitando o
 /// hardware do HG23 Octane: EQ de 5 bandas (60/300/1200/3600/12000 Hz,
 /// ±12 dB), drivers de 50 mm (20 Hz–20 kHz), surround virtual 7.1 e mic
 /// omni. Regra geral do consenso: **uma só espacialização por uso** (não

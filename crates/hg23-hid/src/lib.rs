@@ -3,8 +3,8 @@
 //! HID transport + SSS16xx register protocol for the Fantech HG23 Octane
 //! (USB VID_0C76&PID_1612, control interface MI_03), reverse-engineered from
 //! `DLL3S_UsbAudio16xx_x32.dll` (Solid State System "DLL3S" SDK) shipped with
-//! the official "CAPTAIN Audio 7.1" app. Full record: `docs/ANALISE_ETAPA1.md`
-//! + `docs/VERIFICACAO_EMPIRICA.md` (neste repositório).
+//! the official "CAPTAIN Audio 7.1" app. Full record: `docs/ANALYSIS_STEP1.md`
+//! + `docs/EMPIRICAL_VERIFICATION.md` (in this repository).
 //!
 //! ## Protocol (decoded from the SDK, Ghidra)
 //!
