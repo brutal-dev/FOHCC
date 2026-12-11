@@ -47,7 +47,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.0)
+## ✨ Features (v1.1.1)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -276,22 +276,23 @@ hg23-control/
 
 ## 🗺️ Roadmap
 
-Delivered in v1.0:
+Delivered:
 
-- **System tray icon** — raw Win32 (`Shell_NotifyIconW`, message-only thread,
-  `TrackPopupMenuEx` with `TPM_RETURNCMD`); menu Open / Save profile / Exit;
-  double-click restores the window. Verified empirically (icon in the tray,
-  foreground restore, menu exit).
-- **Mic via the device USB mixer** (the original's winmm path) —
-  empirically verified and implemented as a CLI complement
-  (`hg23-cli micmix`): on this driver the mixer exposes only the standard
-  controls (mute/volume), without manufacturer Gain/Boost; the endpoint path
-  remains the app default.
-- **Global hotkeys** (`Ctrl+Alt+1..5`) — dedicated thread with a message-only
-  window, `RegisterHotKey` + `WM_HOTKEY` via `mpsc`.
-- **Automatic profile ↔ program/game association** — foreground process poll
-  (`GetForegroundWindow` + `QueryFullProcessImageName`) and selection of the
-  associated profile.
+- **v1.0** — system tray icon (raw Win32, `Shell_NotifyIconW` + message-only
+  thread, `TrackPopupMenuEx` with `TPM_RETURNCMD`; Open / Save / Exit);
+  mic via the device USB mixer empirically verified and implemented as a CLI
+  complement (`hg23-cli micmix`); global hotkeys `Ctrl+Alt+1..5`; automatic
+  profile ↔ program/game association (foreground process poll).
+- **v1.1** — design update from the Figma handoff ("Redesign v1"): dark/light
+  tokens, chrome (topbar / sidebar / status bar / sticky action bar),
+  monoline state icons, contained-green switches, 5×2 language grid, theme
+  pill in the topbar and the v1.0.0 logo restored; chrome lines audited by
+  pixel scan against the design; inputs/selects share the button metric;
+  action-bar padding per design.
+- **v1.1.1** — behavior switches in Settings: minimize to tray on close
+  (Win32 `WM_CLOSE` subclass hook; tray Open restores while hidden) and start
+  with system (HKCU `Run` key), both persisted in `config.json` and
+  translated across the 10 languages.
 
 Future (optional):
 
