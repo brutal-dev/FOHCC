@@ -93,6 +93,10 @@ above.
   official CAPTAIN software is running (HID conflict).
 - **System tray icon**: menu with Open / Save profile / Exit; double-click
   restores the window. Raw Win32 (`Shell_NotifyIconW` + message-only thread).
+- **Behavior switches** (Settings): minimize to tray on close — a Win32
+  `WM_CLOSE` subclass hook hides the window instead of exiting, and tray
+  "Open" restores it — and start with system (HKCU `Run` key). Both persist
+  in `config.json`.
 - **Import/Export profiles as JSON** (single profile or batch).
 - **Apply with confirmation** + **Undo** (reverts the EQ on hardware and
   re-applies the previous profile).
@@ -123,7 +127,7 @@ Side-navigation order (full app tour):
 
    ![Microphone](docs/screenshots/04_mic.png)
 
-5. **Settings** — device, language, about, shortcuts
+5. **Settings** — device, behavior, language, about
 
    ![Settings](docs/screenshots/05_config.png)
 
@@ -181,8 +185,8 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.0`):
-`FOHCC-1.1.0-windows-x64.zip` contains the release executable, the LICENSE and
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.1`):
+`FOHCC-1.1.1-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
@@ -249,7 +253,9 @@ hg23-control/
   icons), `widgets.rs` (cards, buttons, sliders, form fields), `pages.rs`
   (5 pages), `app.rs` (state + logic + persistence), `lib.rs` (chrome,
   dispatch, dialogs, shortcuts), `hotkeys.rs` (global hotkeys), `tray.rs`
-  (system tray). Assets in `assets/` (own mark in `.rgba`/`.png` + `.ico`).
+  (system tray), `win_close.rs` (minimize-on-close `WM_CLOSE` hook) and
+   `autorun.rs` (start-with-system `Run` key). Assets in `assets/` (own mark
+   in `.rgba`/`.png` + `.ico`).
 
 ## 🔬 Technical notes
 
