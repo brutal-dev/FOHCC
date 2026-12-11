@@ -1,68 +1,136 @@
-//! As cinco páginas do app: Perfis, Equalizador, Espacial, Microfone e
-//! Configurações. Cada função recebe o estado (`&mut Hg23App`) e desenha na
-//! `ui` central. Widgets compartilhados vivem em `widgets.rs`; o tema em
-//! `theme.rs`; ícones em `icons.rs`; idiomas em `i18n.rs`.
+//! As 5 telas do "Redesign v1" (handoff Figma): Perfis, Equalizador,
+//! Espacial, Microfone e Configurações. Layout em cards com header de página
+//! (display + lede), chips/badges, switches 44×24, sliders com knob na borda
+//! do fill e action bar sticky por página (dispatcher `action_bar`).
+//!
+//! Presets de forma do EQ (Flat/V-Shape/Vocal/Bass boost): conveniência de UI
+//! dentro da faixa ±12 dB; a gravação no firmware continua passando pela
+//! confirmação de aplicação.
 
 use eframe::egui::{self, Align, Align2, RichText, Vec2};
 
-use crate::app::{Hg23App, StatusKind};
-use crate::i18n::{tr, Lang};
-use crate::tf;
-use crate::{icons, theme, widgets};
+use crate::{
+    app::{Hg23App, Page, StatusKind},
+    i18n::tr,
+    tf,
+    theme,
+    widgets,
+};
 
-/// `ligado`/`desligado` traduzidos.
-fn on_off(lang: Lang, on: bool) -> &'static str {
+/// Presets de forma do EQ (design S2). `[gains; 5]` + rótulo literal
+/// (nome de forma, não traduzido — como no design).
+pub const EQ_PRESETS: [([f32; 5], &str); 4] = [
+    ([0.0, 0.0, 0.0, 0.0, 0.0], "Flat"),
+    ([5.0, -2.0, 0.0, -2.0, 5.0], "V-Shape"),
+    ([-3.0, 0.0, 4.0, 2.0, -1.0], "Vocal"),
+    ([6.0, 3.0, 0.0, 0.0, 0.0], "Bass boost"),
+];
+
+/// `ligado`/`desligado` traduzidos (chips de resumo e captions).
+fn on_off(lang: crate::i18n::Lang, on: bool) -> &'static str {
     tr(lang, if on { "ligado" } else { "desligado" })
 }
 
+fn effect_description(mode: u8) -> &'static str {
+    match mode {
+        0 => "Sem reverb — áudio direto do headset.",
+        1 => "Teatro: sala grande de projeção, reverberação ampla.",
+        2 => "Banheiro: reflexos rápidos e brilhantes (reverb curto).",
+        3 => "Sala de estar: ambiente doméstico acolhedor.",
+        4 => "Galeria de pedra: eco longo e espaçoso.",
+        _ => "",
+    }
+}
+
 // ---------------------------------------------------------------------------
-// Perfis
+// S1 — Perfis
 // ---------------------------------------------------------------------------
 
 pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
-    // Largura estável ancorada ao chrome (ver `lib.rs`): evita feedback de
-    // layout dentro do ScrollArea.
     ui.set_width(w);
-    // Card único: menu selecionável de perfis (tamanho fixo independente da
-    // quantidade de perfis) + edição do perfil selecionado.
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Perfis"));
-        ui.add_space(theme::GAP_SM);
+    widgets::page_header(
+        ui,
+        tr(lang, "Perfis"),
+        tr(lang, "Selecione um perfil, revise o resumo e aplique no headset."),
+    );
 
-        // Menu selecionável (ComboBox) — substitui a lista vertical que
-        // expandia a tela conforme perfis eram adicionados.
+    // Chips de resumo do perfil em edição.
+    let p = app.current();
+    let mic_txt = match &p.mic {
+        Some(m) => format!("{}%{}", m.percent, if m.muted { " M" } else { "" }),
+        None => "—".into(),
+    };
+    ui.horizontal_wrapped(|ui| {
+        widgets::chip_tag(ui, &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)), false);
+        ui.add_space(theme::S2);
+        widgets::chip_tag(ui, &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)), false);
+        ui.add_space(theme::S2);
+        widgets::chip_tag(
+            ui,
+            &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
+            false,
+        );
+        ui.add_space(theme::S2);
+        widgets::chip_tag(
+            ui,
+            &format!(
+                "{} {}",
+                tr(lang, "Efeito:"),
+                tr(
+                    lang,
+                    hg23_profile::EFFECT_NAMES
+                        .get(p.effect_mode as usize)
+                        .copied()
+                        .unwrap_or("?")
+                )
+            ),
+            false,
+        );
+        ui.add_space(theme::S2);
+        widgets::chip_tag(ui, &format!("{} {}", tr(lang, "Mic"), mic_txt), false);
+    });
+    ui.add_space(theme::S4);
+
+    // Card: perfil ativo (select + badge).
+    widgets::card(ui, |ui| {
+        let p = theme::pal();
+        ui.label(
+            RichText::new(tr(lang, "Perfil ativo"))
+                .strong()
+                .size(theme::T_META)
+                .color(p.text_secondary),
+        );
+        ui.add_space(theme::S2);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr(lang, "Perfil:")).color(theme::TEXT_VARIANT));
             let mut sel_new = app.selected;
             let sel_name = app
                 .profiles
                 .get(sel_new)
                 .map(|p| p.name.clone())
                 .unwrap_or_default();
+            let combo_w = (ui.available_width() - 110.0).max(160.0);
             egui::ComboBox::from_id_salt("profile_select")
-                .selected_text(RichText::new(sel_name).color(theme::TEXT))
-                .width(280.0)
+                .selected_text(sel_name)
+                .width(combo_w)
                 .show_ui(ui, |ui| {
                     for i in 0..app.profiles.len() {
                         let name = app.profiles[i].name.clone();
                         if ui.selectable_value(&mut sel_new, i, name).changed() {
                             app.selected = i;
+                            app.save_config();
                         }
                     }
                 });
             if app.active == Some(app.selected) {
-                ui.label(
-                    RichText::new(tr(lang, "(ativo)"))
-                        .color(theme::ACCENT)
-                        .size(theme::T_SMALL),
-                );
+                widgets::chip_tag(ui, tr(lang, "Ativo"), true);
             }
         });
-        ui.add_space(theme::GAP_MD);
+    });
+    ui.add_space(theme::CARD_GAP);
 
-        // Campos de formulário (padrão semântico `widgets::field`: rótulo em
-        // cima, controle expansível abaixo, GAP_MD entre blocos).
+    // Card: nome + processo alvo + browse.
+    widgets::card(ui, |ui| {
         widgets::field(ui, tr(lang, "Nome:"), |ui| {
             let mut name = app.current().name.clone();
             if ui
@@ -79,8 +147,6 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 }
             }
         });
-        // Associação a programa (exe) em primeiro plano: digitação livre
-        // (nome) ou browse do .exe (caminho completo).
         widgets::field(ui, tr(lang, "Processo alvo:"), |ui| {
             let mut prog = app.current().program.clone().unwrap_or_default();
             if ui
@@ -97,7 +163,6 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 app.save_config();
             }
         });
-        // "Procurar…" abaixo da barra (linha própria): sem aperto horizontal.
         if widgets::secondary_button(ui, tr(lang, "Procurar…")).clicked() {
             if let Some(path) = rfd::FileDialog::new()
                 .add_filter("Executável", &["exe"])
@@ -107,136 +172,121 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 app.save_config();
             }
         }
-        ui.add_space(theme::GAP_MD);
+    });
+    ui.add_space(theme::CARD_GAP);
 
-        // Resumo do perfil.
-        let p = app.current();
-        let mic = match &p.mic {
-            Some(m) => format!(
-                "{}%{}",
-                m.percent,
-                if m.muted {
-                    format!(" {}", tr(lang, "mudo"))
-                } else {
-                    String::new()
-                }
-            ),
-            None => "—".into(),
-        };
-        widgets::caption(
-            ui,
-            format!(
-                "{} {} · {} {} · {} {} · {}: {} · {} {}",
-                tr(lang, "EQ"),
-                on_off(lang, p.eq.enabled),
-                tr(lang, "3D"),
-                on_off(lang, p.three_d),
-                tr(lang, "7.1"),
-                on_off(lang, p.virtual71.enabled),
-                tr(lang, "Efeito:"),
-                tr(lang, hg23_profile::EFFECT_NAMES
-                    .get(p.effect_mode as usize)
-                    .copied()
-                    .unwrap_or("?")),
-                tr(lang, "Mic"),
-                mic,
-            ),
-        );
-        ui.add_space(theme::GAP_MD);
-
-        // Ação principal: aplicar no dispositivo (com confirmação).
-        if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-            app.confirm_apply = true;
-        }
-        ui.add_space(theme::GAP_SM);
+    // Card de ações (hierarquia: 1 primária; destrutivas à esquerda; utilitários à direita).
+    widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
-            if widgets::secondary_button(ui, tr(lang, "Salvar")).clicked() {
-                app.save_config();
-                app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
+            if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                app.confirm_apply = true;
             }
-            if app.can_undo {
-                if widgets::ghost_button(ui, tr(lang, "Desfazer")).clicked() {
-                    app.undo_last();
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                // rtl: primeiro adicionado fica à direita — ordem de adição
+                // espelha o design (Save, Duplicate, + New da esq. para a dir.).
+                if widgets::secondary_button(ui, tr(lang, "+ Novo")).clicked() {
+                    app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
                 }
-            }
+                if widgets::secondary_button(ui, tr(lang, "Duplicar")).clicked() {
+                    app.duplicate_current();
+                }
+                if widgets::secondary_button(ui, "Salvar").clicked() {
+                    app.save_config();
+                    app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
+                }
+            });
         });
-        ui.add_space(theme::GAP_SM);
+        widgets::divider(ui);
         ui.horizontal(|ui| {
             if widgets::danger_button(ui, tr(lang, "Excluir")).clicked() {
                 app.confirm_delete = Some(app.selected);
             }
-            if widgets::ghost_button(ui, tr(lang, "Restaurar padrão")).clicked() {
+            if widgets::danger_button(ui, tr(lang, "Restaurar padrão")).clicked() {
                 app.confirm_reset = true;
             }
-        });
-        ui.add_space(theme::GAP_SM);
-        // Gestão de perfis (nova linha única; larguras por conteúdo).
-        ui.horizontal(|ui| {
-            if widgets::secondary_button(ui, tr(lang, "+ Novo")).clicked() {
-                app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
-            }
-            if widgets::secondary_button(ui, tr(lang, "Duplicar")).clicked() {
-                app.duplicate_current();
-            }
-            if widgets::ghost_button(ui, tr(lang, "Importar JSON")).clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .pick_file()
-                {
-                    app.import_profiles(&path.to_string_lossy());
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::quiet_button(ui, tr(lang, "Exportar JSON")).clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .set_file_name("hg23-perfis.json")
+                        .save_file()
+                    {
+                        app.export_profiles(&path.to_string_lossy());
+                    }
                 }
-            }
-            if widgets::ghost_button(ui, tr(lang, "Exportar JSON")).clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name("hg23-perfis.json")
-                    .save_file()
-                {
-                    app.export_profiles(&path.to_string_lossy());
+                if widgets::quiet_button(ui, tr(lang, "Importar JSON")).clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .pick_file()
+                    {
+                        app.import_profiles(&path.to_string_lossy());
+                    }
                 }
-            }
+            });
         });
     });
 }
 
-
 // ---------------------------------------------------------------------------
-// Equalizador
+// S2 — Equalizador
 // ---------------------------------------------------------------------------
 
 pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
     ui.set_width(w);
+    widgets::page_header(
+        ui,
+        tr(lang, "Equalizador"),
+        tr(lang, "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID."),
+    );
+
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
-            widgets::section_title(ui, tr(lang, "Equalizador de 5 bandas"));
+            widgets::section_title(ui, tr(lang, "Bandas"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                let mut enabled = app.current().eq.enabled;
-                if widgets::toggle_switch(ui, tr(lang, "EQ"), &mut enabled, Some(icons::eq)) {
-                    app.current_mut().eq.enabled = enabled;
+                // rtl: rótulo adicionado primeiro fica à direita do switch.
+                ui.label(
+                    RichText::new(tr(lang, "EQ ativo"))
+                        .size(theme::T_BODY)
+                        .color(theme::pal().text_primary),
+                );
+                let mut eq_en = app.current().eq.enabled;
+                if widgets::switch(ui, &mut eq_en, true) {
+                    app.current_mut().eq.enabled = eq_en;
                     app.save_config();
                 }
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
+                ui.label(
+                    RichText::new(tr(lang, "3D espacial"))
+                        .size(theme::T_BODY)
+                        .color(theme::pal().text_primary),
+                );
                 let mut td = app.current().three_d;
-                if widgets::toggle_switch(ui, tr(lang, "3D"), &mut td, Some(icons::three_d)) {
+                if widgets::switch(ui, &mut td, true) {
                     app.current_mut().three_d = td;
                     app.save_config();
                 }
             });
         });
-        ui.add_space(theme::GAP_MD);
-        widgets::caption(
-            ui,
-            tr(lang, "Ganhos em dB (faixa ±12). A curva é gravada no firmware do headset via HID."),
-        );
-        ui.add_space(theme::GAP_XS);
-        widgets::caption(
-            ui,
-            tr(lang, "\"3D\" = processamento espacial da marca (bit 4 de 0x129 + bit 7 de 0x18a no firmware), como no programa original."),
-        );
-        ui.add_space(theme::GAP_MD);
+        ui.add_space(theme::S4);
 
-        // Sliders por banda.
+        // Presets de forma (chips option; ativo = curva atual igual ao preset).
+        let bands = app.current().eq.bands_db;
+        ui.horizontal(|ui| {
+            widgets::meta(ui, tr(lang, "Presets"));
+            ui.add_space(theme::S3);
+            for (gains, name) in EQ_PRESETS.iter() {
+                let active = *gains == bands;
+                if widgets::chip_option(ui, name, active) {
+                    app.current_mut().eq.bands_db = *gains;
+                    app.save_config();
+                }
+                ui.add_space(theme::S2);
+            }
+        });
+        ui.add_space(theme::S3);
+
+        // Sliders por banda (passo 0.5 dB no design).
         let mut changed = false;
         for (i, label) in hg23_profile::BAND_LABELS.iter().enumerate() {
             changed |= widgets::accent_slider(
@@ -244,230 +294,195 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 label,
                 hg23_profile::DB_MIN..=hg23_profile::DB_MAX,
                 &mut app.current_mut().eq.bands_db[i],
-                0.0,
+                0.5,
                 |v| format!("{:+.1} dB", v),
             );
-            ui.add_space(theme::GAP_XS);
+            ui.add_space(theme::S3);
         }
         if changed {
             app.save_config();
         }
+    });
+    ui.add_space(theme::CARD_GAP);
 
-        ui.add_space(theme::GAP_MD);
-        // Preview da curva.
+    // Card da curva de resposta.
+    widgets::card(ui, |ui| {
         eq_curve(ui, &app.current().eq.bands_db);
-        ui.add_space(theme::GAP_MD);
-
-        ui.horizontal(|ui| {
-            if widgets::secondary_button(ui, "Flat (0 dB)").clicked() {
-                for b in app.current_mut().eq.bands_db.iter_mut() {
-                    *b = 0.0;
-                }
-                app.save_config();
-            }
-            if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
-                app.read_device_eq_into_profile();
-            }
-            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                    app.confirm_apply = true;
-                }
-            });
-        });
     });
 }
 
-/// Desenha a curva do EQ (eixo x = frequência log, y = dB) em vermelho.
+/// Curva de resposta (eixo x = frequência log, y = dB): linha tracejada de
+/// 0 dB, polilinha no acento com pontos por banda e rótulos de frequência.
 fn eq_curve(ui: &mut egui::Ui, bands: &[f32; 5]) {
+    let p = theme::pal();
     let (rect, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width(), 130.0),
+        Vec2::new(ui.available_width(), 140.0),
         egui::Sense::hover(),
     );
     let painter = ui.painter();
-    // fundo do card de preview
-    painter.rect_filled(
-        rect,
-        egui::CornerRadius::same(theme::RADIUS_INNER as u8),
-        theme::SURFACE_LOW,
-    );
     let mid_y = rect.center().y;
-    // linha de 0 dB
-    painter.line_segment(
-        [
-            egui::pos2(rect.left() + 8.0, mid_y),
-            egui::pos2(rect.right() - 8.0, mid_y),
-        ],
-        egui::Stroke::new(1.0, theme::OUTLINE_VARIANT),
+    // linha de 0 dB tracejada
+    let zero = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + 8.0, mid_y - 0.5),
+        egui::pos2(rect.right() - 8.0, mid_y + 0.5),
     );
+    let _ = zero;
+    let mut x = rect.left() + 8.0;
+    while x < rect.right() - 8.0 {
+        painter.line_segment(
+            [egui::pos2(x, mid_y), egui::pos2((x + 4.0).min(rect.right() - 8.0), mid_y)],
+            egui::Stroke::new(1.0, p.border_subtle),
+        );
+        x += 8.0;
+    }
     // escala log de frequência
     let lmin = 20.0f32.log10();
     let lmax = 20000.0f32.log10();
     let fx = |f: f32| {
         rect.left() + 8.0 + (f.log10() - lmin) / (lmax - lmin) * (rect.width() - 16.0)
     };
-    let half = rect.height() / 2.0 - 10.0;
+    let half = rect.height() / 2.0 - 16.0;
     let dy = |db: f32| mid_y - (db / 12.0) * half;
-    // pontos: flat nas pontas + bandas
     let mut pts = vec![egui::pos2(fx(20.0), dy(bands[0]))];
     for (i, &f) in hg23_profile::BAND_HZ.iter().enumerate() {
         pts.push(egui::pos2(fx(f as f32), dy(bands[i])));
     }
     pts.push(egui::pos2(fx(20000.0), dy(bands[4])));
     for w in pts.windows(2) {
-        painter.line_segment([w[0], w[1]], egui::Stroke::new(2.5, theme::ACCENT));
+        painter.line_segment([w[0], w[1]], egui::Stroke::new(1.5, p.accent));
     }
     for (i, &f) in hg23_profile::BAND_HZ.iter().enumerate() {
         painter.circle(
             egui::pos2(fx(f as f32), dy(bands[i])),
-            4.0,
-            theme::ACCENT,
+            3.0,
+            p.accent,
             egui::Stroke::NONE,
         );
-        // rótulo de frequência
         painter.text(
-            egui::pos2(fx(f as f32), rect.bottom() - 8.0),
+            egui::pos2(fx(f as f32), rect.bottom() - 4.0),
             Align2::CENTER_BOTTOM,
             hg23_profile::BAND_LABELS[i],
-            egui::FontId::proportional(theme::T_SMALL),
-            theme::TEXT_VARIANT,
+            egui::FontId::proportional(theme::T_META),
+            p.text_tertiary,
         );
     }
 }
 
 // ---------------------------------------------------------------------------
-// Espacial (Virtual 7.1 + efeito)
+// S3 — Espacial (Virtual 7.1 + efeito)
 // ---------------------------------------------------------------------------
 
 pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
     ui.set_width(w);
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Virtual 7.1"));
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
-            ui,
-            tr(lang, "Surround virtual 7.1 processado pelo filtro de áudio (UAExt) do driver."),
-        );
-        ui.add_space(theme::GAP_MD);
-        let mut v71 = app.current().virtual71.enabled;
-        if widgets::toggle_switch(
-            ui,
-            tr(lang, "Virtual 7.1"),
-            &mut v71,
-            Some(icons::espacial),
-        ) {
-            app.current_mut().virtual71.enabled = v71;
-            app.save_config();
-        }
-    });
+    widgets::page_header(
+        ui,
+        tr(lang, "Espacial"),
+        tr(lang, "Surround virtual e reverb ambiental processados localmente pelo driver."),
+    );
 
+    // Banner de capacidade do filtro.
+    let filter_ok = app
+        .device
+        .as_ref()
+        .map(|d| d.filter.is_some())
+        .unwrap_or(false);
+    let p = theme::pal();
+    widgets::banner(
+        ui,
+        if filter_ok { p.info } else { p.danger },
+        if filter_ok {
+            tr(lang, "Filtro de áudio (UAExt) disponível")
+        } else {
+            tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
+        },
+    );
     ui.add_space(theme::CARD_GAP);
 
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Efeito ambiental"));
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
-            ui,
-            tr(lang, "Reverb espacial processado pelo filtro de áudio. Escolha o ambiente."),
-        );
-        ui.add_space(theme::GAP_MD);
-        let mut mode = app.current().effect_mode;
-        let current_name = hg23_profile::EFFECT_NAMES
-            .get(mode as usize)
-            .copied()
-            .unwrap_or("?");
-        let mut changed = false;
-        egui::ComboBox::from_id_salt("effect_mode")
-            .selected_text(tr(lang, current_name))
-            .width(220.0)
-            .show_ui(ui, |ui| {
-                for (i, name) in hg23_profile::EFFECT_NAMES.iter().enumerate() {
-                    if ui
-                        .selectable_value(&mut mode, i as u8, tr(lang, name))
-                        .changed()
-                    {
-                        changed = true;
-                    }
-                }
-            });
-        if changed {
-            app.current_mut().effect_mode = mode;
-            app.save_config();
-        }
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
-            ui,
-            tr(lang, effect_description(mode)),
-        );
-    });
-
-    ui.add_space(theme::CARD_GAP);
-
-    // Status do filtro + aplicar (dentro de um card, seguindo o padrão de
-    // conteúdo-aninhado das demais telas).
+    // Card Virtual 7.1 (título + switch no header).
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
-            let filter_ok = app
-                .device
-                .as_ref()
-                .map(|d| d.filter.is_some())
-                .unwrap_or(false);
-            widgets::status_dot(
-                ui,
-                if filter_ok {
-                    theme::SUCCESS
-                } else {
-                    theme::ERROR
-                },
-            );
-            ui.label(
-                RichText::new(if filter_ok {
-                    tr(lang, "Filtro de áudio (UAExt) disponível")
-                } else {
-                    tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
-                })
-                .size(theme::T_SMALL)
-                .color(theme::TEXT_VARIANT),
-            );
+            widgets::section_title(ui, tr(lang, "Virtual 7.1"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                    app.confirm_apply = true;
+                let mut v71 = app.current().virtual71.enabled;
+                if widgets::switch(ui, &mut v71, true) {
+                    app.current_mut().virtual71.enabled = v71;
+                    app.save_config();
                 }
             });
         });
+        ui.add_space(theme::S3);
+        widgets::desc(
+            ui,
+            tr(lang, "Surround virtual 7.1 processado pelo filtro de áudio (UAExt) do driver."),
+        );
+    });
+    ui.add_space(theme::CARD_GAP);
+
+    // Card Efeito ambiental.
+    widgets::card(ui, |ui| {
+        widgets::section_title(ui, tr(lang, "Efeito ambiental"));
+        ui.add_space(theme::S2);
+        widgets::desc(
+            ui,
+            tr(lang, "Reverb espacial processado pelo filtro de áudio. Escolha o ambiente."),
+        );
+        ui.add_space(theme::S4);
+        widgets::field(ui, tr(lang, "Ambiente"), |ui| {
+            let mut mode = app.current().effect_mode;
+            let current_name = hg23_profile::EFFECT_NAMES
+                .get(mode as usize)
+                .copied()
+                .unwrap_or("?");
+            let mut changed = false;
+            egui::ComboBox::from_id_salt("effect_mode")
+                .selected_text(tr(lang, current_name))
+                .width(260.0)
+                .show_ui(ui, |ui| {
+                    for (i, name) in hg23_profile::EFFECT_NAMES.iter().enumerate() {
+                        if ui
+                            .selectable_value(&mut mode, i as u8, tr(lang, name))
+                            .changed()
+                        {
+                            changed = true;
+                        }
+                    }
+                });
+            if changed {
+                app.current_mut().effect_mode = mode;
+                app.save_config();
+            }
+        });
+        widgets::meta(ui, tr(lang, effect_description(app.current().effect_mode)));
     });
 }
 
-fn effect_description(mode: u8) -> &'static str {
-    match mode {
-        0 => "Sem reverb — áudio direto do headset.",
-        1 => "Teatro: sala grande de projeção, reverberação ampla.",
-        2 => "Banheiro: reflexos rápidos e brilhantes (reverb curto).",
-        3 => "Sala de estar: ambiente doméstico acolhedor.",
-        4 => "Galeria de pedra: eco longo e espaçoso.",
-        _ => "",
-    }
-}
-
 // ---------------------------------------------------------------------------
-// Microfone
+// S4 — Microfone
 // ---------------------------------------------------------------------------
 
 pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
     ui.set_width(w);
-    // Dispositivo de captura.
+    widgets::page_header(
+        ui,
+        tr(lang, "Microfone"),
+        tr(lang, "Dispositivo de captura e controle do mic do sistema para o headset."),
+    );
+
+    // Card: dispositivo de captura.
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Dispositivo de captura"));
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
+        ui.add_space(theme::S2);
+        widgets::desc(
             ui,
             tr(lang, "O mic do headset é identificado pelo VID/PID da interface USB (mesmo match do SDK oficial)."),
         );
-        ui.add_space(theme::GAP_SM);
         if let Some(e) = &app.mic_error {
-            widgets::caption(ui, tf!(tr(lang, "Erro ao enumerar: {}"), e));
+            ui.add_space(theme::S2);
+            widgets::meta(ui, tf!(tr(lang, "Erro ao enumerar: {}"), e));
         }
+        ui.add_space(theme::S4);
         ui.horizontal(|ui| {
             let mut cur_idx = app
                 .mic_devices
@@ -480,9 +495,10 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 .map(|d| d.label())
                 .unwrap_or_else(|| tr(lang, "— nenhum dispositivo —").into());
             let mut changed = false;
+            let combo_w = (ui.available_width() - 120.0).max(160.0);
             egui::ComboBox::from_id_salt("mic_device")
                 .selected_text(label)
-                .width(360.0)
+                .width(combo_w)
                 .show_ui(ui, |ui| {
                     for (i, d) in app.mic_devices.iter().enumerate() {
                         let mut txt = d.label();
@@ -505,19 +521,14 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             }
         });
     });
-
     ui.add_space(theme::CARD_GAP);
 
-    // Controle de volume/mute (edita o mic do perfil em edição).
+    // Card: controle de volume/mute.
     widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Controle do microfone"));
-        ui.add_space(theme::GAP_SM);
-
-        // Estado atual lido do dispositivo (para exibição).
         let (dev_vol, dev_mute) = app.mic_current_state().unwrap_or((0, false));
-        widgets::caption(
+        widgets::chip_tag(
             ui,
-            tf!(
+            &tf!(
                 tr(lang, "No sistema agora: {}% · {}"),
                 dev_vol,
                 if dev_mute {
@@ -526,17 +537,14 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                     tr(lang, "ativo")
                 }
             ),
+            false,
         );
-        ui.add_space(theme::GAP_MD);
+        ui.add_space(theme::S4);
 
-        // Valores do perfil (cria Some se necessário) -> variáveis locais.
         let (mut percent, mut muted) = match app.current().mic {
             Some(m) => (m.percent, m.muted),
             None => (80, false),
         };
-
-        // Volume com o mesmo padrão do EQ (coluna de rótulo + valor
-        // reservado à direita; passos inteiros).
         let mut percent_f = percent as f32;
         widgets::accent_slider(
             ui,
@@ -546,16 +554,10 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             1.0,
             |v| format!("{:.0}%", v),
         );
-        ui.add_space(theme::GAP_SM);
-        widgets::toggle_switch(
-            ui,
-            tr(lang, "Microfone mudo"),
-            &mut muted,
-            Some(icons::mic),
-        );
+        ui.add_space(theme::S3);
+        widgets::switch_row(ui, tr(lang, "Mudo"), &mut muted, true);
         percent = percent_f.round() as u8;
 
-        // Escreve de volta no perfil sempre que mudar.
         let prof = app.ensure_mic_in_profile();
         if prof.percent != percent || prof.muted != muted {
             prof.percent = percent;
@@ -563,175 +565,229 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             app.save_config();
         }
 
-        ui.add_space(theme::GAP_MD);
-        ui.horizontal(|ui| {
-            if widgets::secondary_button(ui, tr(lang, "Ler do sistema")).clicked() {
-                if let Some((v, m)) = app.mic_current_state() {
-                    let prof = app.ensure_mic_in_profile();
-                    prof.percent = v;
-                    prof.muted = m;
-                    app.save_config();
-                }
-            }
-            if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
-                app.apply_mic_now(percent, muted);
-            }
-            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                    app.confirm_apply = true;
-                }
+        ui.add_space(theme::S3);
+        widgets::divider(ui);
+        egui::CollapsingHeader::new(tr(lang, "Detalhes técnicos"))
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.add_space(theme::S2);
+                widgets::desc(
+                    ui,
+                    tr(lang, "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset."),
+                );
+                ui.add_space(theme::S2);
+                widgets::desc(
+                    ui,
+                    tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)."),
+                );
             });
-        });
-        ui.add_space(theme::GAP_MD);
-        widgets::caption(
-            ui,
-            tr(lang, "Controle via endpoint de captura do Windows (família MMDevice — o mesmo caminho de COM que o programa oficial usa): volume/mute de captura, 100% reversível e sem registradores no headset."),
-        );
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
-            ui,
-            tr(lang, "O original também expõe Gain/Mute/Boost do mixer USB do dispositivo (caminho winmm); verificado: neste driver o mixer só tem os controles padrão (mute/volume), sem Gain/Boost do fabricante — o endpoint continua o caminho do app; o mixer fica como complemento na CLI (`micmix`)."),
-        );
     });
 }
 
 // ---------------------------------------------------------------------------
-// Configurações
+// S5 — Configurações
 // ---------------------------------------------------------------------------
 
 pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     let lang = app.lang;
     ui.set_width(w);
-    // Status do dispositivo.
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Dispositivo"));
-        ui.add_space(theme::GAP_SM);
-        ui.horizontal(|ui| {
-            let connected = app.device.is_some();
-            ui.label(
-                RichText::new(if connected {
-                    tr(lang, "Headset HG23 conectado (HID + filtro UAExt)")
-                } else {
-                    tr(lang, "Headset não encontrado")
-                })
-                .color(theme::TEXT),
-            );
-        });
-        if let Some(e) = &app.device_error {
-            ui.add_space(theme::GAP_XS);
-            widgets::caption(ui, tf!(tr(lang, "Detalhe: {}"), e));
-        }
-        if let Some(dev) = app.device.as_ref() {
-            if let Some(fe) = &dev.filter_error {
-                ui.add_space(theme::GAP_XS);
-                widgets::caption(ui, tf!(tr(lang, "Filtro: {}"), fe));
-            }
-        }
-        ui.add_space(theme::GAP_MD);
-        if widgets::secondary_button(ui, tr(lang, "Reconectar")).clicked() {
-            app.connect_device();
-            match app.device.is_some() {
-                true => app.set_status(tr(lang, "Dispositivo reconectado."), StatusKind::Ok),
-                false => app.set_status(
-                    tf!(
-                        tr(lang, "Ainda não encontrado: {}"),
-                        app.device_error.clone().unwrap_or_default()
-                    ),
-                    StatusKind::Error,
-                ),
-            }
-        }
-    });
+    widgets::page_header(
+        ui,
+        tr(lang, "Configurações"),
+        tr(lang, "Dispositivo, idioma e informações do aplicativo."),
+    );
 
+    // Card: dispositivo.
+    let connected = app.device.is_some();
+    let p = theme::pal();
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            widgets::status_dot(
+                ui,
+                if connected { p.success } else { p.danger },
+            );
+            ui.add_space(theme::S2);
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new(if connected {
+                        tr(lang, "Headset HG23 conectado")
+                    } else {
+                        tr(lang, "Headset não encontrado")
+                    })
+                    .strong()
+                    .size(theme::T_BODY)
+                    .color(p.text_primary),
+                );
+                let sub = if let Some(e) = &app.device_error {
+                    tf!(tr(lang, "Detalhe: {}"), e)
+                } else {
+                    tr(lang, "HID + filtro UAExt").to_string()
+                };
+                ui.label(
+                    RichText::new(sub)
+                        .size(theme::T_META)
+                        .color(p.text_tertiary),
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                if widgets::secondary_button(ui, tr(lang, "Reconectar")).clicked() {
+                    app.connect_device();
+                    match app.device.is_some() {
+                        true => app.set_status(tr(lang, "Dispositivo reconectado."), StatusKind::Ok),
+                        false => app.set_status(
+                            tf!(
+                                tr(lang, "Ainda não encontrado: {}"),
+                                app.device_error.clone().unwrap_or_default()
+                            ),
+                            StatusKind::Error,
+                        ),
+                    }
+                }
+            });
+        });
+    });
     ui.add_space(theme::CARD_GAP);
 
-    // Idioma.
+    // Card: idioma (chips com nomes nativos).
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Idioma"));
-        ui.add_space(theme::GAP_SM);
-        // 10 línguas (paridade com o programa original); nomes nativos,
-        // pills com largura por conteúdo em linha quebrável.
+        ui.add_space(theme::S3);
         ui.horizontal_wrapped(|ui| {
-            for lang_opt in Lang::ALL {
+            for lang_opt in crate::i18n::Lang::ALL {
                 let active = app.lang == lang_opt;
-                let variant = if active {
-                    widgets::BtnVariant::Primary
-                } else {
-                    widgets::BtnVariant::Secondary
-                };
-                let resp = widgets::semantic_button(
-                    ui,
-                    lang_opt.native_name(),
-                    variant,
-                    None,
-                    theme::BTN_H,
-                    theme::T_BODY,
-                    true,
-                );
-                if resp.clicked() && !active {
+                if widgets::chip_option(ui, lang_opt.native_name(), active) && !active {
                     app.lang = lang_opt;
                     app.save_config();
                     app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);
                 }
+                ui.add_space(theme::S2);
             }
         });
     });
-
     ui.add_space(theme::CARD_GAP);
 
-    // Sobre / RGB.
+    // Card: tema (dark/light do redesign).
+    widgets::card(ui, |ui| {
+        widgets::section_title(ui, tr(lang, "Tema"));
+        ui.add_space(theme::S3);
+        ui.horizontal(|ui| {
+            for (t, label) in [
+                (crate::theme::Theme::Dark, tr(lang, "Escuro")),
+                (crate::theme::Theme::Light, tr(lang, "Claro")),
+            ] {
+                let active = app.theme == t;
+                if widgets::chip_option(ui, label, active) && !active {
+                    app.theme = t;
+                    app.save_config();
+                }
+                ui.add_space(theme::S2);
+            }
+        });
+    });
+    ui.add_space(theme::CARD_GAP);
+
+    // Card: sobre.
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Sobre"));
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
+        ui.add_space(theme::S3);
+        widgets::desc(
             ui,
             tr(lang, "FOHCC — Fantech Octane HG23 Control Center — controle de áudio sem firmware modificado; reconstrução independente."),
         );
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
+        ui.add_space(theme::S3);
+        widgets::meta(
             ui,
             tr(lang, "RGB: os LEDs deste firmware não são controláveis por software (espaço de registradores MCU vazio, inclusive para a DLL oficial); o liga/desliga do LED é por botão físico do headset. Por isso não há página de iluminação."),
         );
-        ui.add_space(theme::GAP_SM);
-        widgets::caption(
+        ui.add_space(theme::S3);
+        widgets::meta(
             ui,
             tf!(tr(lang, "Versão do app: {}."), env!("CARGO_PKG_VERSION")),
         );
     });
+}
 
-    ui.add_space(theme::CARD_GAP);
+// ---------------------------------------------------------------------------
+// Action bar sticky (S2/S3/S4) — dispatcher chamado pelo chrome em lib.rs.
+// ---------------------------------------------------------------------------
 
-    // Atalhos.
-    widgets::card(ui, |ui| {
-        widgets::section_title(ui, tr(lang, "Atalhos de teclado"));
-        ui.add_space(theme::GAP_SM);
-        for (combo, desc) in [
-            ("Ctrl+1..5", "Alternar entre páginas"),
-            ("Ctrl+Alt+1..5", "Trocar de página em segundo plano"),
-            ("Ctrl+S", "Salvar perfil"),
-            ("Ctrl+Enter", "Aplicar no dispositivo"),
-            ("Ctrl+Z", "Desfazer última aplicação"),
-        ] {
-            ui.horizontal(|ui| {
-                // Coluna fixa para o combo (alinha as descrições à direita).
-                ui.allocate_ui_with_layout(
-                    Vec2::new(120.0, 22.0),
-                    egui::Layout::left_to_right(Align::Center),
-                    |ui| {
-                        ui.label(
-                            RichText::new(combo)
-                                .monospace()
-                                .color(theme::ACCENT)
-                                .size(theme::T_MONO),
-                        );
-                    },
-                );
-                ui.label(
-                    RichText::new(tr(lang, desc))
-                        .color(theme::TEXT_VARIANT)
-                        .size(theme::T_BODY),
-                );
-            });
-        }
+pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
+    let lang = app.lang;
+    let p = theme::pal();
+    // wrapped: o hint pode ocupar 2 linhas (design S4) em vez de vazar
+    // sob os botões quando a largura apertada.
+    ui.horizontal_wrapped(|ui| {
+        ui.add_space(theme::S4);
+        let hint = match page {
+            Page::Eq => {
+                let bands = &app.current().eq.bands_db;
+                if bands.iter().all(|b| *b == 0.0) {
+                    tr(lang, "Resposta flat = nenhuma banda reforçada ou cortada.")
+                } else {
+                    tr(lang, "Curva personalizada — aplique para gravar no headset.")
+                }
+            }
+            Page::Espacial => tr(lang, "Alterações valem para a sessão ativa do dispositivo."),
+            Page::Mic => tr(lang, "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware."),
+            _ => "",
+        };
+        ui.label(
+            RichText::new(hint)
+                .size(theme::T_META)
+                .color(p.text_tertiary),
+        );
+        // rtl: primeiro adicionado fica à direita (primária por último à esquerda?
+        // ordem de adição: Apply, secundários — na tela a primária fica à direita).
+        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+            ui.add_space(theme::S4);
+            match page {
+                Page::Eq => {
+                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                        app.confirm_apply = true;
+                    }
+                    if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
+                        app.read_device_eq_into_profile();
+                    }
+                    if widgets::secondary_button(ui, "Flat (0 dB)").clicked() {
+                        for b in app.current_mut().eq.bands_db.iter_mut() {
+                            *b = 0.0;
+                        }
+                        app.save_config();
+                    }
+                }
+                Page::Espacial => {
+                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                        app.confirm_apply = true;
+                    }
+                }
+                Page::Mic => {
+                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                        app.confirm_apply = true;
+                    }
+                    if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
+                        let (percent, muted) = match app.current().mic {
+                            Some(m) => (m.percent, m.muted),
+                            None => (80, false),
+                        };
+                        app.apply_mic_now(percent, muted);
+                    }
+                    if widgets::secondary_button(ui, tr(lang, "Ler do sistema")).clicked() {
+                        if let Some((v, m)) = app.mic_current_state() {
+                            let prof = app.ensure_mic_in_profile();
+                            prof.percent = v;
+                            prof.muted = m;
+                            app.save_config();
+                        }
+                    }
+                }
+                _ => {}
+            }
+        });
     });
+    // Borda superior sutil.
+    let r = ui.max_rect();
+    ui.painter().line_segment(
+        [egui::pos2(r.left(), r.top() + 0.5), egui::pos2(r.right(), r.top() + 0.5)],
+        egui::Stroke::new(1.0, p.border_subtle),
+    );
 }

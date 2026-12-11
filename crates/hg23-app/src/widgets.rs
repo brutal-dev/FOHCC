@@ -1,18 +1,25 @@
-//! Widgets compartilhados (minimalistas, tema vermelho/preto) do app HG23.
+//! Widgets compartilhados do "Redesign v1" (handoff Figma "Components").
 //!
-//! Helpers pequenos para manter as páginas limpas: cards arredondados,
-//! botões primário/ghost, linhas de switch, títulos de seção e o slider de
-//! destaque do EQ (trilho vermelho).
+//! Hierarquia de ação: 1 botão primário por seção (`btn/Primary`),
+//! secundários `btn/Secondary`, terciários `btn/Quiet`, destrutivos
+//! `btn/Danger`. Chips (tag informativo / option seleção única), switch
+//! 44×24, slider com knob centrado na borda do fill, banner de capacidade,
+//! action bar sticky e status bar. Estados: hover clareia, pressed escurece
+//! (+1px no texto), disabled opacidade 45%.
 
 use eframe::egui::{self, Align, Align2, Color32, RichText, Vec2};
 
 use crate::theme;
 
-/// Um card arredondado (superfície container + padding) envolvendo `add`.
+// ---- Superfícies -----------------------------------------------------------
+
+/// Card: superfície card + borda sutil + raio 12 + padding 24.
 pub fn card(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let p = theme::pal();
     let frame = egui::Frame::group(ui.style())
-        .fill(theme::SURFACE_CONTAINER)
-        .corner_radius(theme::RADIUS_CARD)
+        .fill(p.surface_card)
+        .stroke(egui::Stroke::new(1.0, p.border_subtle))
+        .corner_radius(theme::R_LG)
         .inner_margin(theme::CARD_PAD);
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -20,46 +27,100 @@ pub fn card(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
-/// Título de seção (texto forte, cor de texto).
+/// Banner de capacidade (dot colorido + texto meta sobre elevated).
+pub fn banner(ui: &mut egui::Ui, dot: Color32, text: impl Into<String>) {
+    let p = theme::pal();
+    let frame = egui::Frame::group(ui.style())
+        .fill(p.surface_elevated)
+        .stroke(egui::Stroke::new(1.0, p.border_subtle))
+        .corner_radius(theme::R_MD)
+        .inner_margin(egui::Margin::symmetric(theme::S4 as i8, theme::S3 as i8));
+    frame.show(ui, |ui| {
+        ui.horizontal(|ui| {
+            status_dot(ui, dot);
+            ui.add_space(theme::S2);
+            ui.label(RichText::new(text.into()).size(theme::T_META).color(p.text_secondary));
+        });
+    });
+}
+
+/// Título de card (título 20 forte).
 pub fn section_title(ui: &mut egui::Ui, text: impl Into<String>) {
+    let p = theme::pal();
     ui.label(
         RichText::new(text)
             .strong()
-            .size(theme::T_SECTION)
-            .color(theme::TEXT),
+            .size(theme::T_TITLE)
+            .color(p.text_primary),
     );
-    ui.add_space(theme::GAP_SM);
 }
 
-/// Texto de apoio (secundário, menor).
-pub fn caption(ui: &mut egui::Ui, text: impl Into<String>) {
+/// Descrição de card (corpo secundário).
+pub fn desc(ui: &mut egui::Ui, text: impl Into<String>) {
+    let p = theme::pal();
     ui.label(
-        RichText::new(text)
-            .size(theme::T_SMALL)
-            .color(theme::TEXT_VARIANT),
+        RichText::new(text.into())
+            .size(theme::T_BODY)
+            .color(p.text_secondary),
     );
 }
 
-// ---- Botões semânticos ----------------------------------------------------
-//
-// Um único desenho (`semantic_button`) para todas as variantes de cor, com
-// altura, padding horizontal e largura mínima uniformes. O feedback de estado
-// é pintado à mão: hover clareia a base, pressionado escurece e desloca o
-// texto 1px (efeito "on-click").
+/// Texto meta (12, terciário) — notas de rodapé de card e helpers.
+pub fn meta(ui: &mut egui::Ui, text: impl Into<String>) {
+    let p = theme::pal();
+    ui.label(
+        RichText::new(text.into())
+            .size(theme::T_META)
+            .color(p.text_tertiary),
+    );
+}
+
+/// Cabeçalho de página: display 28 forte + lede (corpo secundário).
+pub fn page_header(ui: &mut egui::Ui, title: impl Into<String>, lede: impl Into<String>) {
+    let p = theme::pal();
+    ui.label(
+        RichText::new(title.into())
+            .strong()
+            .size(theme::T_DISPLAY)
+            .color(p.text_primary),
+    );
+    ui.add_space(theme::S2);
+    ui.label(
+        RichText::new(lede.into())
+            .size(theme::T_BODY)
+            .color(p.text_secondary),
+    );
+    ui.add_space(theme::S5);
+}
+
+/// Separador horizontal sutil (1px).
+pub fn divider(ui: &mut egui::Ui) {
+    let p = theme::pal();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), egui::Sense::hover());
+    ui.painter().rect_filled(rect, 0.0, p.border_subtle);
+    ui.add_space(theme::S3);
+}
+
+/// Ponto de status colorido (8px).
+pub fn status_dot(ui: &mut egui::Ui, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
+    ui.painter()
+        .circle(rect.center(), 4.0, color, egui::Stroke::NONE);
+}
+
+// ---- Botões -----------------------------------------------------------------
 
 /// Variantes semânticas de botão (a cor carrega o significado da ação).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BtnVariant {
-    /// Ação principal (preenchido com a cor da marca).
+    /// Ação principal (preenchido com o acento).
     Primary,
-    /// Ação neutra (superfície de container).
+    /// Ação neutra (superfície elevated + borda sutil).
     Secondary,
-    /// Ação secundária (só contorno).
-    Ghost,
-    /// Ação destrutiva (cor de erro).
+    /// Ação terciária (texto sobre transparente).
+    Quiet,
+    /// Ação destrutiva (texto na cor de erro).
     Danger,
-    /// Chrome da topbar (discreto e compacto).
-    Chrome,
 }
 
 fn mix(c: Color32, target: Color32, f: f32) -> Color32 {
@@ -70,105 +131,103 @@ fn mix(c: Color32, target: Color32, f: f32) -> Color32 {
     )
 }
 
-fn lighten(c: Color32, f: f32) -> Color32 {
-    mix(c, Color32::from_rgb(255, 255, 255), f)
-}
-
-fn darken(c: Color32, f: f32) -> Color32 {
-    mix(c, Color32::from_rgb(0, 0, 0), f)
-}
-
 fn with_alpha(c: Color32, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
 }
 
+/// Opacidade de disabled (45% no handoff).
+const DISABLED_ALPHA: u8 = 115;
+
 impl BtnVariant {
-    /// `(fill, texto, contorno)` para o estado `(hover, pressed)`.
-    fn palette(self, hovered: bool, pressed: bool) -> (Color32, Color32, Option<Color32>) {
+    /// `(fill, texto, contorno, alpha)` para o estado `(hover, pressed)`.
+    fn palette(self, hovered: bool, pressed: bool) -> (Color32, Color32, Option<Color32>, u8) {
+        let p = theme::pal();
         match self {
             BtnVariant::Primary => {
                 let fill = if pressed {
-                    darken(theme::PRIMARY, 0.18)
+                    p.accent_pressed
                 } else if hovered {
-                    lighten(theme::PRIMARY, 0.10)
+                    p.accent_hover
                 } else {
-                    theme::PRIMARY
+                    p.accent
                 };
-                (fill, theme::ON_PRIMARY, None)
+                (fill, p.on_accent, None, 255)
             }
             BtnVariant::Secondary => {
                 let fill = if pressed {
-                    darken(theme::SURFACE_HIGH, 0.18)
+                    mix(p.surface_elevated, p.surface_base, 0.25)
                 } else if hovered {
-                    theme::SURFACE_HIGHEST
+                    p.surface_card
                 } else {
-                    theme::SURFACE_HIGH
+                    p.surface_elevated
                 };
-                (fill, theme::TEXT, None)
+                (fill, p.text_primary, Some(p.border_subtle), 255)
             }
-            BtnVariant::Ghost => {
-                let fill = if pressed {
-                    with_alpha(theme::PRIMARY, 56)
-                } else if hovered {
-                    with_alpha(theme::PRIMARY, 32)
+            BtnVariant::Quiet => {
+                let fill = if hovered || pressed {
+                    p.surface_elevated
                 } else {
                     Color32::TRANSPARENT
                 };
-                (fill, theme::PRIMARY, Some(theme::PRIMARY))
+                let txt = if hovered || pressed {
+                    p.text_primary
+                } else {
+                    p.text_secondary
+                };
+                (fill, txt, None, 255)
             }
             BtnVariant::Danger => {
-                let fill = if pressed {
-                    with_alpha(theme::ERROR, 56)
-                } else if hovered {
-                    with_alpha(theme::ERROR, 32)
+                let fill = if hovered || pressed {
+                    with_alpha(p.danger, 32)
                 } else {
                     Color32::TRANSPARENT
                 };
-                (fill, theme::ERROR, Some(theme::ERROR))
-            }
-            BtnVariant::Chrome => {
-                let fill = if pressed {
-                    darken(theme::SURFACE_LOW, 0.20)
-                } else if hovered {
-                    theme::SURFACE_HIGH
-                } else {
-                    theme::SURFACE_LOW
-                };
-                (fill, theme::TEXT_VARIANT, None)
+                (fill, p.danger, None, 255)
             }
         }
     }
 }
 
-/// Núcleo semântico de botão: altura e padding uniformes, largura por
-/// conteúdo com mínimo (`MIN_W`) ou fixa; hover/pressed pintados à mão.
+/// Núcleo semântico: altura/padding uniformes, largura por conteúdo (mínimo)
+/// ou fixa; hover/pressed pintados à mão; disabled a 45% sem interação.
 pub fn semantic_button(
     ui: &mut egui::Ui,
     text: &str,
     variant: BtnVariant,
     width: Option<f32>,
-    height: f32,
-    font: f32,
-    strong: bool,
+    enabled: bool,
 ) -> egui::Response {
     const PAD_X: f32 = 16.0;
-    const MIN_W: f32 = 96.0;
+    const MIN_W: f32 = 64.0;
     let galley = ui.ctx().fonts_mut(|f| {
         f.layout_no_wrap(
             text.to_string(),
-            egui::FontId::proportional(font),
+            egui::FontId::proportional(theme::T_BODY),
             Color32::WHITE,
         )
     });
-    // Margem extra para o peso bold (medição aproximada).
-    let bold_pad = if strong { 2.0 } else { 0.0 };
-    let w = width.unwrap_or((galley.size().x + 2.0 * PAD_X + bold_pad).max(MIN_W));
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, height), egui::Sense::click());
-    let pressed = resp.is_pointer_button_down_on();
-    let (fill, text_col, stroke) = variant.palette(resp.hovered(), pressed);
+    let w = width.unwrap_or((galley.size().x + 2.0 * PAD_X).max(MIN_W));
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::BTN_H), sense);
+    let pressed = enabled && resp.is_pointer_button_down_on();
+    let (fill, text_col, stroke, alpha) = variant.palette(resp.hovered() && enabled, pressed);
+    let fill = if enabled { fill } else { with_alpha(fill, DISABLED_ALPHA) };
+    let text_col = if enabled { text_col } else { with_alpha(text_col, DISABLED_ALPHA) };
+    let stroke = stroke.map(|s| {
+        if enabled {
+            s
+        } else {
+            with_alpha(s, DISABLED_ALPHA)
+        }
+    });
+    let _ = alpha;
     ui.painter().rect(
         rect,
-        egui::CornerRadius::same(theme::RADIUS_INPUT as u8),
+        egui::CornerRadius::same(theme::R_MD as u8),
         fill,
         egui::Stroke::new(1.0, stroke.unwrap_or(Color32::TRANSPARENT)),
         egui::StrokeKind::Inside,
@@ -177,174 +236,183 @@ pub fn semantic_button(
     if pressed {
         center.y += 1.0; // feedback "on-click"
     }
-    ui.painter()
-        .galley(center - galley.size() / 2.0, galley, text_col);
+    // Override do texto: `Painter::galley` trata a cor como fallback (o
+    // galley vem medido com branco); sem override o texto sairia branco.
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        center - galley.size() / 2.0,
+        galley,
+        text_col,
+    ));
+    if !enabled {
+        // Nunca reporta clique quando desabilitado.
+        return resp;
+    }
     resp
 }
 
-/// Ação principal: preenchido com a cor da marca, texto branco quente.
+/// Ação principal (preenchida com o acento).
 pub fn primary_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Primary,
-        None,
-        theme::BTN_H,
-        theme::T_BODY,
-        true,
-    )
+    semantic_button(ui, &t, BtnVariant::Primary, None, true)
 }
 
-/// Ação neutra (superfície de container, texto de corpo).
+/// Ação neutra (elevated + borda sutil).
 pub fn secondary_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Secondary,
-        None,
-        theme::BTN_H,
-        theme::T_BODY,
-        false,
-    )
+    semantic_button(ui, &t, BtnVariant::Secondary, None, true)
 }
 
-/// Ação secundária: contorno na cor primária.
-pub fn ghost_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+/// Ação terciária (texto sobre transparente).
+pub fn quiet_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Ghost,
-        None,
-        theme::BTN_H,
-        theme::T_BODY,
-        true,
-    )
+    semantic_button(ui, &t, BtnVariant::Quiet, None, true)
 }
 
-/// Ação destrutiva: contorno e texto na cor de erro.
+/// Ação destrutiva (texto na cor de erro).
 pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Danger,
-        None,
-        theme::BTN_H,
-        theme::T_BODY,
-        true,
-    )
+    semantic_button(ui, &t, BtnVariant::Danger, None, true)
 }
 
-/// Botão compacto de largura fixa — para acrescentar ações numa linha cujo
-/// controle principal se expande (ex.: "Procurar…" ao lado de um campo).
-pub fn fixed_button(ui: &mut egui::Ui, text: impl Into<String>, width: f32) -> egui::Response {
-    let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Secondary,
-        Some(width),
-        theme::BTN_H,
-        theme::T_BODY,
-        false,
-    )
-}
+// ---- Chips e badges ---------------------------------------------------------
 
-/// Botão compacto de menu (topbar): Salvar/Carregar/Sobre como no original.
-pub fn menu_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
-    let t = text.into();
-    semantic_button(
-        ui,
-        &t,
-        BtnVariant::Chrome,
-        None,
-        28.0,
-        theme::T_SMALL,
-        false,
-    )
-}
-
-/// Campo de formulário com padrão semântico: **rótulo em cima** (texto
-/// variante), **controle abaixo** preenchendo a largura, e espaçamento
-/// consistente (`GAP_MD`) antes do próximo bloco. Usado nos cards de
-/// edição (Perfis) para alinhar campos e evitar overflow horizontal.
-pub fn field(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
-    ui.label(
-        RichText::new(label)
-            .size(theme::T_BODY)
-            .color(theme::TEXT_VARIANT),
+/// Chip de opção (seleção única, `aria-pressed` no handoff): 32px, raio 8,
+/// meta forte; ativo = preenchido com o acento. Retorna `true` se clicado.
+pub fn chip_option(ui: &mut egui::Ui, text: &str, active: bool) -> bool {
+    let p = theme::pal();
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_META),
+            Color32::WHITE,
+        )
+    });
+    let w = galley.size().x + 2.0 * 12.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::CHIP_H), egui::Sense::click());
+    let pressed = resp.is_pointer_button_down_on();
+    let (fill, txt) = if active {
+        (
+            if pressed { p.accent_pressed } else { p.accent },
+            p.on_accent,
+        )
+    } else {
+        (
+            if resp.hovered() { p.surface_card } else { p.surface_elevated },
+            if resp.hovered() { p.text_primary } else { p.text_secondary },
+        )
+    };
+    let stroke = if active { p.accent } else { p.border_subtle };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(theme::R_MD as u8),
+        fill,
+        egui::Stroke::new(1.0, stroke),
+        egui::StrokeKind::Inside,
     );
-    ui.add_space(theme::GAP_XS);
-    ui.horizontal(|ui| add(ui));
-    ui.add_space(theme::GAP_MD);
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        rect.center() - galley.size() / 2.0,
+        galley,
+        txt,
+    ));
+    resp.clicked()
 }
 
-/// Interruptor liga/desliga clássico (trilho + knob deslizante) com ícone
-/// opcional à esquerda do rótulo. O estado LIGADO pinta o trilho no vermelho
-/// da marca com o knob à direita; DESLIGADO o trilho escuro com contorno
-/// visível e o knob à esquerda. Retorna `true` se mudou neste frame.
-pub fn toggle_switch(
-    ui: &mut egui::Ui,
-    label: &str,
-    value: &mut bool,
-    icon: Option<fn(&egui::Painter, egui::Rect, Color32)>,
-) -> bool {
+/// Tag informativo (não interativo): pill 22px, borda sutil, texto
+/// secundário; `success=true` pinta borda/texto de sucesso (badge "ativo").
+pub fn chip_tag(ui: &mut egui::Ui, text: &str, success: bool) {
+    let p = theme::pal();
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_META),
+            Color32::WHITE,
+        )
+    });
+    let w = galley.size().x + 2.0 * 8.0;
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, theme::BADGE_H), egui::Sense::hover());
+    let (border, txt) = if success {
+        (p.success, p.success)
+    } else {
+        (p.border_subtle, p.text_secondary)
+    };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(255),
+        p.surface_card,
+        egui::Stroke::new(1.0, border),
+        egui::StrokeKind::Inside,
+    );
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        rect.center() - galley.size() / 2.0,
+        galley,
+        txt,
+    ));
+}
+
+// ---- Switch -----------------------------------------------------------------
+
+/// Switch 44×24 (knob 18, pill): on = acento; off = elevated + borda sutil;
+/// disabled dessaturado. Retorna `true` se mudou neste frame.
+pub fn switch(ui: &mut egui::Ui, value: &mut bool, enabled: bool) -> bool {
+    let p = theme::pal();
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(theme::SWITCH_W, theme::SWITCH_H),
+        if enabled {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
+    );
+    let rounding = egui::CornerRadius::same(255);
+    let (fill, border, knob) = if !enabled {
+        (
+            mix(if *value { p.accent } else { p.surface_elevated }, p.surface_base, 0.55),
+            mix(p.border_subtle, p.surface_base, 0.55),
+            mix(p.knob, p.surface_base, 0.45),
+        )
+    } else if *value {
+        (p.accent, p.accent, p.knob)
+    } else {
+        (p.surface_elevated, p.border_subtle, p.knob)
+    };
+    ui.painter().rect(rect, rounding, fill, egui::Stroke::new(1.0, border), egui::StrokeKind::Inside);
+    let k = theme::SWITCH_KNOB;
+    let cx = if *value {
+        rect.right() - 2.0 - k / 2.0
+    } else {
+        rect.left() + 2.0 + k / 2.0
+    };
+    ui.painter()
+        .circle(egui::pos2(cx, rect.center().y), k / 2.0, knob, egui::Stroke::NONE);
+    if enabled && resp.clicked() {
+        *value = !*value;
+        return true;
+    }
+    false
+}
+
+/// Linha switch: rótulo à esquerda (corpo), switch à direita.
+pub fn switch_row(ui: &mut egui::Ui, label: &str, value: &mut bool, enabled: bool) -> bool {
+    let p = theme::pal();
     let mut changed = false;
     ui.horizontal(|ui| {
-        if let Some(f) = icon {
-            let (ir, _) =
-                ui.allocate_exact_size(egui::Vec2::splat(theme::ICON_SIZE), egui::Sense::hover());
-            f(
-                &ui.painter(),
-                ir,
-                if *value { theme::ACCENT } else { theme::TEXT_VARIANT },
-            );
-            ui.add_space(theme::GAP_SM);
-        }
-        ui.label(RichText::new(label).size(theme::T_BODY).color(theme::TEXT));
+        ui.label(
+            RichText::new(label)
+                .size(theme::T_BODY)
+                .color(if enabled { p.text_primary } else { p.text_tertiary }),
+        );
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            let (rect, resp) =
-                ui.allocate_exact_size(egui::Vec2::new(38.0, 20.0), egui::Sense::click());
-            let rounding = egui::CornerRadius::same(10);
-            if *value {
-                ui.painter().rect_filled(rect, rounding, theme::PRIMARY);
-            } else {
-                ui.painter().rect_filled(rect, rounding, theme::SURFACE_HIGHEST);
-                ui.painter().rect_stroke(
-                    rect,
-                    rounding,
-                    egui::Stroke::new(1.0, theme::OUTLINE),
-                    egui::StrokeKind::Inside,
-                );
-            }
-            let knob_x = if *value { rect.right() - 10.0 } else { rect.left() + 10.0 };
-            ui.painter()
-                .circle(egui::pos2(knob_x, rect.center().y), 7.0, theme::ON_PRIMARY, egui::Stroke::NONE);
-            if resp.clicked() {
-                *value = !*value;
-                changed = true;
-            }
+            changed = switch(ui, value, enabled);
         });
     });
     changed
 }
 
-/// Um ponto de status colorido (OK/erro/info).
-pub fn status_dot(ui: &mut egui::Ui, color: Color32) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
-    ui.painter()
-        .circle(rect.center(), 5.0, color, egui::Stroke::NONE);
-}
+// ---- Slider -----------------------------------------------------------------
 
-/// Slider de destaque (EQ/volume), desenhado à mão para controle total do
-/// layout: `[rótulo 72 px | trilho flexível | valor 76 px]` com espaçamento
-/// semântico (`GAP_SM`) entre colunas. Trilho vermelho com preenchimento
-/// trailing e knob branco (mesma linguagem do `toggle_switch`). `step` > 0.0
-/// quantiza o arrasto (ex.: volume em passos inteiros); `fmt` formata o valor
-/// exibido (ex.: "+5.0 dB" / "80%") — leitura única, sem valor duplicado.
+/// Slider do design: `[rótulo 72 | trilho flex | valor 64]`; trilho 10px
+/// pill (elevated) com fill no acento e knob 16px branco centrado na borda
+/// do fill. `step` quantiza; `fmt` formata o valor (leitura única à direita).
 pub fn accent_slider(
     ui: &mut egui::Ui,
     label: &str,
@@ -353,63 +421,58 @@ pub fn accent_slider(
     step: f32,
     fmt: impl Fn(f32) -> String,
 ) -> bool {
-    const LABEL_COL: f32 = 72.0;
-    const VALUE_COL: f32 = 76.0;
-    const GAP: f32 = 8.0;
-    const ROW_H: f32 = 22.0;
+    const GAP: f32 = 12.0;
+    const ROW_H: f32 = 24.0;
 
+    let p = theme::pal();
     let total = ui.available_width();
-    let track_w = (total - LABEL_COL - VALUE_COL - 2.0 * GAP).max(40.0);
+    let track_w =
+        (total - theme::SLIDER_LABEL_W - theme::SLIDER_VALUE_W - 2.0 * GAP).max(40.0);
     let mut changed = false;
 
     ui.horizontal(|ui| {
-        // Espaçamento explícito entre as três colunas: o layout horizontal
-        // insere `item_spacing` entre itens automaticamente — sem fixá-lo,
-        // a linha reporta largura > disponível e o pai expande (feedback).
-        ui.spacing_mut().item_spacing = egui::Vec2::new(GAP, 0.0);
-        // Coluna de rótulo (largura fixa; alinha as linhas do card).
-        let (label_rect, _) =
-            ui.allocate_exact_size(Vec2::new(LABEL_COL, ROW_H), egui::Sense::hover());
+        // Espaçamento explícito entre as três colunas (evita feedback de
+        // largura com `item_spacing` automático do layout horizontal).
+        ui.spacing_mut().item_spacing = Vec2::new(GAP, 0.0);
+        let (label_rect, _) = ui.allocate_exact_size(
+            Vec2::new(theme::SLIDER_LABEL_W, ROW_H),
+            egui::Sense::hover(),
+        );
         ui.painter().text(
             egui::pos2(label_rect.left(), label_rect.center().y),
             Align2::LEFT_CENTER,
             label,
-            egui::FontId::proportional(theme::T_BODY),
-            theme::TEXT_VARIANT,
+            egui::FontId::proportional(theme::T_META),
+            p.text_secondary,
         );
 
-        // Trilho: clique/arraste definem o valor.
-        let (track, resp) =
-            ui.allocate_exact_size(Vec2::new(track_w, ROW_H), egui::Sense::click_and_drag());
-        let rounding = egui::CornerRadius::same(10);
-        ui.painter()
-            .rect_filled(track, rounding, theme::SURFACE_HIGHEST);
+        let (track, resp) = ui.allocate_exact_size(Vec2::new(track_w, ROW_H), egui::Sense::click_and_drag());
+        let mid = egui::pos2(track.center().x, track.center().y);
+        let rail =
+            egui::Rect::from_center_size(mid, Vec2::new(track_w, theme::TRACK_H));
+        let rounding = egui::CornerRadius::same(255);
+        ui.painter().rect_filled(rail, rounding, p.surface_elevated);
         let (min, max) = (*range.start(), *range.end());
         let t = ((*value - min) / (max - min)).clamp(0.0, 1.0);
-        let knob_x = track.left() + t * track.width();
+        let knob_x = rail.left() + t * rail.width();
         if t > 0.0 {
             let fill = egui::Rect::from_min_max(
-                egui::pos2(track.left(), track.top()),
-                egui::pos2(knob_x, track.bottom()),
+                egui::pos2(rail.left(), rail.top()),
+                egui::pos2(knob_x, rail.bottom()),
             );
-            // Cantos esquerdos arredondados; direitos retos (encaixam no knob).
-            let fill_round = egui::CornerRadius {
-                nw: 10,
-                sw: 10,
-                ne: 0,
-                se: 0,
-            };
-            ui.painter().rect_filled(fill, fill_round, theme::PRIMARY);
+            ui.painter().rect_filled(fill, rounding, p.accent);
         }
+        // Knob centrado na borda do fill (correção do rascunho): anel sutil
+        // escuro para separação sobre o fill.
         ui.painter().circle(
-            egui::pos2(knob_x, track.center().y),
-            7.0,
-            theme::ON_PRIMARY,
-            egui::Stroke::NONE,
+            egui::pos2(knob_x, mid.y),
+            theme::SLIDER_KNOB / 2.0,
+            p.knob,
+            egui::Stroke::new(1.0, with_alpha(Color32::BLACK, 46)),
         );
         if resp.clicked() || resp.dragged() {
-            if let Some(p) = resp.interact_pointer_pos() {
-                let tt = ((p.x - track.left()) / track.width()).clamp(0.0, 1.0);
+            if let Some(ptr) = resp.interact_pointer_pos() {
+                let tt = ((ptr.x - rail.left()) / rail.width()).clamp(0.0, 1.0);
                 let mut v = min + tt * (max - min);
                 if step > 0.0 {
                     v = (v / step).round() * step;
@@ -422,16 +485,35 @@ pub fn accent_slider(
             }
         }
 
-        // Coluna de valor (largura fixa, texto à direita).
-        let (value_rect, _) =
-            ui.allocate_exact_size(Vec2::new(VALUE_COL, ROW_H), egui::Sense::hover());
+        let (value_rect, _) = ui.allocate_exact_size(
+            Vec2::new(theme::SLIDER_VALUE_W, ROW_H),
+            egui::Sense::hover(),
+        );
         ui.painter().text(
             egui::pos2(value_rect.right(), value_rect.center().y),
             Align2::RIGHT_CENTER,
             fmt(*value),
             egui::FontId::proportional(theme::T_BODY),
-            theme::TEXT,
+            p.text_primary,
         );
     });
     changed
 }
+
+// ---- Campo ------------------------------------------------------------------
+
+/// Campo de formulário: rótulo visível sempre (meta forte secundário em
+/// cima), controle abaixo preenchendo a largura; bloco com respiro semântico.
+pub fn field(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let p = theme::pal();
+    ui.label(
+        RichText::new(label)
+            .strong()
+            .size(theme::T_META)
+            .color(p.text_secondary),
+    );
+    ui.add_space(theme::S2);
+    ui.horizontal(|ui| add(ui));
+    ui.add_space(theme::S4);
+}
+

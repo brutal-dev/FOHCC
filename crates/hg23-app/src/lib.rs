@@ -1,12 +1,11 @@
 //! # hg23-app — UI do controle do Fantech HG23 Octane
 //!
-//! egui/eframe com o tema **vermelho/preto** original (`theme.rs`),
-//! modernizado: vermelho da marca + branco quente sobre base quase preta,
-//! com a marca própria (disco vermelho + onda) na topbar e no ícone da janela.
-//! Navegação lateral de 5 páginas (`pages.rs`) com ícones vetoriais
-//! (`icons.rs`): Perfis, Equalizador, Espacial (7.1/efeito), Microfone e
-//! Configurações. O estado e a lógica de dispositivo ficam em `app.rs`.
-//! UI bilíngue (pt-BR padrão / EN) via `i18n.rs`.
+//! egui/eframe com o design **Redesign v1** (handoff Figma "FOHCC / Semantic"):
+//! paletas dark/light em `theme.rs`, chrome de 48px (topbar sunken com
+//! monograma "FO"), sidebar 220px com pill ativa + barra de acento, status bar
+//! de 32px e action bar sticky por página. Navegação lateral de 5 páginas
+//! (`pages.rs`) com ícones vetoriais (`icons.rs`). O estado e a lógica de
+//! dispositivo ficam em `app.rs`. UI em 10 línguas via `i18n/`.
 //!
 //! Regra de segurança do projeto: **toda escrita no dispositivo passa por um
 //! diálogo de confirmação** e é reversível (EQ via estado anterior lido do
@@ -54,15 +53,6 @@ macro_rules! tf {
 /// compile-time para a topbar e o ícone da janela.
 const LOGO_RGBA: &[u8] = include_bytes!("../../../assets/logo.rgba");
 
-/// Textura do logo (carregada uma única vez pelo contexto).
-fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
-    let img = egui::ColorImage::from_rgba_unmultiplied(
-        [theme::LOGO_SIZE, theme::LOGO_SIZE],
-        LOGO_RGBA,
-    );
-    ctx.load_texture("hg23-logo", img, egui::TextureOptions::LINEAR)
-}
-
 /// Abre a janela do app.
 pub fn run() {
     let options = eframe::NativeOptions {
@@ -90,7 +80,7 @@ pub fn run() {
 
 impl eframe::App for Hg23App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        theme::apply(ui.ctx());
+        theme::apply(ui.ctx(), self.theme);
         self.handle_hotkeys(ui);
         self.poll_operations();
 
@@ -128,23 +118,35 @@ impl eframe::App for Hg23App {
         }
 
         top_bar(ui, self);
+        // Status bar primeiro: em BottomPanel a ordem de adição empilha de
+        // baixo para cima — a action bar (adicionada depois) fica acima dela.
         status_bar(ui, self);
+        if matches!(self.page, Page::Eq | Page::Espacial | Page::Mic) {
+            egui::Panel::bottom("actionbar")
+                .frame(
+                    egui::Frame::default()
+                        .fill(theme::pal().surface_base)
+                        .inner_margin(egui::Margin::ZERO),
+                )
+                .show(ui, |ui| pages::action_bar(self.page, ui, self));
+        }
 
         egui::Panel::left("sidebar")
             .resizable(false)
-            .exact_size(theme::SIDEBAR_WIDTH)
+            .exact_size(theme::SIDEBAR_W)
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            // Largura estável do conteúdo (panel - insets): âncora o layout
-            // das páginas ao chrome, evitando que widgetsderiving largura de
-            // `available_width()` dentro do ScrollArea realimentem o próprio
-            // crescimento (loop de feedback que dilatava as linhas).
-            let content_w = ui.available_width() - 2.0 * theme::INSET_X;
+            // Largura estável do conteúdo (panel - insets, teto do design):
+            // âncora o layout das páginas ao chrome, evitando que widgets
+            // derivados de `available_width()` dentro do ScrollArea
+            // realimentem o próprio crescimento (loop de feedback).
+            let content_w =
+                (ui.available_width() - 2.0 * theme::MAIN_PAD_X).min(theme::CONTENT_MAX);
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    ui.add_space(theme::INSET_X);
+                    ui.add_space(theme::MAIN_PAD_Y);
                     match self.page {
                         Page::Perfis => pages::page_perfis(ui, self, content_w),
                         Page::Eq => pages::page_eq(ui, self, content_w),
@@ -152,7 +154,7 @@ impl eframe::App for Hg23App {
                         Page::Mic => pages::page_mic(ui, self, content_w),
                         Page::Config => pages::page_config(ui, self, content_w),
                     }
-                    ui.add_space(theme::INSET_X);
+                    ui.add_space(theme::MAIN_PAD_Y);
                 });
         });
 
@@ -204,36 +206,55 @@ impl Hg23App {
 // ---------------------------------------------------------------------------
 
 fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
+    let p = theme::pal();
     egui::Panel::top("topbar")
-        .exact_size(theme::TOPBAR_HEIGHT)
+        .exact_size(theme::TOPBAR_H)
+        .frame(
+            egui::Frame::default()
+                .fill(p.surface_sunken)
+                .inner_margin(egui::Margin::ZERO),
+        )
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
-                ui.add_space(theme::INSET_X);
-                // Logo original (embutido) + marca.
-                ui.add(
-                    egui::Image::from_texture(&logo_texture(ui.ctx()))
-                        .fit_to_exact_size(egui::Vec2::splat(theme::LOGO_PX)),
+                ui.add_space(theme::S4);
+                // Monograma "FO": quadrado arredondado no acento (design).
+                let (rect, _) = ui.allocate_exact_size(
+                    egui::Vec2::splat(24.0),
+                    egui::Sense::hover(),
                 );
-                ui.add_space(theme::GAP_MD);
-                // Marca do projeto (FOHCC) + nome completo em variante.
+                ui.painter().rect(
+                    rect,
+                    egui::CornerRadius::same(theme::R_SM as u8),
+                    p.accent,
+                    egui::Stroke::NONE,
+                    egui::StrokeKind::Inside,
+                );
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "FO",
+                    egui::FontId::proportional(10.0),
+                    p.on_accent,
+                );
+                ui.add_space(theme::S3);
                 ui.label(
                     egui::RichText::new("FOHCC")
                         .strong()
-                        .size(theme::T_APP_TITLE)
-                        .color(theme::ACCENT),
+                        .size(theme::T_BODY)
+                        .color(p.text_primary),
                 );
                 ui.label(
                     egui::RichText::new("Fantech Octane HG23 Control Center")
-                        .size(theme::T_BODY)
-                        .color(theme::TEXT_VARIANT),
+                        .size(theme::T_META)
+                        .color(p.text_tertiary),
                 );
                 // Menu (como no original: Salvar / Carregar / Sobre).
-                ui.add_space(theme::GAP_MD);
-                if widgets::menu_button(ui, tr(app.lang, "Salvar")).clicked() {
+                ui.add_space(theme::S3);
+                if widgets::quiet_button(ui, tr(app.lang, "Salvar")).clicked() {
                     app.save_config();
                     app.set_status(tr(app.lang, "Perfil salvo."), StatusKind::Ok);
                 }
-                if widgets::menu_button(ui, tr(app.lang, "Carregar")).clicked() {
+                if widgets::quiet_button(ui, tr(app.lang, "Carregar")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -241,119 +262,133 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         app.import_profiles(&path.to_string_lossy());
                     }
                 }
-                if widgets::menu_button(ui, tr(app.lang, "Sobre")).clicked() {
+                if widgets::quiet_button(ui, tr(app.lang, "Sobre")).clicked() {
                     app.show_about = true;
                 }
-                // Página atual à direita (o indicador on/off do dispositivo
-                // vive somente no rodapé).
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::INSET_X);
-                    ui.label(
-                        egui::RichText::new(app.page.label(app.lang))
-                            .size(theme::T_BODY)
-                            .color(theme::TEXT_VARIANT),
-                    );
-                });
             });
+            // Borda inferior sutil.
+            let r = ui.max_rect();
+            ui.painter().line_segment(
+                [egui::pos2(r.left(), r.bottom() - 0.5), egui::pos2(r.right(), r.bottom() - 0.5)],
+                egui::Stroke::new(1.0, p.border_subtle),
+            );
         });
 }
 
 fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
-    ui.add_space(theme::GAP_MD);
-    ui.add_space(theme::INSET_X);
+    let p = theme::pal();
+    ui.add_space(theme::S3);
+    ui.add_space(theme::S2);
     for page in Page::ALL {
         let active = app.page == page;
         if nav_item(ui, page, page.label(app.lang), active) {
             app.set_page(page);
         }
-        ui.add_space(theme::NAV_GAP);
+        ui.add_space(theme::S1);
     }
+    // Borda direita sutil.
+    let r = ui.max_rect();
+    ui.painter().line_segment(
+        [egui::pos2(r.right() - 0.5, r.top()), egui::pos2(r.right() - 0.5, r.bottom())],
+        egui::Stroke::new(1.0, p.border_subtle),
+    );
 }
 
-/// Item de nav (pill arredondada + ícone; ativa ganha fundo SecondaryContainer).
+/// Item de nav: pill arredondada (elevated) + barra de acento à esquerda na
+/// ativa + ícone vetorial + rótulo (design: 60-30-10).
 fn nav_item(ui: &mut egui::Ui, page: Page, label: &str, active: bool) -> bool {
+    let p = theme::pal();
     let desired = ui.available_size();
     let (rect, resp) = ui.allocate_exact_size(
-        egui::Vec2::new(desired.x.max(1.0), theme::NAV_ITEM_HEIGHT),
+        egui::Vec2::new(desired.x.max(1.0), theme::NAV_ITEM_H),
         egui::Sense::click(),
     );
     let clicked = resp.clicked();
+    let hovered = resp.hovered();
     let painter = ui.painter();
-    let rounding = egui::CornerRadius::same(12);
     if active {
-        painter.rect_filled(rect, rounding, theme::SECONDARY_CONTAINER);
+        painter.rect_filled(rect, egui::CornerRadius::same(theme::R_MD as u8), p.surface_elevated);
+        // Barra de acento (inset 3px) à esquerda.
+        let bar = egui::Rect::from_min_max(
+            egui::pos2(rect.left() + 2.0, rect.center().y - 8.0),
+            egui::pos2(rect.left() + 5.0, rect.center().y + 8.0),
+        );
+        painter.rect_filled(bar, egui::CornerRadius::same(255), p.accent);
+    } else if hovered {
+        painter.rect_filled(rect, egui::CornerRadius::same(theme::R_MD as u8), p.surface_elevated);
     }
     // Ícone vetorial à esquerda do rótulo.
     let icon_rect = egui::Rect::from_center_size(
-        egui::pos2(
-            rect.left() + 16.0 + theme::ICON_SIZE / 2.0,
-            rect.center().y,
-        ),
+        egui::pos2(rect.left() + 12.0 + theme::ICON_SIZE / 2.0, rect.center().y),
         egui::Vec2::splat(theme::ICON_SIZE),
     );
     icons::draw(
         page,
         &painter,
         icon_rect,
-        if active {
-            theme::NAV_ACTIVE_ICON
+        if active || hovered {
+            p.text_primary
         } else {
-            theme::TEXT_VARIANT
+            p.text_secondary
         },
     );
     painter.text(
-        egui::pos2(rect.left() + 16.0 + theme::ICON_SIZE + 10.0, rect.center().y),
+        egui::pos2(rect.left() + 12.0 + theme::ICON_SIZE + 10.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
         label,
-        egui::FontId::proportional(theme::T_NAV),
-        if active {
-            theme::ON_SECONDARY_CONTAINER
+        egui::FontId::proportional(theme::T_BODY),
+        if active || hovered {
+            p.text_primary
         } else {
-            theme::TEXT_VARIANT
+            p.text_secondary
         },
     );
     clicked
 }
 
 fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
+    let p = theme::pal();
     egui::Panel::bottom("statusbar")
-        .exact_size(34.0)
+        .exact_size(theme::STATUS_H)
+        .frame(
+            egui::Frame::default()
+                .fill(p.surface_sunken)
+                .inner_margin(egui::Margin::ZERO),
+        )
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.add_space(theme::INSET_X);
+                ui.add_space(theme::S4);
                 let color = match app.status_kind {
-                    StatusKind::Ok => theme::SUCCESS,
-                    StatusKind::Error => theme::ERROR,
-                    StatusKind::Info => theme::TEXT_VARIANT,
+                    StatusKind::Ok => p.success,
+                    StatusKind::Error => p.danger,
+                    StatusKind::Info => p.text_tertiary,
                 };
                 ui.label(
                     egui::RichText::new(&app.status)
-                        .size(theme::T_SMALL)
+                        .size(theme::T_META)
                         .color(color),
                 );
-                // Indicador On/Off do dispositivo à direita: círculo verde
-                // (conectado) / vermelho (desconectado) + rótulo bilíngue.
+                // Indicador de conexão à direita: dot + rótulo (design).
+                let connected = app.device.is_some();
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::INSET_X);
-                    let connected = app.device.is_some();
+                    ui.add_space(theme::S4);
                     ui.label(
                         egui::RichText::new(tr(
                             app.lang,
                             if connected { "Conectado" } else { "Desconectado" },
                         ))
-                        .size(theme::T_SMALL)
-                        .color(theme::TEXT_VARIANT),
+                        .size(theme::T_META)
+                        .color(p.text_tertiary),
                     );
-                    widgets::status_dot(
-                        ui,
-                        if connected {
-                            theme::SUCCESS
-                        } else {
-                            theme::PRIMARY
-                        },
-                    );
+                    widgets::status_dot(ui, if connected { p.success } else { p.danger });
                 });
             });
+            // Borda superior sutil.
+            let r = ui.max_rect();
+            ui.painter().line_segment(
+                [egui::pos2(r.left(), r.top() + 0.5), egui::pos2(r.right(), r.top() + 0.5)],
+                egui::Stroke::new(1.0, p.border_subtle),
+            );
         });
 }
 
@@ -375,22 +410,22 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                         env!("CARGO_PKG_VERSION")
                     ))
                     .strong()
-                    .color(theme::TEXT),
+                    .color(theme::pal().text_primary),
                 );
-                ui.add_space(theme::GAP_SM);
-                widgets::caption(
+                ui.add_space(theme::S2);
+                widgets::meta(
                     ui,
                     tr(app.lang, "Controle de áudio não-oficial (rebuild independente) para o headset Fantech HG23 Octane."),
                 );
-                widgets::caption(
+                widgets::meta(
                     ui,
                     tr(app.lang, "Não modifica firmware; tema vermelho/preto modernizado com marca própria."),
                 );
-                widgets::caption(
+                widgets::meta(
                     ui,
                     tr(app.lang, "Verificação empírica: docs/EMPIRICAL_VERIFICATION.md."),
                 );
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
                 if widgets::primary_button(ui, tr(app.lang, "Fechar")).clicked() {
                     app.show_about = false;
                 }
@@ -410,26 +445,26 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                         tr(app.lang, "Gravar o perfil \"{}\" no headset?"),
                         name
                     ))
-                    .color(theme::TEXT),
+                    .color(theme::pal().text_primary),
                 );
-                ui.add_space(theme::GAP_SM);
-                widgets::caption(
+                ui.add_space(theme::S2);
+                widgets::meta(
                     ui,
                     tr(app.lang, "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer."),
                 );
                 if app.captain_running {
-                    ui.add_space(theme::GAP_SM);
-                    widgets::caption(
+                    ui.add_space(theme::S2);
+                    widgets::meta(
                         ui,
                         tr(app.lang, "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID."),
                     );
                 }
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
                 ui.horizontal(|ui| {
                     if widgets::primary_button(ui, tr(app.lang, "Confirmar")).clicked() {
                         app.apply_current();
                     }
-                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
+                    if widgets::quiet_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_apply = false;
                     }
                 });
@@ -450,15 +485,15 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
             .show(ui.ctx(), |ui| {
                 ui.label(
                     egui::RichText::new(tf!(tr(app.lang, "Excluir o perfil \"{}\"?"), name))
-                        .color(theme::TEXT),
+                        .color(theme::pal().text_primary),
                 );
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
                 ui.horizontal(|ui| {
                     if widgets::danger_button(ui, tr(app.lang, "Excluir")).clicked() {
                         app.delete_profile(idx);
                         app.confirm_delete = None;
                     }
-                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
+                    if widgets::quiet_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_delete = None;
                     }
                 });
@@ -478,14 +513,14 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                         tr(app.lang, "Dispositivo reconectado. Reaplicar o perfil \"{}\" no headset?"),
                         name
                     ))
-                    .color(theme::TEXT),
+                    .color(theme::pal().text_primary),
                 );
-                ui.add_space(theme::GAP_SM);
-                widgets::caption(
+                ui.add_space(theme::S2);
+                widgets::meta(
                     ui,
                     tr(app.lang, "O EQ é volátil: power-cycle reseta para flat. Reaplicar grava o perfil ativo (EQ/3D/7.1/efeito/mic) com confirmação."),
                 );
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
                 ui.horizontal(|ui| {
                     if widgets::primary_button(ui, tr(app.lang, "Reaplicar")).clicked() {
                         if let Some(i) = app.active {
@@ -494,7 +529,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                         app.confirm_reapply = false;
                         app.confirm_apply = true;
                     }
-                    if widgets::ghost_button(ui, tr(app.lang, "Agora não")).clicked() {
+                    if widgets::quiet_button(ui, tr(app.lang, "Agora não")).clicked() {
                         app.confirm_reapply = false;
                     }
                 });
@@ -510,20 +545,20 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
             .show(ui.ctx(), |ui| {
                 ui.label(
                     egui::RichText::new(tr(app.lang, "Restaurar os perfis para o padrão de fábrica?"))
-                        .color(theme::TEXT),
+                        .color(theme::pal().text_primary),
                 );
-                ui.add_space(theme::GAP_SM);
-                widgets::caption(
+                ui.add_space(theme::S2);
+                widgets::meta(
                     ui,
                     tr(app.lang, "Isso substitui a lista atual de perfis pelos presets (FPS, Cinema, Música, Voz, Streaming)."),
                 );
-                ui.add_space(theme::GAP_MD);
+                ui.add_space(theme::S4);
                 ui.horizontal(|ui| {
                     if widgets::primary_button(ui, tr(app.lang, "Restaurar")).clicked() {
                         app.reset_to_defaults();
                         app.confirm_reset = false;
                     }
-                    if widgets::ghost_button(ui, tr(app.lang, "Cancelar")).clicked() {
+                    if widgets::quiet_button(ui, tr(app.lang, "Cancelar")).clicked() {
                         app.confirm_reset = false;
                     }
                 });

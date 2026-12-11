@@ -73,6 +73,17 @@ pub enum StatusKind {
     Error,
 }
 
+/// Hint padrão exibido na status bar ao entrar em cada página (design v1).
+fn page_hint(p: Page) -> &'static str {
+    match p {
+        Page::Perfis => "Pronto. Selecione um perfil e clique em Aplicar.",
+        Page::Eq => "Pronto. Ajuste as bandas e clique em Aplicar.",
+        Page::Espacial => "Pronto. Ajuste e clique em Aplicar.",
+        Page::Mic => "Pronto. Ajuste e clique em Aplicar.",
+        Page::Config => "Pronto.",
+    }
+}
+
 /// Configuração persistida em disco (`config.json`).
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct Config {
@@ -85,6 +96,9 @@ struct Config {
     /// Página ativa na última sessão (o app reabre nela).
     #[serde(default)]
     page: u8,
+    /// Tema visual (dark/light do redesign v1).
+    #[serde(default)]
+    theme: crate::theme::Theme,
 }
 
 /// Estado completo do app.
@@ -140,6 +154,8 @@ pub struct Hg23App {
     pub next_poll: std::time::Instant,
     /// Idioma da UI (10 línguas; pt-BR padrão).
     pub lang: Lang,
+    /// Tema visual (dark/light; persistido em config).
+    pub theme: crate::theme::Theme,
     /// Processo (exe) em primeiro plano no poll anterior (edge de associação).
     pub last_fg_proc: Option<String>,
     /// Hotkeys globais Ctrl+Alt+1..5: receptor da thread dedicada.
@@ -179,6 +195,7 @@ impl Hg23App {
             reapply_name: String::new(),
             next_poll: std::time::Instant::now(),
             lang: Lang::Pt,
+            theme: crate::theme::Theme::Dark,
             last_fg_proc: None,
             hotkey_rx: crate::hotkeys::spawn(),
             tray_rx: None,
@@ -327,6 +344,7 @@ impl Hg23App {
                 self.mic_selected = cfg.mic_device;
                 self.lang = cfg.lang;
                 self.page = Page::from_index(cfg.page as usize);
+                self.theme = cfg.theme;
             }
             Err(e) => {
                 eprintln!("config.json inválida ({e}); usando presets");
@@ -347,6 +365,7 @@ impl Hg23App {
             mic_device: self.mic_selected.clone(),
             lang: self.lang,
             page: self.page.index() as u8,
+            theme: self.theme,
         };
         match serde_json::to_string_pretty(&cfg) {
             Ok(text) => {
@@ -371,6 +390,8 @@ impl Hg23App {
         if self.page != p {
             self.page = p;
             self.save_config();
+            // Hint padrão por página na status bar (design v1).
+            self.set_status(tr(self.lang, page_hint(p)), StatusKind::Info);
         }
     }
 
