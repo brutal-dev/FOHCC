@@ -1,6 +1,10 @@
 # FOHCC — Fantech Octane HG23 Control Center
 
-<img src="assets/logo.png" width="96" alt="FOHCC — Fantech Octane HG23 Control Center">
+<p align="center">
+  <img src="assets/logo.png" width="96" alt="FOHCC — Fantech Octane HG23 Control Center">
+</p>
+
+---
 
 **Unofficial** audio control (independent rebuild) for the **Fantech HG23
 Octane** headset — USB, virtual 7.1 surround, Windows 10/11.
@@ -17,8 +21,6 @@ modifying the device firmware.
 > (and mode) is controlled by a **physical button** on the headset itself
 > (confirmed by the user, 2026-12-11). Details in [`docs/`](#-technical-notes)
 > and in the empirical verification log.
-
----
 
 ## Comparison with the previous software (CAPTAIN Audio 7.1)
 
