@@ -244,7 +244,14 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
         .frame(
             egui::Frame::default()
                 .fill(p.surface_sunken)
-                .inner_margin(egui::Margin::ZERO),
+                // Margem vertical 6: a linha de conteúdo (botões 36px) fica
+                // centrada no painel de 48px em vez de colada no topo.
+                .inner_margin(egui::Margin {
+                    top: 6,
+                    left: 0,
+                    bottom: 6,
+                    right: 0,
+                }),
         )
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
@@ -413,34 +420,39 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
                 .inner_margin(egui::Margin::ZERO),
         )
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.add_space(theme::S4);
-                let color = match app.status_kind {
-                    StatusKind::Ok => p.success,
-                    // Sucesso parcial (ex.: filtro ausente pulou 7.1/efeito):
-                    // azul "info" — nem verde de pleno OK, nem vermelho.
-                    StatusKind::Warning => p.info,
-                    StatusKind::Error => p.danger,
-                    StatusKind::Info => p.text_tertiary,
-                };
-                ui.label(
-                    egui::RichText::new(&app.status)
-                        .size(theme::T_META)
-                        .color(color),
-                );
-                // Indicador de conexão à direita: dot + rótulo (design).
-                let connected = app.device.is_some();
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            // A linha horizontal mede a altura do conteúdo e ficaria colada
+            // na borda superior; `vertical_centered` centraliza a linha no
+            // eixo vertical do painel (32px).
+            ui.vertical_centered(|ui| {
+                ui.horizontal(|ui| {
                     ui.add_space(theme::S4);
+                    let color = match app.status_kind {
+                        StatusKind::Ok => p.success,
+                        // Sucesso parcial (ex.: filtro ausente pulou 7.1/efeito):
+                        // azul "info" — nem verde de pleno OK, nem vermelho.
+                        StatusKind::Warning => p.info,
+                        StatusKind::Error => p.danger,
+                        StatusKind::Info => p.text_tertiary,
+                    };
                     ui.label(
-                        egui::RichText::new(tr(
-                            app.lang,
-                            if connected { "Conectado" } else { "Desconectado" },
-                        ))
-                        .size(theme::T_META)
-                        .color(p.text_tertiary),
+                        egui::RichText::new(&app.status)
+                            .size(theme::T_META)
+                            .color(color),
                     );
-                    widgets::status_dot(ui, if connected { p.success } else { p.danger });
+                    // Indicador de conexão à direita: dot + rótulo (design).
+                    let connected = app.device.is_some();
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.add_space(theme::S4);
+                        ui.label(
+                            egui::RichText::new(tr(
+                                app.lang,
+                                if connected { "Conectado" } else { "Desconectado" },
+                            ))
+                            .size(theme::T_META)
+                            .color(p.text_tertiary),
+                        );
+                        widgets::status_dot(ui, if connected { p.success } else { p.danger });
+                    });
                 });
             });
             // Borda superior sutil.
