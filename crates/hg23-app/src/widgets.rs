@@ -409,10 +409,11 @@ pub fn chip_tag(ui: &mut egui::Ui, text: &str, success: bool) {
 }
 
 /// Chip de resumo de estado (design S1/S4): `[ícone opcional 18][gap 8]` +
-/// chip 32px; função ativa segue o padrão da tag "Ativo" da selection-list
-/// de perfil (`chip_tag` success): pill, fundo de card, borda/texto de
-/// sucesso; inativa = raio 8 neutral elevated. O ícone (se houver) segue o
-/// estado (sucesso quando on, tertiary quando off).
+/// chip 32px **pill** em ambos os estados (mesma família de raio da tag
+/// "Ativo" da selection-list de perfil); o estado é só cor — ativa segue o
+/// padrão de cores dessa tag (`chip_tag` success): fundo de card +
+/// borda/texto de sucesso; inativa = neutral elevated. O ícone (se houver)
+/// segue o estado (sucesso quando on, tertiary quando off).
 pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: bool) {
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
@@ -443,27 +444,17 @@ pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: b
         egui::pos2(total.left() + icon_w, total.top()),
         egui::pos2(total.right(), total.bottom()),
     );
-    // Ativo = mesmo padrão da tag "Ativo" da selection-list de perfil
-    // (`chip_tag` success): pill + fundo de card + borda/texto de sucesso
-    // (pedido do usuário, 2026-12-13); inativo = raio 8 neutral elevated.
-    let (fill, border, txt, radius) = if on {
-        (
-            p.surface_card,
-            p.success,
-            p.success,
-            255u8,
-        )
+    // Pill em ambos os estados (raio da tag "Ativo" da selection-list de
+    // perfil); o estado é só cor — ativa = fundo de card + borda/texto de
+    // sucesso, inativa = neutral elevated (pedido do usuário, 2026-12-13).
+    let (fill, border, txt) = if on {
+        (p.surface_card, p.success, p.success)
     } else {
-        (
-            p.surface_elevated,
-            p.border_subtle,
-            p.text_secondary,
-            theme::R_MD as u8,
-        )
+        (p.surface_elevated, p.border_subtle, p.text_secondary)
     };
     ui.painter().rect(
         cr,
-        egui::CornerRadius::same(radius),
+        egui::CornerRadius::same(255),
         fill,
         egui::Stroke::new(1.0, border),
         egui::StrokeKind::Inside,
