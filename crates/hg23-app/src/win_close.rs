@@ -45,9 +45,9 @@ mod win {
         fn GetCurrentProcessId() -> u32;
     }
 
-    /// Substring ASCII do título da janela principal (robusta a
-    /// normalização do dash pelo sistema; `with_title` usa em-dash).
-    const TITLE_HINT: &str = "Fantech Octane HG23 Control Center";
+    /// Substring ASCII do título da janela principal (o título da janela é
+    /// "FOHCC"; nenhuma outra janela do processo contém essa string).
+    const TITLE_HINT: &str = "FOHCC";
 
     static MINIMIZE: AtomicBool = AtomicBool::new(false);
     static FORCE_EXIT: AtomicBool = AtomicBool::new(false);

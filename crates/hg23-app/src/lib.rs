@@ -67,7 +67,7 @@ pub fn run() {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 680.0])
             .with_min_inner_size([820.0, 560.0])
-            .with_title("FOHCC — Fantech Octane HG23 Control Center")
+            .with_title("FOHCC")
             .with_resizable(true)
             .with_icon(std::sync::Arc::new(egui::IconData {
                 rgba: LOGO_RGBA.to_vec(),
@@ -256,19 +256,13 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.add_space(theme::S4);
-                // Marca do app fica no ícone da janela/tray (a topbar não
-                // repete o logo: redundância sem função — pedido do usuário,
-                // 2026-12-13); espaço livre para o cluster de ações.
+                // Marca do app fica no ícone da janela/tray e no título da
+                // janela ("FOHCC"); a topbar leva só o nome do produto.
                 ui.label(
-                    egui::RichText::new("FOHCC")
+                    egui::RichText::new("Fantech Octane HG23 Control Center")
                         .strong()
                         .size(theme::T_BODY)
                         .color(p.text_primary),
-                );
-                ui.label(
-                    egui::RichText::new("Fantech Octane HG23 Control Center")
-                        .size(theme::T_META)
-                        .color(p.text_tertiary),
                 );
                 // Ações ancoradas no topo à direita (pedido do usuário,
                 // 2026-12-13): layout `right_to_left` encosta o cluster na
