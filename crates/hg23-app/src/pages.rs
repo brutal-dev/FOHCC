@@ -42,6 +42,7 @@ fn effect_description(mode: u8) -> &'static str {
     }
 }
 
+
 // ---------------------------------------------------------------------------
 // S1 — Perfis
 // ---------------------------------------------------------------------------
@@ -738,16 +739,20 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     });
     ui.add_space(theme::CARD_GAP);
 
-    // Card: idioma — grid 5×2 de colunas iguais (design: chips 100% da
-    // coluna, gap 8, rótulos centrados).
+    // Card: idioma — grid de colunas iguais (design S5: 5×2 em largura
+    // cheia; chips 100% da coluna, gap 8, rótulos centrados). Responsivo:
+    // o nº de colunas acompanha a largura disponível (~96px mín. por chip),
+    // então janelas estreitas quebram em mais linhas em vez de vazar o card.
     widgets::card(ui, |ui| {
         widgets::section_title(ui, tr(lang, "Idioma"));
         ui.add_space(theme::S3);
-        const COLS: usize = 5;
+        const MIN_CHIP: f32 = 96.0;
+        const COLS_MAX: usize = 5;
         let gap = theme::S2;
-        let col_w =
-            ((ui.available_width() - gap * (COLS - 1) as f32) / COLS as f32).max(96.0);
-        for (row, chunk) in crate::i18n::Lang::ALL.chunks(COLS).enumerate() {
+        let avail = ui.available_width();
+        let cols = (((avail + gap) / (MIN_CHIP + gap)).floor() as usize).clamp(1, COLS_MAX);
+        let col_w = (avail - gap * (cols - 1) as f32) / cols as f32;
+        for (row, chunk) in crate::i18n::Lang::ALL.chunks(cols).enumerate() {
             if row > 0 {
                 ui.add_space(gap);
             }
