@@ -235,8 +235,8 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.2`):
-`FOHCC-1.1.2-windows-x64.zip` contains the release executable, the LICENSE and
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.3`):
+`FOHCC-1.1.3-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
@@ -351,6 +351,13 @@ Delivered:
   an error; the Settings language grid adapts to narrow windows instead of
   overflowing its card; EQ shape presets show a one-line description of the
   curve under the sliders.
+- **v1.1.3** — diagnostics, fixes and the CAPTAIN write gate: actionable
+  UAExt filter banner/warnings (package not installed / installed but
+  stopped / running but not attached); profile/effect/device selects open on
+  the current option (first item selectable); tray menu rebuilt in the
+  current UI language on every click; Equalizer-page apply scoped to EQ + 3D
+  with a page-aware dialog; CAPTAIN warning reframed — device writes only
+  take effect while the official app runs (verified 2026-12-13).
 
 Future (optional):
 
