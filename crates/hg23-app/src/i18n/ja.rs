@@ -128,8 +128,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer." => {
             "EQをファームウェア（HID）に、7.1/エフェクトをオーディオフィルターに書き込みます。元に戻せます：前のEQは「元に戻す」用に保持されます。"
         }
-        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID." => {
-            "警告：公式のCAPTAIN Audio 7.1が実行中です。HIDコマンドの競合/上書きが発生する可能性があります。"
+        "O CAPTAIN Audio 7.1 oficial está em execução — as escritas valerão; ele também pode sobrescrever o estado do FOHCC." => {
+            "公式のCAPTAIN Audio 7.1が実行中です。書き込みは有効になりますが、FOHCCの状態を上書きすることもあります。"
         }
         "Confirmar" => "確認",
         "Cancelar" => "キャンセル",
@@ -218,8 +218,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Selecione um dispositivo de captura." => "キャプチャデバイスを選択してください。",
         "Microfone ajustado." => "マイクを調整しました。",
         "Falha ao ajustar mic — {}" => "マイク調整に失敗しました — {}",
-        "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
-            "公式のCAPTAIN Audio 7.1が実行中です — HIDコマンドの競合の可能性があります。"
+        "CAPTAIN Audio 7.1 oficial em execução — necessário para as escritas valerem; pode sobrescrever estados do FOHCC." => {
+            "公式のCAPTAIN Audio 7.1が実行中です。書き込みの有効化に必要です。FOHCCの状態を上書きすることがあります。"
         },
         "Selecione um perfil, revise o resumo e aplique no headset." => {
             "プロファイルを選択し、要約を確認してヘッドセットに適用してください。"

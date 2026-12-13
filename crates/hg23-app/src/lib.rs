@@ -518,7 +518,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                     ui.add_space(theme::S2);
                     widgets::meta(
                         ui,
-                        tr(app.lang, "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID."),
+                        tr(app.lang, "O CAPTAIN Audio 7.1 oficial está em execução — as escritas valerão; ele também pode sobrescrever o estado do FOHCC."),
                     );
                 }
                 ui.add_space(theme::S4);

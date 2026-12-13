@@ -128,8 +128,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer." => {
             "Questo scrive l'EQ nel firmware (HID) e 7.1/effetto nel filtro audio. È reversibile: l'EQ precedente viene conservato per Annulla."
         }
-        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID." => {
-            "Attenzione: il CAPTAIN Audio 7.1 ufficiale è in esecuzione e potrebbe contendere/sovrascrivere i comandi HID."
+        "O CAPTAIN Audio 7.1 oficial está em execução — as escritas valerão; ele também pode sobrescrever o estado do FOHCC." => {
+            "CAPTAIN Audio 7.1 ufficiale in esecuzione — le scritture avranno effetto; può anche sovrascrivere lo stato di FOHCC."
         }
         "Confirmar" => "Conferma",
         "Cancelar" => "Annulla",
@@ -218,8 +218,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Selecione um dispositivo de captura." => "Seleziona un dispositivo di acquisizione.",
         "Microfone ajustado." => "Microfono regolato.",
         "Falha ao ajustar mic — {}" => "Regolazione del microfono non riuscita — {}",
-        "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
-            "Il CAPTAIN Audio 7.1 ufficiale è in esecuzione — possibile contesa dei comandi HID."
+        "CAPTAIN Audio 7.1 oficial em execução — necessário para as escritas valerem; pode sobrescrever estados do FOHCC." => {
+            "CAPTAIN Audio 7.1 ufficiale in esecuzione — necessario perché le scritture abbiano effetto; può sovrascrivere stati di FOHCC."
         },
         "Selecione um perfil, revise o resumo e aplique no headset." => {
             "Seleziona un profilo, rivedi il riepilogo e applicalo all'headset."

@@ -100,7 +100,7 @@ pub fn tr(key: &'static str) -> &'static str {
         // Diálogos.
         "Gravar o perfil \"{}\" no headset?" => "将配置文件 \"{}\" 写入耳机?",
         "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer." => "这会将 EQ 写入固件(HID),并将 7.1/音效写入音频滤镜。操作可逆:先前的 EQ 会被保留以便撤销。",
-        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID." => "警告:官方 CAPTAIN Audio 7.1 正在运行,可能争用/覆盖 HID 命令。",
+        "O CAPTAIN Audio 7.1 oficial está em execução — as escritas valerão; ele também pode sobrescrever o estado do FOHCC." => "官方 CAPTAIN Audio 7.1 正在运行 — 写入将生效,但它也可能覆盖 FOHCC 的状态。",
         "Confirmar" => "确认",
         "Cancelar" => "取消",
         "Excluir o perfil \"{}\"?" => "删除配置文件 \"{}\"?",
@@ -166,7 +166,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Selecione um dispositivo de captura." => "请选择采集设备。",
         "Microfone ajustado." => "麦克风已调整。",
         "Falha ao ajustar mic — {}" => "调整麦克风失败 — {}",
-        "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => "官方 CAPTAIN Audio 7.1 正在运行 — 可能争用 HID 命令。",
+        "CAPTAIN Audio 7.1 oficial em execução — necessário para as escritas valerem; pode sobrescrever estados do FOHCC." => "官方 CAPTAIN Audio 7.1 正在运行 — 写入生效的必要条件,可能覆盖 FOHCC 状态。",
         "Selecione um perfil, revise o resumo e aplique no headset." => "选择配置文件,查看摘要并应用到耳机。",
         "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => "5 段 EQ · 增益以 dB 为单位(±12) · 曲线通过 HID 写入耳机固件。",
         "Bandas" => "频段",

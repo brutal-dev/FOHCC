@@ -174,7 +174,7 @@ pub struct Hg23App {
     pub tech_details_open: bool,
 
     // --- otimizações de operação ---
-    /// O CAPTAIN Audio 7.1 oficial está em execução (disputa de HID).
+    /// O CAPTAIN Audio 7.1 oficial está em execução (write gate + disputa de estados).
     pub captain_running: bool,
     /// Presença do dispositivo no poll anterior (edge de reconexão).
     pub device_was_present: bool,
@@ -276,14 +276,14 @@ impl Hg23App {
         }
         self.next_poll = now + std::time::Duration::from_secs(2);
 
-        // CAPTAIN oficial em execução? (disputa de comandos HID)
+        // CAPTAIN oficial em execução? (write gate + disputa de estados)
         let cap = official::captain_audio_running();
         if cap != self.captain_running {
             self.captain_running = cap;
             if cap {
                 self.set_status(
-                    tr(self.lang, "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível."),
-                    StatusKind::Error,
+                    tr(self.lang, "CAPTAIN Audio 7.1 oficial em execução — necessário para as escritas valerem; pode sobrescrever estados do FOHCC."),
+                    StatusKind::Warning,
                 );
             }
         }

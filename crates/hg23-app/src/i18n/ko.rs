@@ -128,8 +128,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer." => {
             "EQ는 펌웨어(HID)에, 7.1/이펙트는 오디오 필터에 기록됩니다. 되돌릴 수 있습니다: 이전 EQ는 실행 취소용으로 보존됩니다."
         }
-        "Aviso: o CAPTAIN Audio 7.1 oficial está em execução e pode disputar/sobrescrever comandos HID." => {
-            "경고: 공식 CAPTAIN Audio 7.1이 실행 중이며 HID 명령을 경합/재정의할 수 있습니다."
+        "O CAPTAIN Audio 7.1 oficial está em execução — as escritas valerão; ele também pode sobrescrever o estado do FOHCC." => {
+            "공식 CAPTAIN Audio 7.1이 실행 중입니다 — 쓰기가 적용되지만 FOHCC 상태를 덮어쓸 수도 있습니다."
         }
         "Confirmar" => "확인",
         "Cancelar" => "취소",
@@ -218,8 +218,8 @@ pub fn tr(key: &'static str) -> &'static str {
         "Selecione um dispositivo de captura." => "캡처 장치를 선택하세요.",
         "Microfone ajustado." => "마이크를 조정했습니다.",
         "Falha ao ajustar mic — {}" => "마이크 조정 실패 — {}",
-        "CAPTAIN Audio 7.1 oficial em execução — disputa de comandos HID possível." => {
-            "공식 CAPTAIN Audio 7.1 실행 중 — HID 명령 경합 가능."
+        "CAPTAIN Audio 7.1 oficial em execução — necessário para as escritas valerem; pode sobrescrever estados do FOHCC." => {
+            "공식 CAPTAIN Audio 7.1 실행 중 — 쓰기 적용에 필요; FOHCC 상태를 덮어쓸 수 있습니다."
         },
         "Selecione um perfil, revise o resumo e aplique no headset." => {
             "프로필을 선택하고 요약을 검토한 후 헤드셋에 적용하세요."
