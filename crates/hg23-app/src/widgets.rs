@@ -867,13 +867,15 @@ pub fn select_box(
         s.visuals.widgets.inactive.corner_radius = r;
         s.visuals.widgets.hovered.corner_radius = r;
         s.visuals.widgets.active.corner_radius = r;
-        s.spacing.button_padding = Vec2::new(12.0, 4.0);
+        // O gatilho do ComboBox em egui 0.38 é um botão de "átomos" cujo
+        // min_size já é a régua dos botões (36); o padding vertical SOMA por
+        // cima disso — vertical 0 mantém a paridade de altura.
+        s.spacing.button_padding = Vec2::new(12.0, 0.0);
     }
     let mut chosen = None;
     egui::ComboBox::from_id_salt(id_salt)
         .selected_text(selected)
         .width(width)
-        .height(theme::BTN_H)
         .show_ui(ui, |ui| {
             chosen = add_options(ui);
         });
