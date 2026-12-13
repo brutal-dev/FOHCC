@@ -70,7 +70,25 @@ impl Page {
 pub enum StatusKind {
     Info,
     Ok,
+    /// Sucesso parcial: o que dava para gravar foi gravado; avisos
+    /// (ex.: filtro UAExt ausente pulou 7.1/efeito) acompanham a mensagem.
+    Warning,
     Error,
+}
+
+/// Classifica um relatório de aplicação: `(falhou, tem_avisos)`.
+///
+/// Falha = alguma escrita **tentada** perdeu (EQ/3D via HID, 7.1/efeito via
+/// filtro, mic no Windows). Itens **pulados** — filtro UAExt ausente, mic não
+/// pedido — não são falha: viram só avisos, e o perfil continua aplicado e
+/// ativo.
+fn classify_apply(rep: &ApplyReport) -> (bool, bool) {
+    let failed = !rep.eq_ok
+        || !rep.three_d_ok
+        || rep.v71_ok == Some(false)
+        || rep.fx_ok == Some(false)
+        || rep.mic_ok == Some(false);
+    (failed, !rep.notes.is_empty())
 }
 
 /// Hint padrão exibido na status bar ao entrar em cada página (design v1).
@@ -506,31 +524,33 @@ impl Hg23App {
         self.can_undo = report.eq_before.is_some();
         self.active = Some(self.selected);
 
-        // Mensagem de status honesta.
-        let mut ok = report.eq_ok;
-        let mut notes = report.notes.clone();
-        if let Some(v) = report.v71_ok {
-            if !v {
-                ok = false;
+        // Mensagem de status honesta: pulados (filtro UAExt ausente) são
+        // AVISOS, não falhas — o perfil foi aplicado (EQ/3D/mic) e fica
+        // ativo; falha real (alguma escrita tentada e perdida) é Error.
+        let (failed, _) = classify_apply(&report);
+        if !failed {
+            if report.notes.is_empty() {
+                self.set_status(
+                    tf!(tr(self.lang, "Perfil \"{}\" aplicado no dispositivo."), profile.name),
+                    StatusKind::Ok,
+                );
+            } else {
+                let mut msg =
+                    tf!(tr(self.lang, "Perfil \"{}\" aplicado com avisos:"), profile.name);
+                for n in &report.notes {
+                    msg.push_str(format!(" {n};").as_str());
+                }
+                self.set_status(msg, StatusKind::Warning);
             }
-        }
-        if !report.fx_ok {
-            ok = false;
-        }
-        if report.mic_ok == Some(false) {
-            ok = false;
-        }
-        if ok {
-            self.set_status(
-                tf!(tr(self.lang, "Perfil \"{}\" aplicado no dispositivo."), profile.name),
-                StatusKind::Ok,
-            );
         } else {
             let mut msg = tf!(tr(self.lang, "Aplicação de \"{}\" com avisos:"), profile.name);
-            if notes.is_empty() {
-                notes.push(tr(self.lang, "verifique a conexão do dispositivo").to_owned());
+            if report.notes.is_empty() {
+                msg.push_str(
+                    format!(" {}; ", tr(self.lang, "verifique a conexão do dispositivo"))
+                        .as_str(),
+                );
             }
-            for n in &notes {
+            for n in &report.notes {
                 msg.push_str(format!(" {n};").as_str());
             }
             self.set_status(msg, StatusKind::Error);
@@ -907,5 +927,61 @@ mod official {
 mod official {
     pub fn captain_audio_running() -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rep(f: impl FnOnce(&mut ApplyReport)) -> ApplyReport {
+        let mut r = ApplyReport::default();
+        // Estado "tudo gravável OK" como base; cada teste derriba o que quer.
+        r.eq_ok = true;
+        r.three_d_ok = true;
+        r.v71_ok = Some(true);
+        r.fx_ok = Some(true);
+        f(&mut r);
+        r
+    }
+
+    #[test]
+    fn clean_apply_is_neither_failure_nor_warning() {
+        let r = rep(|_| {});
+        assert_eq!(classify_apply(&r), (false, false));
+    }
+
+    #[test]
+    fn missing_filter_is_warning_not_failure() {
+        // Filtro UAExt ausente: 7.1/efeito pulados (None) + aviso; o resto
+        // gravou — NÃO é falha (o perfil fica ativo, status vira aviso).
+        let r = rep(|r| {
+            r.v71_ok = None;
+            r.fx_ok = None;
+            r.notes
+                .push("filtro UAExt indisponível: os error 2".into());
+        });
+        assert_eq!(classify_apply(&r), (false, true));
+    }
+
+    #[test]
+    fn real_hid_failure_is_failure() {
+        let r = rep(|r| r.eq_ok = false);
+        assert_eq!(classify_apply(&r), (true, false));
+    }
+
+    #[test]
+    fn failed_filter_write_is_failure() {
+        let r = rep(|r| {
+            r.fx_ok = Some(false);
+            r.notes.push("Effect mode: erro no IOCTL".into());
+        });
+        assert_eq!(classify_apply(&r), (true, true));
+    }
+
+    #[test]
+    fn skipped_mic_is_not_failure() {
+        let r = rep(|r| r.mic_ok = None);
+        assert_eq!(classify_apply(&r), (false, false));
     }
 }

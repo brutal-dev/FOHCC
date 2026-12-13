@@ -247,7 +247,11 @@ fn cmd_apply(name: Option<String>, mic_idx: Option<usize>, confirm: bool) {
         Some(false) => "FALHOU no IOCTL",
         None => "pulado (filtro indisponível)",
     });
-    println!("efeito    : {} — {}", preset.effect_mode, if rep.fx_ok { "escrito via filtro (OK)" } else { "FALHOU/pulado" });
+    println!("efeito    : {} — {}", preset.effect_mode, match rep.fx_ok {
+        Some(true) => "escrito via filtro (OK)",
+        Some(false) => "FALHOU no IOCTL",
+        None => "pulado (filtro indisponível)",
+    });
     println!("mic       : {}", match rep.mic_ok {
         Some(true) => "OK",
         Some(false) => "FALHOU",

@@ -396,6 +396,9 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
                 ui.add_space(theme::S4);
                 let color = match app.status_kind {
                     StatusKind::Ok => p.success,
+                    // Sucesso parcial (ex.: filtro ausente pulou 7.1/efeito):
+                    // azul "info" — nem verde de pleno OK, nem vermelho.
+                    StatusKind::Warning => p.info,
                     StatusKind::Error => p.danger,
                     StatusKind::Info => p.text_tertiary,
                 };

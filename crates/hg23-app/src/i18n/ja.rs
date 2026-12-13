@@ -173,6 +173,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "desconhecido" => "不明",
         "Perfil \"{}\" aplicado no dispositivo." => "プロファイル \"{}\" をデバイスに適用しました。",
         "Aplicação de \"{}\" com avisos:" => "\"{}\" の適用に警告があります：",
+        "Perfil \"{}\" aplicado com avisos:" => "プロファイル \"{}\" を適用しました（警告あり）：",
         "verifique a conexão do dispositivo" => "デバイス接続を確認してください",
         "JSON inválido: {}" => "無効なJSON：{}",
         "{} perfil(is) importado(s)." => "{}個のプロファイルをインポートしました。",
@@ -215,6 +216,19 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Bandas" => "バンド",
         "Presets" => "プリセット",
+        // Descrição de cada preset de forma (embaixo dos sliders).
+        "Todas as bandas em 0 dB — a resposta original do headset, sem coloração." => {
+            "すべてのバンドを 0 dBに — ヘッドセット本来の応答をそのまま、色づけなし。"
+        }
+        "Graves e agudos elevados, médios recuados — som mais encorpado para música e filmes." => {
+            "低音と高音を持ち上げ、中域を沈める — 音楽と映画により厚みのある音。"
+        }
+        "Presença em 1.2k/3.6k Hz — vozes e diálogos à frente (chamadas)." => {
+            "1.2k/3.6k Hz に存在感 — 声とセリフを前に（通話向け）。"
+        }
+        "Graves e médios-graves elevados — mais corpo sem mascarar os médios." => {
+            "低音と低中域を持ち上げ — 中域を隠さずに厚みを加える。"
+        }
         "3D espacial" => "3D空間",
         "EQ ativo" => "EQアクティブ",
         "Surround virtual e reverb ambiental processados localmente pelo driver." => {

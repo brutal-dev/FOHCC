@@ -38,10 +38,12 @@ pub struct ApplyReport {
     pub eq_ok: bool,
     /// 3D escrito com sucesso (bit 4 de 0x129 + bit 7 de 0x18a)?
     pub three_d_ok: bool,
-    /// 7.1: `Some(true)` escrito via filtro; `None` = filtro indisponível.
+    /// 7.1: `Some(true)` escrito via filtro; `None` = pulado (filtro
+    /// indisponível).
     pub v71_ok: Option<bool>,
-    /// Effect mode escrito com sucesso?
-    pub fx_ok: bool,
+    /// Effect mode: `Some(true)`/`Some(false)` quando tentado via filtro;
+    /// `None` = pulado (filtro indisponível) — pulado NÃO é falha.
+    pub fx_ok: Option<bool>,
     /// Mic: `Some(true)` OK; `Some(false)` falhou; `None` = não tentado.
     pub mic_ok: Option<bool>,
     /// Avisos/amazonas legíveis para a UI.
@@ -99,7 +101,9 @@ impl DeviceSession {
             rep.notes.push("3D: alguma escrita HID falhou".into());
         }
 
-        // 3) Virtual 7.1 + 4) Effect via filtro UAExt
+        // 3) Virtual 7.1 + 4) Effect via filtro UAExt. Filtro ausente NÃO é
+        // falha: 7.1/efeito ficam pulados (`None`) e o aviso vai para `notes`
+        // — EQ/3D/mic continuam valendo e o perfil fica ativo.
         match self.filter.as_mut() {
             Some(f) => {
                 rep.v71_ok = match f.virtual71(p.virtual71.enabled) {
@@ -110,14 +114,16 @@ impl DeviceSession {
                     }
                 };
                 rep.fx_ok = match f.effect_mode(p.effect_mode as u32) {
-                    Ok(_) => true,
+                    Ok(_) => Some(true),
                     Err(e) => {
                         rep.notes.push(format!("Effect mode: erro no IOCTL: {e}"));
-                        false
+                        Some(false)
                     }
                 };
             }
             None => {
+                rep.v71_ok = None;
+                rep.fx_ok = None;
                 rep.notes
                     .push(self.filter_error.clone().unwrap_or_else(|| "filtro indisponível".into()));
             }

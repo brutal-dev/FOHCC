@@ -173,6 +173,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "desconhecido" => "알 수 없음",
         "Perfil \"{}\" aplicado no dispositivo." => "프로필 \"{}\"을(를) 장치에 적용했습니다.",
         "Aplicação de \"{}\" com avisos:" => "\"{}\" 적용 경고:",
+        "Perfil \"{}\" aplicado com avisos:" => "\"{}\" 프로필 적용됨 (경고):",
         "verifique a conexão do dispositivo" => "장치 연결을 확인하세요",
         "JSON inválido: {}" => "잘못된 JSON: {}",
         "{} perfil(is) importado(s)." => "프로필 {}개를 가져왔습니다.",
@@ -215,6 +216,19 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Bandas" => "밴드",
         "Presets" => "프리셋",
+        // Descrição de cada preset de forma (embaixo dos sliders).
+        "Todas as bandas em 0 dB — a resposta original do headset, sem coloração." => {
+            "모든 밴드 0 dB — 헤드셋 본래의 응답을 그대로, 착색 없이."
+        }
+        "Graves e agudos elevados, médios recuados — som mais encorpado para música e filmes." => {
+            "저음과 고음을 올리고 중음부를 내림 — 음악과 영화에 더 풍성한 소리."
+        }
+        "Presença em 1.2k/3.6k Hz — vozes e diálogos à frente (chamadas)." => {
+            "1.2k/3.6k Hz 강조 — 목소리와 대사를 앞에 (통화용)."
+        }
+        "Graves e médios-graves elevados — mais corpo sem mascarar os médios." => {
+            "저음과 저중음부를 올림 — 중음부를 가리지 않고 볼륨감을 더함."
+        }
         "3D espacial" => "3D 공간",
         "EQ ativo" => "EQ 활성",
         "Surround virtual e reverb ambiental processados localmente pelo driver." => {

@@ -173,6 +173,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "desconhecido" => "inconnu",
         "Perfil \"{}\" aplicado no dispositivo." => "Profil \"{}\" appliqué sur l'appareil.",
         "Aplicação de \"{}\" com avisos:" => "Application de \"{}\" avec avertissements :",
+        "Perfil \"{}\" aplicado com avisos:" => "Profil \"{}\" appliqué avec avertissements :",
         "verifique a conexão do dispositivo" => "vérifiez la connexion de l'appareil",
         "JSON inválido: {}" => "JSON invalide : {}",
         "{} perfil(is) importado(s)." => "{} profil(s) importé(s).",
@@ -215,6 +216,19 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Bandas" => "Bandes",
         "Presets" => "Préréglages",
+        // Descrição de cada preset de forma (embaixo dos sliders).
+        "Todas as bandas em 0 dB — a resposta original do headset, sem coloração." => {
+            "Toutes les bandes à 0 dB — la réponse d'origine du casque, sans coloration."
+        }
+        "Graves e agudos elevados, médios recuados — som mais encorpado para música e filmes." => {
+            "Graves et aigus relevés, médiums reculés — un son plus riche pour la musique et les films."
+        }
+        "Presença em 1.2k/3.6k Hz — vozes e diálogos à frente (chamadas)." => {
+            "Présence à 1,2k/3,6k Hz — voix et dialogues en avant (appels)."
+        }
+        "Graves e médios-graves elevados — mais corpo sem mascarar os médios." => {
+            "Graves et bas-médiums relevés — plus de corps sans masquer les médiums."
+        }
         "3D espacial" => "3D spatial",
         "EQ ativo" => "EQ actif",
         "Surround virtual e reverb ambiental processados localmente pelo driver." => {

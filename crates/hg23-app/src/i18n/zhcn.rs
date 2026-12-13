@@ -129,6 +129,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "desconhecido" => "未知",
         "Perfil \"{}\" aplicado no dispositivo." => "配置文件 \"{}\" 已应用到设备。",
         "Aplicação de \"{}\" com avisos:" => "应用 \"{}\" 时出现警告:",
+        "Perfil \"{}\" aplicado com avisos:" => "配置文件 \"{}\" 已应用，但有警告：",
         "verifique a conexão do dispositivo" => "请检查设备连接",
         "JSON inválido: {}" => "JSON 无效: {}",
         "{} perfil(is) importado(s)." => "已导入 {} 个配置文件。",
@@ -157,6 +158,19 @@ pub fn tr(key: &'static str) -> &'static str {
         "EQ de 5 bandas · ganhos em dB (±12) · curva gravada no firmware do headset via HID." => "5 段 EQ · 增益以 dB 为单位(±12) · 曲线通过 HID 写入耳机固件。",
         "Bandas" => "频段",
         "Presets" => "预设",
+        // Descrição de cada preset de forma (embaixo dos sliders).
+        "Todas as bandas em 0 dB — a resposta original do headset, sem coloração." => {
+            "所有频段均为 0 dB — 耳机原始响应，不加渲染。"
+        }
+        "Graves e agudos elevados, médios recuados — som mais encorpado para música e filmes." => {
+            "提升低频和高频、收窄中频 — 适合音乐和电影的更饱满声音。"
+        }
+        "Presença em 1.2k/3.6k Hz — vozes e diálogos à frente (chamadas)." => {
+            "突出 1.2k/3.6k Hz — 人声和对话更靠前（通话）。"
+        }
+        "Graves e médios-graves elevados — mais corpo sem mascarar os médios." => {
+            "提升低频和中低频 — 增加量感同时不掩盖中频。"
+        }
         "3D espacial" => "3D 空间",
         "EQ ativo" => "EQ 开启",
         "Surround virtual e reverb ambiental processados localmente pelo driver." => "由驱动本地处理的虚拟环绕声与环境混响。",
