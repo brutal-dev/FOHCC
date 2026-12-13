@@ -49,7 +49,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.1.3)
+## ✨ Features (v1.1.4)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -68,8 +68,11 @@ above.
 - **Microphone**: capture device selection, volume (0–100%) and mute —
   via the Windows MMDevice endpoint (same COM path as the official software;
   100% reversible, no registers in the headset).
-- **Menu** Save / Load / About in the topbar (like the original) — topbar
-  actions (theme pill, save, load, about) carry monoline icons.
+- **Minimal topbar** (user request, 2026-12-13): product name on the left
+  and the theme toggle (monoline-icon pill) anchored top-right; the old
+  Save / Load / About buttons are gone — saving lives in the tray menu,
+  `Ctrl+S` and the Profiles page, JSON import/export in the Profiles page
+  and the about content in Settings.
 - **10 languages** — the same set as the original program (Português, English,
   Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文) —
   with a selector in Settings (the choice persists in `config.json`); the app
@@ -117,8 +120,8 @@ above.
 - **In-app shortcuts**: `Ctrl+1..5` (pages), `Ctrl+S` (save),
   `Ctrl+Enter` (apply), `Ctrl+Z` (undo).
 - **Device on/off indicator only in the footer** (green connected / red
-  disconnected circle + translated label); the topbar shows only the current
-  page.
+  disconnected circle + translated label, vertically centered in the bar);
+  the topbar carries the product name and the theme toggle only.
 
 ## 📸 Screenshots
 
@@ -236,8 +239,8 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.3`):
-`FOHCC-1.1.3-windows-x64.zip` contains the release executable, the LICENSE and
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.4`):
+`FOHCC-1.1.4-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
@@ -359,6 +362,15 @@ Delivered:
   current UI language on every click; Equalizer-page apply scoped to EQ + 3D
   with a page-aware dialog; CAPTAIN warning reframed — device writes only
   take effect while the official app runs (verified 2026-12-13).
+- **v1.1.4** — UI/UX iteration on the user's own testing: multi-resolution
+  executable icon (16–256 px, smooth at every size); topbar reduced to the
+  product name + theme toggle anchored top-right (the app mark now lives only
+  in the window/tray icon and the window title is "FOHCC"); topbar and status
+  bar content vertically centered; select metric parity — 36 px trigger on
+  the button rail and 39 px dropdown options (Figma spec); status summary
+  chips share one pill radius with the active state in the green card
+  pattern; the active-profile indicator is now a green status dot + label;
+  Profiles-page save button translated (i18n parity fix).
 
 Future (optional):
 
