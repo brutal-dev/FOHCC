@@ -306,20 +306,19 @@ pub fn quiet_button_icon(
         egui::Stroke::new(1.0, Color32::TRANSPARENT),
         egui::StrokeKind::Inside,
     );
-    // Child UI com a largura EXATA do grupo (ícone + gap + rótulo),
-    // centralizado horizontalmente: o egui resolve as posições internas.
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(egui::Rect::from_min_size(
-                egui::pos2(rect.center().x - group_w / 2.0, rect.top()),
-                Vec2::new(group_w, rect.height()),
-            ))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    // Ícone + rótulo pintados direto (padrão `nav_item`: um único rect de
+    // click é dono do botão inteiro — widgets filhos roubariam a interação).
+    let start_x = rect.center().x - group_w / 2.0;
+    let icon_rect = egui::Rect::from_min_size(
+        egui::pos2(start_x, rect.center().y - icon_sz / 2.0),
+        Vec2::splat(icon_sz),
     );
-    child.style_mut().spacing.item_spacing = Vec2::new(GAP, 0.0);
-    let (icon_rect, _) = child.allocate_exact_size(Vec2::splat(icon_sz), egui::Sense::hover());
-    icon(child.painter(), icon_rect, txt);
-    child.label(egui::RichText::new(text).size(theme::T_BODY).color(txt));
+    icon(ui.painter(), icon_rect, txt);
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        egui::pos2(start_x + icon_sz + GAP, rect.center().y - galley.size().y / 2.0),
+        galley,
+        txt,
+    ));
     resp
 }
 
@@ -497,20 +496,19 @@ pub fn theme_toggle(
         egui::Stroke::new(1.0, p.border_subtle),
         egui::StrokeKind::Inside,
     );
-    // Child UI com a largura exata do grupo, centralizado (mesma regra do
-    // `quiet_button_icon`).
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(egui::Rect::from_min_size(
-                egui::pos2(rect.center().x - group_w / 2.0, rect.top()),
-                Vec2::new(group_w, rect.height()),
-            ))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    // Ícone + rótulo pintados direto (padrão `nav_item`: um único rect de
+    // click é dono do botão inteiro — widgets filhos roubariam a interação).
+    let start_x = rect.center().x - group_w / 2.0;
+    let icon_rect = egui::Rect::from_min_size(
+        egui::pos2(start_x, rect.center().y - icon_sz / 2.0),
+        Vec2::splat(icon_sz),
     );
-    child.style_mut().spacing.item_spacing = Vec2::new(GAP, 0.0);
-    let (icon_rect, _) = child.allocate_exact_size(Vec2::splat(icon_sz), egui::Sense::hover());
-    icon(child.painter(), icon_rect, txt);
-    child.label(egui::RichText::new(text).size(theme::T_META).color(txt));
+    icon(ui.painter(), icon_rect, txt);
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        egui::pos2(start_x + icon_sz + GAP, rect.center().y - galley.size().y / 2.0),
+        galley,
+        txt,
+    ));
     resp.clicked()
 }
 
