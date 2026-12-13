@@ -268,16 +268,18 @@ pub fn quiet_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respons
     semantic_button(ui, &t, BtnVariant::Quiet, None, true)
 }
 
-/// Ação terciária com ícone monoline à esquerda do rótulo (topbar): ícone +
-/// texto posicionados pelo layout do egui (child UI horizontal), sem offsets
-/// manuais — a pill inteira é clicável.
+/// Ação terciária com ícone monoline à esquerda do rótulo (topbar): o grupo
+/// ícone+rótulo é centralizado dentro de `width` via child UI com a largura
+/// exata do grupo (posicionamento pelo layout do egui, sem offsets manuais);
+/// a pill inteira é clicável.
 pub fn quiet_button_icon(
     ui: &mut egui::Ui,
     icon: fn(&egui::Painter, egui::Rect, Color32),
     text: &str,
+    width: f32,
 ) -> egui::Response {
-    const PAD_X: f32 = 12.0;
     const GAP: f32 = 6.0;
+    const MIN_PAD_X: f32 = 8.0;
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
         f.layout_no_wrap(
@@ -288,7 +290,7 @@ pub fn quiet_button_icon(
     });
     let icon_sz = theme::ICON_SIZE - 2.0;
     let group_w = icon_sz + GAP + galley.size().x;
-    let w = (group_w + 2.0 * PAD_X).max(64.0);
+    let w = width.max(group_w + 2.0 * MIN_PAD_X);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::BTN_H), egui::Sense::click());
     let hovered = resp.hovered();
     let fill = if hovered {
@@ -304,17 +306,19 @@ pub fn quiet_button_icon(
         egui::Stroke::new(1.0, Color32::TRANSPARENT),
         egui::StrokeKind::Inside,
     );
-    // Ícone + rótulo num child UI centrado verticalmente: o egui resolve as
-    // posições (sem sobreposição possível entre glifo e texto).
+    // Child UI com a largura EXATA do grupo (ícone + gap + rótulo),
+    // centralizado horizontalmente: o egui resolve as posições internas.
     let mut child = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(rect)
+            .max_rect(egui::Rect::from_min_size(
+                egui::pos2(rect.center().x - group_w / 2.0, rect.top()),
+                Vec2::new(group_w, rect.height()),
+            ))
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
-    child.add_space(PAD_X);
+    child.style_mut().spacing.item_spacing = Vec2::new(GAP, 0.0);
     let (icon_rect, _) = child.allocate_exact_size(Vec2::splat(icon_sz), egui::Sense::hover());
     icon(child.painter(), icon_rect, txt);
-    child.add_space(GAP);
     child.label(egui::RichText::new(text).size(theme::T_BODY).color(txt));
     resp
 }
@@ -493,17 +497,19 @@ pub fn theme_toggle(
         egui::Stroke::new(1.0, p.border_subtle),
         egui::StrokeKind::Inside,
     );
-    // Ícone + rótulo num child UI centrado verticalmente (mesma regra do
-    // `quiet_button_icon`: posicionamento pelo layout do egui).
+    // Child UI com a largura exata do grupo, centralizado (mesma regra do
+    // `quiet_button_icon`).
     let mut child = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(rect)
+            .max_rect(egui::Rect::from_min_size(
+                egui::pos2(rect.center().x - group_w / 2.0, rect.top()),
+                Vec2::new(group_w, rect.height()),
+            ))
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
-    child.add_space(PAD_X);
+    child.style_mut().spacing.item_spacing = Vec2::new(GAP, 0.0);
     let (icon_rect, _) = child.allocate_exact_size(Vec2::splat(icon_sz), egui::Sense::hover());
     icon(child.painter(), icon_rect, txt);
-    child.add_space(GAP);
     child.label(egui::RichText::new(text).size(theme::T_META).color(txt));
     resp.clicked()
 }
