@@ -855,6 +855,12 @@ pub fn select_box(
         s.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, p.border_subtle);
         s.visuals.widgets.active.bg_fill = p.surface_sunken;
         s.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0, p.border_subtle);
+        // Paridade com os botões (mesma régua: raio 8) — select e botão da
+        // mesma linha parecem da mesma família de controle.
+        let r = egui::CornerRadius::same(theme::R_MD as u8);
+        s.visuals.widgets.inactive.corner_radius = r;
+        s.visuals.widgets.hovered.corner_radius = r;
+        s.visuals.widgets.active.corner_radius = r;
         s.spacing.button_padding = Vec2::new(12.0, 4.0);
     }
     let mut chosen = None;
