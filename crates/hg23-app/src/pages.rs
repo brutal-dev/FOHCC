@@ -177,7 +177,16 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 app.save_config();
             }
             if app.active == Some(app.selected) {
-                widgets::chip_tag(ui, tr(lang, "Ativo"), true);
+                // Indicador do perfil ativo: o mesmo círculo verde do
+                // "Conectado" da status bar + texto, sem container —
+                // pedido do usuário, 2026-12-13.
+                ui.add_space(theme::S2);
+                widgets::status_dot(ui, p.success);
+                ui.label(
+                    RichText::new(tr(lang, "Ativo"))
+                        .size(theme::T_META)
+                        .color(p.success),
+                );
             }
         });
     });

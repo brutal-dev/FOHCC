@@ -376,44 +376,11 @@ pub fn chip_option_w(ui: &mut egui::Ui, text: &str, active: bool, width: Option<
     resp.clicked()
 }
 
-/// Tag informativo (não interativo): pill 22px, borda sutil, texto
-/// secundário; `success=true` pinta borda/texto de sucesso (badge "ativo").
-pub fn chip_tag(ui: &mut egui::Ui, text: &str, success: bool) {
-    let p = theme::pal();
-    let galley = ui.ctx().fonts_mut(|f| {
-        f.layout_no_wrap(
-            text.to_string(),
-            egui::FontId::proportional(theme::T_META),
-            Color32::WHITE,
-        )
-    });
-    let w = galley.size().x + 2.0 * 8.0;
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, theme::BADGE_H), egui::Sense::hover());
-    let (border, txt) = if success {
-        (p.success, p.success)
-    } else {
-        (p.border_subtle, p.text_secondary)
-    };
-    ui.painter().rect(
-        rect,
-        egui::CornerRadius::same(255),
-        p.surface_card,
-        egui::Stroke::new(1.0, border),
-        egui::StrokeKind::Inside,
-    );
-    ui.painter().add(egui::Shape::galley_with_override_text_color(
-        rect.center() - galley.size() / 2.0,
-        galley,
-        txt,
-    ));
-}
-
 /// Chip de resumo de estado (design S1/S4): `[ícone opcional 18][gap 8]` +
-/// chip 32px **pill** em ambos os estados (mesma família de raio da tag
-/// "Ativo" da selection-list de perfil); o estado é só cor — ativa segue o
-/// padrão de cores dessa tag (`chip_tag` success): fundo de card +
-/// borda/texto de sucesso; inativa = neutral elevated. O ícone (se houver)
-/// segue o estado (sucesso quando on, tertiary quando off).
+/// chip 32px **pill** em ambos os estados; o estado é só cor — ativa =
+/// fundo de card + borda/texto de sucesso (mesma linguagem verde do
+/// indicador "Ativo" do perfil); inativa = neutral elevated. O ícone (se
+/// houver) segue o estado (sucesso quando on, tertiary quando off).
 pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: bool) {
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
