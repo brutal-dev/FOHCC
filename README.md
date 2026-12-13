@@ -11,7 +11,7 @@ Octane** headset — USB, virtual 7.1 surround, Windows 10/11.
 
 **Red/black** interface (brand red `#E03B3B` + warm white on a near-black
 base, modernizing the original CAPTAIN Audio 7.1 look, with an own mark — red
-disc + wave — in the topbar and the app icon), written in **Rust**, without
+disc + wave — in the app icon and tray), written in **Rust**, without
 modifying the device firmware.
 
 > **About RGB:** the LEDs of this headset **cannot be controlled by software**.
