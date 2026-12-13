@@ -49,7 +49,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.1.1)
+## ✨ Features (v1.1.2)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -75,7 +75,8 @@ above.
   reopens on the last page used.
 - **EQ shape presets** — Flat · V-Shape · Vocal · Bass boost on the Equalizer
   page (values within the ±12 dB range; writing to firmware still requires
-  confirmation).
+  confirmation); while a preset is active a one-line description of what the
+  curve does appears under the sliders (translated across the 10 languages).
 - **Dark / light theme** — the "Redesign v1" design tokens (Figma handoff:
   surfaces, 4/8pt spacing, 6/8/12/pill radii, WCAG AA contrast) with a toggle
   in Settings; the choice persists in `config.json`.
@@ -187,8 +188,8 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.1`):
-`FOHCC-1.1.1-windows-x64.zip` contains the release executable, the LICENSE and
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.2`):
+`FOHCC-1.1.2-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
@@ -295,6 +296,11 @@ Delivered:
   (Win32 `WM_CLOSE` subclass hook; tray Open restores while hidden) and start
   with system (HKCU `Run` key), both persisted in `config.json` and
   translated across the 10 languages.
+- **v1.1.2** — robustness and responsiveness: applying without the UAExt
+  filter is a warning (profile stays active; EQ/mic still apply) instead of
+  an error; the Settings language grid adapts to narrow windows instead of
+  overflowing its card; EQ shape presets show a one-line description of the
+  curve under the sliders.
 
 Future (optional):
 
