@@ -279,47 +279,14 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         }
                     ),
                 );
-                // Botões de ação com largura uniforme (ritmo visual).
-                let uniform_w = {
-                    let icon_sz = theme::ICON_SIZE - 2.0;
-                    let mut g = 0.0f32;
-                    for key in ["Salvar", "Carregar", "Sobre"] {
-                        let w = ui
-                            .ctx()
-                            .fonts_mut(|f| {
-                                f.layout_no_wrap(
-                                    tr(app.lang, key).to_string(),
-                                    egui::FontId::proportional(theme::T_BODY),
-                                    egui::Color32::WHITE,
-                                )
-                            })
-                            .size()
-                            .x;
-                        g = g.max(icon_sz + 6.0 + w);
-                    }
-                    g + 32.0
-                };
-                let salvar = tr(app.lang, "Salvar");
-                let carregar = tr(app.lang, "Carregar");
-                let sobre = tr(app.lang, "Sobre");
+                // Ação única da topbar: toggle de tema ancorado à direita.
+                // Salvar/Carregar/Sobre saíram a pedido do usuário
+                // (2026-12-13) — as funções seguem acessíveis: salvar tem
+                // tray + Ctrl+S + botão na página de perfis; importar JSON
+                // vive na página de perfis; o conteúdo "Sobre" está em
+                // Configurações.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme::S4);
-                    if widgets::quiet_button_icon(ui, icons::about, sobre, uniform_w).clicked() {
-                        app.show_about = true;
-                    }
-                    if widgets::quiet_button_icon(ui, icons::load, carregar, uniform_w).clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
-                            .add_filter("JSON", &["json"])
-                            .pick_file()
-                        {
-                            app.import_profiles(&path.to_string_lossy());
-                        }
-                    }
-                    if widgets::quiet_button_icon(ui, icons::save, salvar, uniform_w).clicked() {
-                        app.save_config();
-                        app.set_status(tr(app.lang, "Perfil salvo."), StatusKind::Ok);
-                    }
-                    ui.add_space(theme::S3);
                     // Toggle de tema (design `.theme-toggle`: pill na topbar).
                     if widgets::theme_toggle(ui, &theme_label, icons::theme) {
                         app.theme = match app.theme {

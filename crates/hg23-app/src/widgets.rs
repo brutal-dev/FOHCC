@@ -268,60 +268,6 @@ pub fn quiet_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respons
     semantic_button(ui, &t, BtnVariant::Quiet, None, true)
 }
 
-/// Ação terciária com ícone monoline à esquerda do rótulo (topbar): o grupo
-/// ícone+rótulo é centralizado dentro de `width` via child UI com a largura
-/// exata do grupo (posicionamento pelo layout do egui, sem offsets manuais);
-/// a pill inteira é clicável.
-pub fn quiet_button_icon(
-    ui: &mut egui::Ui,
-    icon: fn(&egui::Painter, egui::Rect, Color32),
-    text: &str,
-    width: f32,
-) -> egui::Response {
-    const GAP: f32 = 6.0;
-    const MIN_PAD_X: f32 = 8.0;
-    let p = theme::pal();
-    let galley = ui.ctx().fonts_mut(|f| {
-        f.layout_no_wrap(
-            text.to_string(),
-            egui::FontId::proportional(theme::T_BODY),
-            Color32::WHITE,
-        )
-    });
-    let icon_sz = theme::ICON_SIZE - 2.0;
-    let group_w = icon_sz + GAP + galley.size().x;
-    let w = width.max(group_w + 2.0 * MIN_PAD_X);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::BTN_H), egui::Sense::click());
-    let hovered = resp.hovered();
-    let fill = if hovered {
-        p.surface_elevated
-    } else {
-        Color32::TRANSPARENT
-    };
-    let txt = if hovered { p.text_primary } else { p.text_secondary };
-    ui.painter().rect(
-        rect,
-        egui::CornerRadius::same(theme::R_MD as u8),
-        fill,
-        egui::Stroke::new(1.0, Color32::TRANSPARENT),
-        egui::StrokeKind::Inside,
-    );
-    // Ícone + rótulo pintados direto (padrão `nav_item`: um único rect de
-    // click é dono do botão inteiro — widgets filhos roubariam a interação).
-    let start_x = rect.center().x - group_w / 2.0;
-    let icon_rect = egui::Rect::from_min_size(
-        egui::pos2(start_x, rect.center().y - icon_sz / 2.0),
-        Vec2::splat(icon_sz),
-    );
-    icon(ui.painter(), icon_rect, txt);
-    ui.painter().add(egui::Shape::galley_with_override_text_color(
-        egui::pos2(start_x + icon_sz + GAP, rect.center().y - galley.size().y / 2.0),
-        galley,
-        txt,
-    ));
-    resp
-}
-
 /// Ação destrutiva (texto na cor de erro).
 pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();

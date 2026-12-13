@@ -245,7 +245,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 if widgets::secondary_button(ui, tr(lang, "Duplicar")).clicked() {
                     app.duplicate_current();
                 }
-                if widgets::secondary_button(ui, "Salvar").clicked() {
+                if widgets::secondary_button(ui, tr(lang, "Salvar")).clicked() {
                     app.save_config();
                     app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
                 }
