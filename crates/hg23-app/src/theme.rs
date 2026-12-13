@@ -157,6 +157,9 @@ pub const CONTENT_MAX: f32 = 920.0;
 pub const CARD_PAD: f32 = 24.0;
 pub const CARD_GAP: f32 = 16.0;
 pub const BTN_H: f32 = 36.0;
+// Options do dropdown de select: 39px (spec do design/Figma, medida pelo
+// usuário); o gatilho segue a régua dos botões (BTN_H).
+pub const OPTION_H: f32 = 39.0;
 pub const CHIP_H: f32 = 32.0;
 pub const BADGE_H: f32 = 22.0;
 pub const SWITCH_W: f32 = 44.0;

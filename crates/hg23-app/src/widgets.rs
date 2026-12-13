@@ -866,8 +866,11 @@ pub fn select_box(
         s.visuals.widgets.hovered.corner_radius = r;
         s.visuals.widgets.active.corner_radius = r;
         // O gatilho do ComboBox em egui 0.38 é um botão de "átomos" cujo
-        // min_size já é a régua dos botões (36); o padding vertical SOMA por
-        // cima disso — vertical 0 mantém a paridade de altura.
+        // min_size vertical vem de `spacing.interact_size.y` (default 20 —
+        // bem abaixo da régua dos botões): pinado em BTN_H para a
+        // paridade de altura na linha. O padding vertical soma POR CIMA do
+        // min_size, por isso fica 0.
+        s.spacing.interact_size.y = theme::BTN_H;
         s.spacing.button_padding = Vec2::new(12.0, 0.0);
     }
     let mut chosen = None;
@@ -875,6 +878,10 @@ pub fn select_box(
         .selected_text(selected)
         .width(width)
         .show_ui(ui, |ui| {
+            // As options medem altura pela mesma régua (`interact_size.y`):
+            // pinado em OPTION_H (39px, spec do design) só dentro do popup —
+            // o gatilho fica em BTN_H.
+            ui.style_mut().spacing.interact_size.y = theme::OPTION_H;
             chosen = add_options(ui);
         });
     *ui.style_mut() = prev;
