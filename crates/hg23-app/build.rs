@@ -8,6 +8,9 @@
 fn main() {
     #[cfg(windows)]
     {
+        // Re-embed determinístico: mudar o .ico re-executa o script mesmo
+        // sem alteração de código (winres compila o recurso a cada run).
+        println!("cargo:rerun-if-changed=../../assets/hg23.ico");
         let icon = "../../assets/hg23.ico";
         if !std::path::Path::new(icon).exists() {
             // Sem ícone: nada a fazer (build limpo).
