@@ -49,7 +49,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.1.2)
+## ✨ Features (v1.1.3)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -91,23 +91,32 @@ above.
 - **Automatic profile ↔ program association**: each profile can name a target
   process (exe); when it enters the foreground the app selects the profile
   (applying to the device still requires confirmation).
-- **Robust operation**: reconnection with backoff, re-apply of the active
-  profile on reconnect (EQ is volatile on power-cycle) and a warning when the
-  official CAPTAIN software is running (HID conflict).
-- **System tray icon**: menu with Open / Save profile / Exit; double-click
-  restores the window. Raw Win32 (`Shell_NotifyIconW` + message-only thread).
+- **Robust operation**: reconnection with backoff and re-apply of the active
+  profile on reconnect (EQ is volatile on power-cycle).
+- **UAExt filter diagnostics**: the status banner and the apply warning state
+  exactly which case you're in (package not installed / installed but stopped
+  / running but not attached) and what to do about it.
+- **CAPTAIN detection**: the app warns when the official software is running
+  (it can re-apply its own saved profile over FOHCC's writes). Verified
+  2026-12-13: device writes only take effect while CAPTAIN runs — the
+  dependency section explains.
+- **System tray icon**: menu with Open / Save profile / Exit — rebuilt in the
+  current UI language on every click; double-click restores the window. Raw
+  Win32 (`Shell_NotifyIconW` + message-only thread).
 - **Behavior switches** (Settings): minimize to tray on close — a Win32
   `WM_CLOSE` subclass hook hides the window instead of exiting, and tray
   "Open" restores it — and start with system (HKCU `Run` key). Both persist
   in `config.json`.
 - **Import/Export profiles as JSON** (single profile or batch).
 - **Apply with confirmation** + **Undo** (reverts the EQ on hardware and
-  re-applies the previous profile).
+  re-applies the previous profile). The Equalizer page scopes the apply to
+  the profile's **EQ + 3D** only (7.1/effect/mic untouched) with a
+  page-aware dialog.
 - **Restore defaults** (factory presets).
 - **In-app shortcuts**: `Ctrl+1..5` (pages), `Ctrl+S` (save),
   `Ctrl+Enter` (apply), `Ctrl+Z` (undo).
 - **Device on/off indicator only in the footer** (green connected / red
-  disconnected circle + bilingual label); the topbar shows only the current
+  disconnected circle + translated label); the topbar shows only the current
   page.
 
 ## 📸 Screenshots
