@@ -409,8 +409,10 @@ pub fn chip_tag(ui: &mut egui::Ui, text: &str, success: bool) {
 }
 
 /// Chip de resumo de estado (design S1/S4): `[ícone opcional 18][gap 8]` +
-/// chip 32px raio 8; função ativa = tint verde contido (`chip-on`), inativo
-/// = neutral elevated. O ícone (se houver) segue o estado.
+/// chip 32px; função ativa segue o padrão da tag "Ativo" da selection-list
+/// de perfil (`chip_tag` success): pill, fundo de card, borda/texto de
+/// sucesso; inativa = raio 8 neutral elevated. O ícone (se houver) segue o
+/// estado (sucesso quando on, tertiary quando off).
 pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: bool) {
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
@@ -441,14 +443,27 @@ pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: b
         egui::pos2(total.left() + icon_w, total.top()),
         egui::pos2(total.right(), total.bottom()),
     );
-    let (fill, border) = if on {
-        (p.switch_on_track, p.switch_on_track)
+    // Ativo = mesmo padrão da tag "Ativo" da selection-list de perfil
+    // (`chip_tag` success): pill + fundo de card + borda/texto de sucesso
+    // (pedido do usuário, 2026-12-13); inativo = raio 8 neutral elevated.
+    let (fill, border, txt, radius) = if on {
+        (
+            p.surface_card,
+            p.success,
+            p.success,
+            255u8,
+        )
     } else {
-        (p.surface_elevated, p.border_subtle)
+        (
+            p.surface_elevated,
+            p.border_subtle,
+            p.text_secondary,
+            theme::R_MD as u8,
+        )
     };
     ui.painter().rect(
         cr,
-        egui::CornerRadius::same(theme::R_MD as u8),
+        egui::CornerRadius::same(radius),
         fill,
         egui::Stroke::new(1.0, border),
         egui::StrokeKind::Inside,
@@ -456,7 +471,7 @@ pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: b
     ui.painter().add(egui::Shape::galley_with_override_text_color(
         cr.center() - galley.size() / 2.0,
         galley,
-        p.text_secondary,
+        txt,
     ));
 }
 

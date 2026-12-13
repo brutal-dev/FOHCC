@@ -83,7 +83,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     );
 
     // Chips de resumo do perfil em edição (design: ícone de estado ao lado;
-    // função ativa ganha tint verde contido).
+    // função ativa segue o padrão da tag "Ativo" da seleção de perfil).
     let p = app.current();
     let mic_on = p.mic.as_ref().map(|m| !m.muted).unwrap_or(false);
     let mic_txt = match &p.mic {
