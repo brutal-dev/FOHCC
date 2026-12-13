@@ -283,6 +283,14 @@ pub fn tr(key: &'static str) -> &'static str {
         },
         "Minimizar na bandeja ao fechar" => "Minimize to tray on close",
         "Iniciar com o sistema" => "Start with system",
+        // Confirmação de aplicação — página Equalizador (escopo EQ).
+        "Gravar o EQ do perfil \"{}\" no headset?" => "Write the EQ of profile \"{}\" to the headset?",
+        "Curva atual: {}" => "Current curve: {}",
+        "personalizada" => "custom",
+        "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer." => {
+            "This applies only the current profile's EQ (5 bands + on/off) and 3D spatial to the headset firmware (HID) — Virtual 7.1, ambient effect and mic are not changed. Reversible: the previous EQ is kept for Undo."
+        }
+        "EQ do perfil \"{}\" aplicado no dispositivo." => "EQ of profile \"{}\" applied to the device.",
         _ => key,
     }
 }

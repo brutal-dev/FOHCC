@@ -9,6 +9,8 @@
 
 use eframe::egui::{self, Align, Align2, Color32, RichText, Vec2};
 
+use hg23_audio::ApplyScope;
+
 use crate::{
     app::{Hg23App, Page, StatusKind},
     i18n::tr,
@@ -223,7 +225,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                app.confirm_apply = true;
+                app.confirm_apply = Some(ApplyScope::Full);
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 // rtl: primeiro adicionado fica à direita — ordem de adição
@@ -921,8 +923,9 @@ pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
             ui.add_space(theme::S4);
             match page {
                 Page::Eq => {
+                    // Página Equalizador: grava só o EQ/3D do perfil atual.
                     if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = true;
+                        app.confirm_apply = Some(ApplyScope::EqAnd3D);
                     }
                     if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
                         app.read_device_eq_into_profile();
@@ -936,12 +939,12 @@ pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
                 }
                 Page::Espacial => {
                     if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = true;
+                        app.confirm_apply = Some(ApplyScope::Full);
                     }
                 }
                 Page::Mic => {
                     if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = true;
+                        app.confirm_apply = Some(ApplyScope::Full);
                     }
                     if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
                         let (percent, muted) = match app.current().mic {

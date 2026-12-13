@@ -1,4 +1,4 @@
-﻿//! Tradução chinesa tradicional (ZH-TW). Chaves = strings pt-BR da UI.
+//! Tradução chinesa tradicional (ZH-TW). Chaves = strings pt-BR da UI.
 
 pub fn tr(key: &'static str) -> &'static str {
     match key {
@@ -208,6 +208,14 @@ pub fn tr(key: &'static str) -> &'static str {
         "Pronto." => "就緒。",
         "Minimizar na bandeja ao fechar" => "關閉時最小化到系統匣",
         "Iniciar com o sistema" => "隨系統啟動",
+        // Confirmação de aplicação — página Equalizador (escopo EQ).
+        "Gravar o EQ do perfil \"{}\" no headset?" => "將設定檔「{}」的 EQ 寫入耳機嗎？",
+        "Curva atual: {}" => "目前曲線：{}",
+        "personalizada" => "自訂",
+        "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer." => {
+            "這只會將目前設定檔的 EQ（5 個頻段＋開關）和 3D 空間音效寫入耳機韌體（HID）— Virtual 7.1、環境音效和麥克風不會變更。可還原：之前的 EQ 會保留用於「還原」。"
+        }
+        "EQ do perfil \"{}\" aplicado no dispositivo." => "設定檔「{}」的 EQ 已套用到裝置。",
         _ => key,
     }
 }

@@ -18,4 +18,4 @@ pub mod session;
 
 pub use mic::{CaptureDevice, MicController};
 pub use mixer::{MixerControl, MixerDevice};
-pub use session::{ApplyReport, DeviceSession, MicTarget};
+pub use session::{ApplyReport, ApplyScope, DeviceSession, MicTarget};

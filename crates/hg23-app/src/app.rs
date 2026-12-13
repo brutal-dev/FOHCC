@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use hg23_audio::session::{ApplyReport, DeviceSession, MicTarget};
+use hg23_audio::session::{ApplyReport, ApplyScope, DeviceSession, MicTarget};
 use hg23_audio::mic::{CaptureDevice, MicController};
 use hg23_hid::eq::EqState;
 use hg23_profile::{AudioProfile, MicProfile};
@@ -163,7 +163,9 @@ pub struct Hg23App {
     pub can_undo: bool,
 
     // --- diálogos de confirmação ---
-    pub confirm_apply: bool,
+    /// Aplicação pendente de confirmação + escopo de escrita (a página de
+    /// origem decide: EQ grava só EQ/3D; as demais gravam o perfil completo).
+    pub confirm_apply: Option<ApplyScope>,
     pub confirm_delete: Option<usize>,
     pub confirm_reset: bool,
     /// Diálogo "Sobre" aberto (menu da topbar).
@@ -222,7 +224,7 @@ impl Hg23App {
             last_eq_before: None,
             prev_profile: None,
             can_undo: false,
-            confirm_apply: false,
+            confirm_apply: None,
             confirm_delete: None,
             confirm_reset: false,
             show_about: false,
@@ -493,8 +495,10 @@ impl Hg23App {
         }
     }
 
-    /// Confirma a aplicação: grava o perfil no dispositivo.
-    pub fn apply_current(&mut self) {
+    /// Confirma a aplicação: grava o perfil no dispositivo no escopo dado
+    /// ([`ApplyScope::EqAnd3D`] na página Equalizador; [`ApplyScope::Full`]
+    /// nas demais).
+    pub fn apply_current(&mut self, scope: ApplyScope) {
         if self.device.is_none() {
             self.connect_device();
         }
@@ -530,7 +534,7 @@ impl Hg23App {
                 None
             };
             let dev = self.device.as_mut().expect("dispositivo checado acima");
-            dev.apply(&profile, mic_target)
+            dev.apply(&profile, mic_target, scope)
         };
 
         // Estado para desfazer.
@@ -543,7 +547,17 @@ impl Hg23App {
         // ativo; falha real (alguma escrita tentada e perdida) é Error.
         let (failed, _) = classify_apply(&report);
         if !failed {
-            if report.notes.is_empty() {
+            if scope == ApplyScope::EqAnd3D {
+                // Escopo EQ: 7.1/efeito/mic pulados de propósito — sucesso
+                // limpo (sem aviso de filtro; a mensagem fala do EQ).
+                self.set_status(
+                    tf!(
+                        tr(self.lang, "EQ do perfil \"{}\" aplicado no dispositivo."),
+                        profile.name
+                    ),
+                    StatusKind::Ok,
+                );
+            } else if report.notes.is_empty() {
                 self.set_status(
                     tf!(tr(self.lang, "Perfil \"{}\" aplicado no dispositivo."), profile.name),
                     StatusKind::Ok,
@@ -583,7 +597,7 @@ impl Hg23App {
             }
             self.set_status(msg, StatusKind::Error);
         }
-        self.confirm_apply = false;
+        self.confirm_apply = None;
         self.save_config();
     }
 
@@ -612,7 +626,7 @@ impl Hg23App {
                     let saved_active = self.active;
                     self.active = Some(pos);
                     self.selected = pos;
-                    self.apply_current();
+                    self.apply_current(ApplyScope::Full);
                     self.active = saved_active;
                     self.set_status(
                         tr(self.lang, "Desfeito: EQ revertido e perfil anterior re-aplicado."),
@@ -1010,6 +1024,17 @@ mod tests {
     #[test]
     fn skipped_mic_is_not_failure() {
         let r = rep(|r| r.mic_ok = None);
+        assert_eq!(classify_apply(&r), (false, false));
+    }
+
+    #[test]
+    fn eq_scoped_skip_is_clean() {
+        // Escopo EQ (página Equalizador): 7.1/efeito/mic pulados de propósito
+        // (None, sem notas) — sucesso limpo, nem aviso nem falha.
+        let r = rep(|r| {
+            r.v71_ok = None;
+            r.fx_ok = None;
+        });
         assert_eq!(classify_apply(&r), (false, false));
     }
 }

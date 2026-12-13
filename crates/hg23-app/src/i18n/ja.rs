@@ -1,4 +1,4 @@
-﻿//! Tradução japonesa (JA). Chaves = strings pt-BR da UI.
+//! Tradução japonesa (JA). Chaves = strings pt-BR da UI.
 
 pub fn tr(key: &'static str) -> &'static str {
     match key {
@@ -282,6 +282,14 @@ pub fn tr(key: &'static str) -> &'static str {
         "Pronto." => "準備完了。",
         "Minimizar na bandeja ao fechar" => "閉じる際にトレイへ最小化",
         "Iniciar com o sistema" => "システムと連動して起動",
+        // Confirmação de aplicação — página Equalizador (escopo EQ).
+        "Gravar o EQ do perfil \"{}\" no headset?" => "プロファイル「{}」のEQをヘッドセットに書き込みますか？",
+        "Curva atual: {}" => "現在のカーブ：{}",
+        "personalizada" => "カスタム",
+        "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer." => {
+            "現在のプロファイルのEQ（5バンド＋オン/オフ）と3D空間のみをヘッドセットのファームウェア（HID）に適用します。Virtual 7.1、環境効果、マイクは変更されません。元に戻せます：直前のEQは「元に戻す」用に保持されます。"
+        }
+        "EQ do perfil \"{}\" aplicado no dispositivo." => "プロファイル「{}」のEQをデバイスに適用しました。",
         _ => key,
     }
 }

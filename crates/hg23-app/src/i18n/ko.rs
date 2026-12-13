@@ -1,4 +1,4 @@
-﻿//! Tradução coreana (KO). Chaves = strings pt-BR da UI.
+//! Tradução coreana (KO). Chaves = strings pt-BR da UI.
 
 pub fn tr(key: &'static str) -> &'static str {
     match key {
@@ -282,6 +282,14 @@ pub fn tr(key: &'static str) -> &'static str {
         "Pronto." => "준비 완료.",
         "Minimizar na bandeja ao fechar" => "닫을 때 트레이로 최소화",
         "Iniciar com o sistema" => "시스템과 함께 시작",
+        // Confirmação de aplicação — página Equalizador (escopo EQ).
+        "Gravar o EQ do perfil \"{}\" no headset?" => "프로필 \"{}\"의 EQ를 헤드셋에 기록할까요?",
+        "Curva atual: {}" => "현재 커브: {}",
+        "personalizada" => "사용자 지정",
+        "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer." => {
+            "현재 프로필의 EQ(5밴드 + 켜기/끄기)와 3D 공간 사운드만 헤드셋 펌웨어(HID)에 적용합니다 — Virtual 7.1, 환경 효과, 마이크는 변경되지 않습니다. 되돌리기 가능: 이전 EQ는「실행 취소」에 보존됩니다."
+        }
+        "EQ do perfil \"{}\" aplicado no dispositivo." => "프로필 \"{}\"의 EQ를 기기에 적용했습니다.",
         _ => key,
     }
 }

@@ -1,4 +1,4 @@
-﻿//! Tradução espanhola (ES). Chaves = strings pt-BR da UI.
+//! Tradução espanhola (ES). Chaves = strings pt-BR da UI.
 
 pub fn tr(key: &'static str) -> &'static str {
     match key {
@@ -284,6 +284,14 @@ pub fn tr(key: &'static str) -> &'static str {
         "Pronto." => "Listo.",
         "Minimizar na bandeja ao fechar" => "Minimizar en la bandeja al cerrar",
         "Iniciar com o sistema" => "Iniciar con el sistema",
+        // Confirmação de aplicação — página Equalizador (escopo EQ).
+        "Gravar o EQ do perfil \"{}\" no headset?" => "¿Grabar el EQ del perfil \"{}\" en el headset?",
+        "Curva atual: {}" => "Curva actual: {}",
+        "personalizada" => "personalizada",
+        "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer." => {
+            "Esto aplica solo el EQ del perfil actual (5 bandas + encendido/apagado) y el 3D espacial al firmware del headset (HID) — el Virtual 7.1, el efecto ambiental y el micrófono no se modifican. Reversible: el EQ anterior se conserva para Deshacer."
+        }
+        "EQ do perfil \"{}\" aplicado no dispositivo." => "EQ del perfil \"{}\" aplicado al dispositivo.",
         _ => key,
     }
 }

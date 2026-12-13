@@ -29,6 +29,20 @@ pub struct MicTarget<'a> {
     pub device_id: &'a str,
 }
 
+/// Escopo de escrita de uma aplicação de perfil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ApplyScope {
+    /// Perfil completo: EQ + 3D (HID) + Virtual 7.1/efeito (filtro UAExt)
+    /// + mic (Windows).
+    #[default]
+    Full,
+    /// Só o que a página Equalizador prepara: EQ (5 bandas + enable) + 3D via
+    /// HID. 7.1/efeito (filtro) e mic ficam de fora **de propósito** — pulado
+    /// por escopo não é falha nem aviso (diferente de pulado por filtro
+    /// ausente).
+    EqAnd3D,
+}
+
 /// Relatório do que uma aplicação de perfil fez (e como reverter).
 #[derive(Debug, Default)]
 pub struct ApplyReport {
@@ -75,9 +89,16 @@ impl DeviceSession {
         self.hid.eq_read_state(DIALECT, READ_LEN)
     }
 
-    /// Aplica um perfil: EQ (HID) → Virtual 7.1 (filtro) → Effect (filtro)
-    /// → mic (Windows). Retorna o relatório com o estado anterior do EQ.
-    pub fn apply(&mut self, profile: &AudioProfile, mic: Option<MicTarget<'_>>) -> ApplyReport {
+    /// Aplica um perfil no escopo dado: EQ (HID) → [3D (HID)] → Virtual 7.1
+    /// (filtro) → Effect (filtro) → mic (Windows). Retorna o relatório com o
+    /// estado anterior do EQ. [`ApplyScope::EqAnd3D`] para só o lado HID que
+    /// a página Equalizador prepara.
+    pub fn apply(
+        &mut self,
+        profile: &AudioProfile,
+        mic: Option<MicTarget<'_>>,
+        scope: ApplyScope,
+    ) -> ApplyReport {
         let mut rep = ApplyReport::default();
 
         // 1) snapshot do estado anterior (para desfazer)
@@ -99,6 +120,12 @@ impl DeviceSession {
         rep.three_d_ok = self.hid.set_3d(DIALECT, READ_LEN, p.three_d);
         if !rep.three_d_ok {
             rep.notes.push("3D: alguma escrita HID falhou".into());
+        }
+
+        // Escopo EQ (página Equalizador): 7.1/efeito (filtro) e mic ficam de
+        // fora de propósito. Sem nota — pulado por escopo não é aviso.
+        if scope == ApplyScope::EqAnd3D {
+            return rep;
         }
 
         // 3) Virtual 7.1 + 4) Effect via filtro UAExt. Filtro ausente NÃO é

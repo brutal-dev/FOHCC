@@ -27,6 +27,7 @@ pub mod win_close;
 use eframe::egui;
 
 use app::{Hg23App, Page, StatusKind};
+use hg23_audio::ApplyScope;
 use i18n::tr;
 use tray::TrayEvent;
 
@@ -225,7 +226,11 @@ impl Hg23App {
             self.set_status(tr(self.lang, "Perfil salvo."), StatusKind::Ok);
         }
         if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            self.confirm_apply = true;
+            self.confirm_apply = Some(if self.page == Page::Eq {
+                ApplyScope::EqAnd3D
+            } else {
+                ApplyScope::Full
+            });
         }
         if ui.input(|i| i.key_pressed(egui::Key::Z)) {
             self.undo_last();
@@ -472,26 +477,43 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
             });
     }
 
-    // Aplicar no dispositivo.
-    if app.confirm_apply {
+    // Aplicar no dispositivo — o texto do diálogo segue o escopo: a página
+    // Equalizador grava só o EQ/3D do perfil atual; as demais, o perfil todo.
+    if let Some(scope) = app.confirm_apply {
         let name = app.current().name.clone();
+        let eq_scope = scope == ApplyScope::EqAnd3D;
         egui::Window::new(tr(app.lang, "Aplicar no dispositivo"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ui.ctx(), |ui| {
                 ui.label(
-                    egui::RichText::new(tf!(
-                        tr(app.lang, "Gravar o perfil \"{}\" no headset?"),
-                        name
-                    ))
+                    egui::RichText::new(if eq_scope {
+                        tf!(tr(app.lang, "Gravar o EQ do perfil \"{}\" no headset?"), name)
+                    } else {
+                        tf!(tr(app.lang, "Gravar o perfil \"{}\" no headset?"), name)
+                    })
                     .color(theme::pal().text_primary),
                 );
                 ui.add_space(theme::S2);
-                widgets::meta(
-                    ui,
-                    tr(app.lang, "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer."),
-                );
+                if eq_scope {
+                    let curve = crate::pages::EQ_PRESETS
+                        .iter()
+                        .find(|(g, _)| *g == app.current().eq.bands_db)
+                        .map(|(_, n)| n.to_string())
+                        .unwrap_or_else(|| tr(app.lang, "personalizada").to_string());
+                    widgets::meta(ui, tf!(tr(app.lang, "Curva atual: {}"), curve));
+                    ui.add_space(theme::S2);
+                    widgets::meta(
+                        ui,
+                        tr(app.lang, "Isso aplica somente o EQ do perfil atual (5 bandas + liga/desliga) e o 3D espacial no firmware do headset (HID) — Virtual 7.1, efeito ambiental e mic não são alterados. Reversível: o EQ anterior é preservado para Desfazer."),
+                    );
+                } else {
+                    widgets::meta(
+                        ui,
+                        tr(app.lang, "Isso escreve EQ no firmware (HID) e 7.1/efeito no filtro de áudio. É reversível: o EQ anterior é preservado para Desfazer."),
+                    );
+                }
                 if app.captain_running {
                     ui.add_space(theme::S2);
                     widgets::meta(
@@ -502,10 +524,10 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                 ui.add_space(theme::S4);
                 ui.horizontal(|ui| {
                     if widgets::primary_button(ui, tr(app.lang, "Confirmar")).clicked() {
-                        app.apply_current();
+                        app.apply_current(scope);
                     }
                     if widgets::quiet_button(ui, tr(app.lang, "Cancelar")).clicked() {
-                        app.confirm_apply = false;
+                        app.confirm_apply = None;
                     }
                 });
             });
@@ -567,7 +589,7 @@ fn dialogs(ui: &mut egui::Ui, app: &mut Hg23App) {
                             app.selected = i;
                         }
                         app.confirm_reapply = false;
-                        app.confirm_apply = true;
+                        app.confirm_apply = Some(ApplyScope::Full);
                     }
                     if widgets::quiet_button(ui, tr(app.lang, "Agora não")).clicked() {
                         app.confirm_reapply = false;

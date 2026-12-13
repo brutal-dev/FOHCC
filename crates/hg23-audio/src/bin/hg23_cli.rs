@@ -15,7 +15,7 @@
 //! `hg23-test` (crate hg23-hid).
 
 use hg23_audio::session::{DIALECT, READ_LEN};
-use hg23_audio::{DeviceSession, MicController, MicTarget};
+use hg23_audio::{ApplyScope, DeviceSession, MicController, MicTarget};
 use hg23_hid::eq;
 use hg23_profile::{presets, BAND_HZ};
 
@@ -235,7 +235,7 @@ fn cmd_apply(name: Option<String>, mic_idx: Option<usize>, confirm: bool) {
 
     let mut sess = DeviceSession::open().unwrap_or_else(|e| exit2(&format!("headset não encontrado: {e}")));
     let target = mic_id.as_ref().map(|id| MicTarget { controller: &mc, device_id: id });
-    let rep = sess.apply(&preset, target);
+    let rep = sess.apply(&preset, target, ApplyScope::Full);
 
     println!("\n== apply '{}' ==", preset.name);
     println!("EQ        : {} — enabled={} bandas_db=[{}]",
