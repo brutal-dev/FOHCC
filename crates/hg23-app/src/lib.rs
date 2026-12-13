@@ -409,6 +409,21 @@ fn nav_item(ui: &mut egui::Ui, page: Page, label: &str, active: bool) -> bool {
 
 fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
     let p = theme::pal();
+    // Altura da linha de texto (T_META): os layouts do egui alocam a altura
+    // do conteúdo e colam no topo do painel, então a centralização vem de
+    // margens simétricas calculadas sobre a altura medida do galley.
+    let row_h = ui
+        .ctx()
+        .fonts_mut(|f| {
+            f.layout_no_wrap(
+                "Conectado".to_string(),
+                egui::FontId::proportional(theme::T_META),
+                egui::Color32::WHITE,
+            )
+        })
+        .size()
+        .y;
+    let pad = ((theme::STATUS_H - row_h) / 2.0).max(0.0) as i8;
     egui::Panel::bottom("statusbar")
         .exact_size(theme::STATUS_H)
         // O separador egui é desligado; a borda superior da status bar é
@@ -417,48 +432,50 @@ fn status_bar(ui: &mut egui::Ui, app: &Hg23App) {
         .frame(
             egui::Frame::default()
                 .fill(p.surface_sunken)
-                .inner_margin(egui::Margin::ZERO),
+                .inner_margin(egui::Margin {
+                    top: pad,
+                    left: 0,
+                    bottom: pad,
+                    right: 0,
+                }),
         )
         .show(ui, |ui| {
-            // A linha horizontal mede a altura do conteúdo e ficaria colada
-            // na borda superior; `vertical_centered` centraliza a linha no
-            // eixo vertical do painel (32px).
-            ui.vertical_centered(|ui| {
-                ui.horizontal(|ui| {
+            ui.horizontal(|ui| {
+                ui.add_space(theme::S4);
+                let color = match app.status_kind {
+                    StatusKind::Ok => p.success,
+                    // Sucesso parcial (ex.: filtro ausente pulou 7.1/efeito):
+                    // azul "info" — nem verde de pleno OK, nem vermelho.
+                    StatusKind::Warning => p.info,
+                    StatusKind::Error => p.danger,
+                    StatusKind::Info => p.text_tertiary,
+                };
+                ui.label(
+                    egui::RichText::new(&app.status)
+                        .size(theme::T_META)
+                        .color(color),
+                );
+                // Indicador de conexão à direita: dot + rótulo (design).
+                let connected = app.device.is_some();
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme::S4);
-                    let color = match app.status_kind {
-                        StatusKind::Ok => p.success,
-                        // Sucesso parcial (ex.: filtro ausente pulou 7.1/efeito):
-                        // azul "info" — nem verde de pleno OK, nem vermelho.
-                        StatusKind::Warning => p.info,
-                        StatusKind::Error => p.danger,
-                        StatusKind::Info => p.text_tertiary,
-                    };
                     ui.label(
-                        egui::RichText::new(&app.status)
-                            .size(theme::T_META)
-                            .color(color),
+                        egui::RichText::new(tr(
+                            app.lang,
+                            if connected { "Conectado" } else { "Desconectado" },
+                        ))
+                        .size(theme::T_META)
+                        .color(p.text_tertiary),
                     );
-                    // Indicador de conexão à direita: dot + rótulo (design).
-                    let connected = app.device.is_some();
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_space(theme::S4);
-                        ui.label(
-                            egui::RichText::new(tr(
-                                app.lang,
-                                if connected { "Conectado" } else { "Desconectado" },
-                            ))
-                            .size(theme::T_META)
-                            .color(p.text_tertiary),
-                        );
-                        widgets::status_dot(ui, if connected { p.success } else { p.danger });
-                    });
+                    widgets::status_dot(ui, if connected { p.success } else { p.danger });
                 });
             });
-            // Borda superior sutil.
+            // Borda superior sutil (na borda do painel, acima da margem
+            // interna): max_rect aqui é a área interna.
             let r = ui.max_rect();
+            let y = r.top() - pad as f32 + 0.5;
             ui.painter().line_segment(
-                [egui::pos2(r.left(), r.top() + 0.5), egui::pos2(r.right(), r.top() + 0.5)],
+                [egui::pos2(r.left(), y), egui::pos2(r.right(), y)],
                 egui::Stroke::new(1.0, p.border_subtle),
             );
         });
