@@ -245,7 +245,8 @@ impl Hg23App {
         app.load_config();
         // Comportamento de fechamento desde o início (hook Win32).
         crate::win_close::set_minimize(app.minimize_on_close);
-        // Ícone de bandeja com o idioma carregado (menu criado uma vez).
+        // Ícone de bandeja com o idioma carregado (o menu nativo é
+        // reconstruído a cada clique com o idioma corrente — ver tray.rs).
         app.tray_rx = crate::tray::spawn(app.lang);
         app.connect_device();
         app.device_was_present = app.device.is_some();

@@ -44,12 +44,22 @@ pub fn spawn(lang: Lang) -> Option<mpsc::Receiver<TrayEvent>> {
     }
 }
 
+/// Atualiza o idioma do menu do tray (o app chama ao trocar o idioma; o menu
+/// nativo é reconstruído no próximo clique com o idioma corrente).
+pub fn set_lang(lang: Lang) {
+    #[cfg(windows)]
+    win::set_lang(lang);
+    #[cfg(not(windows))]
+    let _ = lang;
+}
+
 #[cfg(windows)]
 mod win {
     use super::TrayEvent;
     use crate::i18n::{tr, Lang};
     use std::ffi::c_void;
     use std::iter;
+    use std::sync::atomic::{AtomicU8, Ordering};
     use std::sync::mpsc;
     use std::sync::OnceLock;
 
@@ -205,21 +215,23 @@ mod win {
         fn DestroyIcon(icon: *mut c_void) -> i32;
     }
 
-    /// Ponteiro/struct com interior de ponteiros em `static`: o uso real é
-    /// restrito à thread da bandeja (wndproc + loop da thread), portanto os
-    /// impls `Send`/`Sync` são seguros sob esse uso único.
-    struct SyncPtr(*mut c_void);
-    unsafe impl Send for SyncPtr {}
-    unsafe impl Sync for SyncPtr {}
-
+    /// `NOTIFYICONDATAW` em `static` (uso restrito à thread da bandeja);
+    /// os impls `Send`/`Sync` são seguros sob esse uso único.
     struct SyncNid(NOTIFYICONDATAW);
     unsafe impl Send for SyncNid {}
     unsafe impl Sync for SyncNid {}
 
     static TX: OnceLock<mpsc::Sender<TrayEvent>> = OnceLock::new();
-    static MENU: OnceLock<SyncPtr> = OnceLock::new();
+    /// Índice do idioma corrente (`Lang::to_index`), atualizado pela thread
+    /// da UI a cada troca de idioma; o menu é reconstruído com ele a cada
+    /// clique (direito) no ícone.
+    static LANG: AtomicU8 = AtomicU8::new(0);
     static NID: OnceLock<SyncNid> = OnceLock::new();
     static PID: OnceLock<u32> = OnceLock::new();
+
+    pub(super) fn set_lang(lang: Lang) {
+        LANG.store(lang.to_index() as u8, Ordering::Relaxed);
+    }
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(iter::once(0)).collect()
@@ -314,14 +326,21 @@ mod win {
     }
 
     /// Menu de contexto no cursor; `TPM_RETURNCMD` devolve o id escolhido.
+    /// O menu é reconstruído a cada clique com o idioma CORRENTE (trocar o
+    /// idioma no app reflete no tray sem reiniciar).
     unsafe fn show_menu(hwnd: *mut c_void) {
         unsafe {
             let mut pt = Point { x: 0, y: 0 };
             GetCursorPos(&mut pt);
-            let Some(menu) = MENU.get() else { return };
+            let lang = Lang::from_index(LANG.load(Ordering::Relaxed) as usize);
+            let menu = CreatePopupMenu();
+            AppendMenuW(menu, 0, ID_OPEN as usize, wide(tr(lang, "Abrir FOHCC")).as_ptr());
+            AppendMenuW(menu, 0, ID_SAVE as usize, wide(tr(lang, "Salvar perfil")).as_ptr());
+            AppendMenuW(menu, 0, ID_EXIT as usize, wide(tr(lang, "Sair")).as_ptr());
             // Janela em primeiro plano antes de abrir o menu (fecha com clique fora).
             SetForegroundWindow(hwnd);
-            let id = TrackPopupMenuEx(menu.0, TPM_RETURNCMD, pt.x, pt.y, hwnd, std::ptr::null_mut());
+            let id = TrackPopupMenuEx(menu, TPM_RETURNCMD, pt.x, pt.y, hwnd, std::ptr::null_mut());
+            DestroyMenu(menu);
             match id {
                 ID_OPEN => {
                     if let Some(tx) = TX.get() {
@@ -418,11 +437,8 @@ mod win {
                 eprintln!("[tray] CreateWindowExW failed");
                 return;
             }
-            let menu = CreatePopupMenu();
-            AppendMenuW(menu, 0, ID_OPEN as usize, wide(tr(lang, "Abrir FOHCC")).as_ptr());
-            AppendMenuW(menu, 0, ID_SAVE as usize, wide(tr(lang, "Salvar perfil")).as_ptr());
-            AppendMenuW(menu, 0, ID_EXIT as usize, wide(tr(lang, "Sair")).as_ptr());
-            MENU.set(SyncPtr(menu)).ok();
+            // Idioma inicial do menu (reconstruído a cada clique em show_menu).
+            set_lang(lang);
 
             let icon = build_icon();
             let mut nid = NOTIFYICONDATAW {
@@ -477,9 +493,6 @@ mod win {
             }
             if !icon.is_null() {
                 DestroyIcon(icon);
-            }
-            if let Some(menu) = MENU.get() {
-                DestroyMenu(menu.0);
             }
             eprintln!("[tray] thread ended");
         }

@@ -817,6 +817,9 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                     ) && !active
                     {
                         app.lang = *lang_opt;
+                        // O menu do tray é nativo (Win32): avisa para
+                        // reconstruir no próximo clique com o novo idioma.
+                        crate::tray::set_lang(app.lang);
                         app.save_config();
                         app.set_status(tr(app.lang, "Idioma alterado."), StatusKind::Ok);
                     }

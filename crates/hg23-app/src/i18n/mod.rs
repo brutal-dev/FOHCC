@@ -64,6 +64,17 @@ impl Lang {
             Lang::ZhTw => "繁體中文",
         }
     }
+
+    /// Índice estável do idioma (comunicação entre threads — ex.: menu do
+    /// tray nativo, que precisa do idioma corrente fora da thread da UI).
+    pub fn to_index(self) -> usize {
+        Lang::ALL.iter().position(|l| *l == self).unwrap_or(0)
+    }
+
+    /// Inverso de [`Lang::to_index`].
+    pub fn from_index(i: usize) -> Lang {
+        Lang::ALL[i.min(Lang::ALL.len() - 1)]
+    }
 }
 
 /// Traduz `key` (pt-BR) para o idioma ativo.
