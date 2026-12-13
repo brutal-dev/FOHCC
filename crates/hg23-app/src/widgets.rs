@@ -268,6 +268,55 @@ pub fn quiet_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respons
     semantic_button(ui, &t, BtnVariant::Quiet, None, true)
 }
 
+/// Ação terciária com ícone monoline à esquerda do rótulo (topbar): ícone +
+/// texto centralizados como grupo; a pill inteira é clicável.
+pub fn quiet_button_icon(
+    ui: &mut egui::Ui,
+    icon: fn(&egui::Painter, egui::Rect, Color32),
+    text: &str,
+) -> egui::Response {
+    const PAD_X: f32 = 12.0;
+    const GAP: f32 = 6.0;
+    let p = theme::pal();
+    let galley = ui.ctx().fonts_mut(|f| {
+        f.layout_no_wrap(
+            text.to_string(),
+            egui::FontId::proportional(theme::T_BODY),
+            Color32::WHITE,
+        )
+    });
+    let icon_sz = theme::ICON_SIZE - 2.0;
+    let group_w = icon_sz + GAP + galley.size().x;
+    let w = group_w + 2.0 * PAD_X;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, theme::BTN_H), egui::Sense::click());
+    let hovered = resp.hovered();
+    let fill = if hovered {
+        p.surface_elevated
+    } else {
+        Color32::TRANSPARENT
+    };
+    let txt = if hovered { p.text_primary } else { p.text_secondary };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(theme::R_MD as u8),
+        fill,
+        egui::Stroke::new(1.0, Color32::TRANSPARENT),
+        egui::StrokeKind::Inside,
+    );
+    let start_x = rect.center().x - group_w / 2.0;
+    let icon_rect = egui::Rect::from_min_size(
+        egui::pos2(start_x, rect.center().y - icon_sz / 2.0),
+        Vec2::splat(icon_sz),
+    );
+    icon(ui.painter(), icon_rect, txt);
+    ui.painter().add(egui::Shape::galley_with_override_text_color(
+        egui::pos2(start_x + icon_sz + GAP, rect.center().y) - galley.size() / 2.0,
+        galley,
+        txt,
+    ));
+    resp
+}
+
 /// Ação destrutiva (texto na cor de erro).
 pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     let t = text.into();
@@ -407,8 +456,15 @@ pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: b
 }
 
 /// Toggle de tema da topbar (design `.theme-toggle`): pill 28px, transparente
-/// + borda sutil, meta secundário. Retorna `true` se clicado.
-pub fn theme_toggle(ui: &mut egui::Ui, text: &str) -> bool {
+/// + borda sutil, meta secundário + ícone monoline à esquerda do rótulo.
+/// Retorna `true` se clicado.
+pub fn theme_toggle(
+    ui: &mut egui::Ui,
+    text: &str,
+    icon: fn(&egui::Painter, egui::Rect, Color32),
+) -> bool {
+    const PAD_X: f32 = 12.0;
+    const GAP: f32 = 6.0;
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
         f.layout_no_wrap(
@@ -417,7 +473,9 @@ pub fn theme_toggle(ui: &mut egui::Ui, text: &str) -> bool {
             Color32::WHITE,
         )
     });
-    let w = galley.size().x + 2.0 * 12.0;
+    let icon_sz = theme::ICON_SIZE - 2.0;
+    let group_w = icon_sz + GAP + galley.size().x;
+    let w = group_w + 2.0 * PAD_X;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), egui::Sense::click());
     let hovered = resp.hovered();
     let fill = if hovered {
@@ -433,8 +491,14 @@ pub fn theme_toggle(ui: &mut egui::Ui, text: &str) -> bool {
         egui::Stroke::new(1.0, p.border_subtle),
         egui::StrokeKind::Inside,
     );
+    let start_x = rect.center().x - group_w / 2.0;
+    let icon_rect = egui::Rect::from_min_size(
+        egui::pos2(start_x, rect.center().y - icon_sz / 2.0),
+        Vec2::splat(icon_sz),
+    );
+    icon(ui.painter(), icon_rect, txt);
     ui.painter().add(egui::Shape::galley_with_override_text_color(
-        rect.center() - galley.size() / 2.0,
+        egui::pos2(start_x + icon_sz + GAP, rect.center().y) - galley.size() / 2.0,
         galley,
         txt,
     ));

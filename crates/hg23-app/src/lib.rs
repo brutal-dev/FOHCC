@@ -289,20 +289,21 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         }
                     ),
                 );
-                if widgets::theme_toggle(ui, &theme_label) {
+                if widgets::theme_toggle(ui, &theme_label, icons::theme) {
                     app.theme = match app.theme {
                         crate::theme::Theme::Dark => crate::theme::Theme::Light,
                         crate::theme::Theme::Light => crate::theme::Theme::Dark,
                     };
                     app.save_config();
                 }
-                // Menu (como no original: Salvar / Carregar / Sobre).
+                // Menu (como no original: Salvar / Carregar / Sobre) com
+                // ícones monoline (melhoria de UI/UX do usuário, 2026-12-13).
                 ui.add_space(theme::S3);
-                if widgets::quiet_button(ui, tr(app.lang, "Salvar")).clicked() {
+                if widgets::quiet_button_icon(ui, icons::save, tr(app.lang, "Salvar")).clicked() {
                     app.save_config();
                     app.set_status(tr(app.lang, "Perfil salvo."), StatusKind::Ok);
                 }
-                if widgets::quiet_button(ui, tr(app.lang, "Carregar")).clicked() {
+                if widgets::quiet_button_icon(ui, icons::load, tr(app.lang, "Carregar")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -310,7 +311,7 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
                         app.import_profiles(&path.to_string_lossy());
                     }
                 }
-                if widgets::quiet_button(ui, tr(app.lang, "Sobre")).clicked() {
+                if widgets::quiet_button_icon(ui, icons::about, tr(app.lang, "Sobre")).clicked() {
                     app.show_about = true;
                 }
             });

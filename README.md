@@ -68,7 +68,8 @@ above.
 - **Microphone**: capture device selection, volume (0–100%) and mute —
   via the Windows MMDevice endpoint (same COM path as the official software;
   100% reversible, no registers in the headset).
-- **Menu** Save / Load / About in the topbar (like the original).
+- **Menu** Save / Load / About in the topbar (like the original) — topbar
+  actions (theme pill, save, load, about) carry monoline icons.
 - **10 languages** — the same set as the original program (Português, English,
   Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文) —
   with a selector in Settings (the choice persists in `config.json`); the app

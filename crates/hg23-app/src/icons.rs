@@ -120,3 +120,85 @@ pub fn config(p: &egui::Painter, r: Rect, c: Color32) {
     }
     p.circle(ctr, 1.3, c, Stroke::NONE);
 }
+
+// ---- Topbar (ações Salvar / Carregar / Sobre / Tema) -----------------------
+//
+// Mesmo estilo monoline das nav icons (rect quadrado ~ICON_SIZE, stroke
+// 1.4–1.8); usadas pelos botões da topbar via `widgets`.
+
+/// Salvar: disquete (moldura + rótulo no topo + obturador embaixo).
+pub fn save(p: &egui::Painter, r: Rect, c: Color32) {
+    let s = Stroke::new(1.6, c);
+    p.rect(
+        r.shrink(1.0),
+        egui::CornerRadius::same(2),
+        Color32::TRANSPARENT,
+        s,
+        egui::StrokeKind::Inside,
+    );
+    p.rect(
+        Rect::from_min_max(
+            egui::pos2(r.left() + 4.0, r.top() + 1.0),
+            egui::pos2(r.right() - 4.0, r.top() + 6.0),
+        ),
+        egui::CornerRadius::same(1),
+        Color32::TRANSPARENT,
+        Stroke::new(1.4, c),
+        egui::StrokeKind::Inside,
+    );
+    p.rect(
+        Rect::from_min_max(
+            egui::pos2(r.left() + 4.5, r.top() + 9.0),
+            egui::pos2(r.right() - 4.5, r.bottom() - 1.0),
+        ),
+        egui::CornerRadius::same(1),
+        Color32::TRANSPARENT,
+        Stroke::new(1.4, c),
+        egui::StrokeKind::Inside,
+    );
+}
+
+/// Carregar: pasta (contorno com aba, polilinha fechada).
+pub fn load(p: &egui::Painter, r: Rect, c: Color32) {
+    let pts = [
+        egui::pos2(r.left() + 1.0, r.bottom() - 2.0),
+        egui::pos2(r.left() + 1.0, r.top() + 3.0),
+        egui::pos2(r.left() + 6.0, r.top() + 3.0),
+        egui::pos2(r.left() + 8.0, r.top() + 5.0),
+        egui::pos2(r.right() - 1.0, r.top() + 5.0),
+        egui::pos2(r.right() - 1.0, r.bottom() - 2.0),
+        egui::pos2(r.left() + 1.0, r.bottom() - 2.0),
+    ];
+    p.add(egui::Shape::line(pts.to_vec(), Stroke::new(1.6, c)));
+}
+
+/// Sobre: círculo de informação (anel + ponto + haste).
+pub fn about(p: &egui::Painter, r: Rect, c: Color32) {
+    let ctr = r.center();
+    p.circle(
+        ctr,
+        r.height() / 2.0 - 1.5,
+        Color32::TRANSPARENT,
+        Stroke::new(1.6, c),
+    );
+    p.circle(ctr + Vec2::new(0.0, -3.2), 1.15, c, Stroke::NONE);
+    p.line_segment(
+        [ctr + Vec2::new(0.0, -0.6), ctr + Vec2::new(0.0, 3.6)],
+        Stroke::new(1.8, c),
+    );
+}
+
+/// Tema: círculo de meio preenchido (aparência/contraste).
+pub fn theme(p: &egui::Painter, r: Rect, c: Color32) {
+    let ctr = r.center();
+    let rad = r.height() / 2.0 - 1.5;
+    // Meia-direita preenchida (arco de -90° a +90° passando por 0°).
+    let pts: Vec<egui::Pos2> = (0..=24)
+        .map(|i| {
+            let a = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * i as f32 / 24.0;
+            ctr + Vec2::new(a.cos(), a.sin()) * rad
+        })
+        .collect();
+    p.add(egui::Shape::convex_polygon(pts, c, Stroke::NONE));
+    p.circle(ctr, rad, Color32::TRANSPARENT, Stroke::new(1.6, c));
+}
