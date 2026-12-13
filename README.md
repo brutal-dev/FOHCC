@@ -43,7 +43,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 | Languages (10) | yes (Language.ini) | yes | in-app selector with native names, persisted in config |
 | Reconnect / re-apply | not observed | yes | connection backoff + re-apply dialog (EQ is volatile) |
 | Official-software conflict warning | no | yes | detects "CAPTAIN Audio 7.1.exe" (Toolhelp32) |
-| Empirical protocol verification | — (closed binary) | yes | `docs/EMPIRICAL_VERIFICATION.md` (§1–§10) + A/B write tests |
+| Empirical protocol verification | — (closed binary) | yes | `docs/EMPIRICAL_VERIFICATION.md` (§1–§12) + A/B write tests |
 | Open / auditable code | no | yes (MIT, Rust/egui) | HID transport faithful to the official SDK; no firmware modified |
 
 > "Not observed" = absent from the installed version / from the decoding done
@@ -160,6 +160,9 @@ In English (language selector):
 - The **UAExt audio filter** (`UAExt.sys`) for Virtual 7.1/effects — see
   [the dependency section](#-virtual-71--effects-the-uaext-filter-dependency).
   Everything else works without it.
+- The official **CAPTAIN Audio 7.1 app** running (in the background) for
+  device writes to take effect — the headset discards HID writes while it is
+  closed (verified 2026-12-13; same dependency section).
 
 ## 🔌 Virtual 7.1 & effects: the UAExt filter dependency
 
@@ -172,9 +175,15 @@ channel — it does **not** ship, replace or redistribute that driver
 be rejected by Secure Boot/SmartScreen and is not the vendor's code to give).
 
 - **Recommended setup**: keep the official driver package **installed** so
-  the filter is present. The official app **does not need to run** — in
-  fact, running it alongside FOHCC can contend for HID (this app warns when
-  it detects it). No desktop shortcut needed; just keep it out of Startup.
+  the filter is present. No desktop shortcut needed.
+- **The official CAPTAIN app must be running for writes to land** (verified
+  2026-12-13): with CAPTAIN closed, the headset silently discards every HID
+  write — reads still work; with the app open (idle is enough), writes
+  persist. The mechanism is still under investigation. Keep CAPTAIN running
+  in the background while using FOHCC.
+- **State contention**: while running, CAPTAIN may re-apply its own saved
+  profile spontaneously and overwrite FOHCC writes — this app warns when it
+  detects CAPTAIN running.
 - **Without the filter**: EQ, 3D, mic, profiles, hotkeys, import/export and
   the tray all work; 7.1/effects are skipped with a warning and the profile
   still becomes active. The banner and the apply warning state exactly which
@@ -294,6 +303,9 @@ hg23-control/
 - **D5 protocol:** write offset `O=V`: TX `00 60 O_lo O_hi 10` +
   `00 60 V 01 20`; read: `00 60 O_lo O_hi 10`, response in `input[2]`;
   `read_len=5`. Idle poll: read `0x0B` until `< 0x80`.
+- **Write gate (2026-12-13):** the headset discards HID write reports unless
+  the official CAPTAIN app is running (status register `0x08`: `0x47` open vs
+  `0x40` closed); reads are unaffected — §12 of the verification log.
 - **EQ:** bands 1–5 at `0x120–0x129` (2 bytes LE). Center `0x400 = 0 dB`;
   range `0x100–0xFFF`. SDK max constant `12.039079 = 20·log10(4095/1024)`.
   Enable = bit 7 of `0x129` (inverted: `1 = off`). Band 5 does an RMW

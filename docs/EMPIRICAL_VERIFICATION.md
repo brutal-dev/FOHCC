@@ -207,3 +207,39 @@ REA/Ghidra analysis of `DLL3S_UsbAudio16xx_x32.dll` (exports → thunk → core)
 - **Conclusion**: mic boost is not available on this unit through any
   supported/official path. A 5/10/15% UI scale would be placebo → out of
   scope (README). Re-probe if a driver update ever exposes the control.
+
+## 12. Write gate: the official CAPTAIN app must be running (2026-12-13)
+
+After the official CAPTAIN Audio 7.1 package was reinstalled (the user
+reinstalled the vendor installer to test profiles/effects with the codec
+present), A/B EQ testing through FOHCC showed that **the headset discards
+every HID write unless the official CAPTAIN app is running**:
+
+- **CAPTAIN closed** — `hg23-test eqwrite` "succeeds" at the transport level
+  (`HidD_SetOutputReport` returns OK) but the readback diverges from what was
+  written: the device drops the data phase. Reproduced 3×, including with
+  FOHCC fully closed and after a headset power-cycle (FOHCC ruled out as a
+  contributor). Status fingerprint: register **0x08 reads 0x40**.
+- **CAPTAIN open (idle)** — writes land and persist (readback matches).
+  Fingerprint **0x08 = 0x47** — the same value as the 2026-12-10 session
+  where writes worked (CAPTAIN was running then too — §7.3/§7.4).
+- **Audibility confirmed by the user** (A/B with CAPTAIN open): EQ on with
+  `[+12, +12, 0, 0, 0]` vs EQ off — the user heard the change. Full chain
+  verified: write → registers → DSP → audio.
+- **CAPTAIN can re-apply its saved profile spontaneously** (device state was
+  observed reverting between operations) — while it runs, it can overwrite
+  FOHCC writes at any time.
+
+Consequences:
+
+- FOHCC device writes require the official app running (idle is enough; it
+  does not need the foreground); **reads always work** regardless.
+- The in-app "CAPTAIN running" warning stays valid, but its meaning sharpens:
+  the conflict is real (state overwrite), and running CAPTAIN is currently
+  the price for writes to land at all.
+- **Open question**: the exact mechanism (why the app gates the writes —
+  firmware state, a bridge it keeps alive, a handshake?) and whether FOHCC
+  can replicate it standalone. Controlled experiments pending.
+
+Device state after the session: EQ **on**, bands `[+12, +12, 0, 0, 0]` (test
+curve; restoring the baseline is pending the user's decision).
