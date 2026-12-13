@@ -42,6 +42,30 @@ fn effect_description(mode: u8) -> &'static str {
     }
 }
 
+/// Uma linha dizendo o que o preset de forma faz — exibida embaixo dos
+/// sliders quando o preset está ativo (a curva é a do preset).
+fn preset_shape_desc(lang: crate::i18n::Lang, name: &str) -> &'static str {
+    match name {
+        "Flat" => tr(
+            lang,
+            "Todas as bandas em 0 dB — a resposta original do headset, sem coloração.",
+        ),
+        "V-Shape" => tr(
+            lang,
+            "Graves e agudos elevados, médios recuados — som mais encorpado para música e filmes.",
+        ),
+        "Vocal" => tr(
+            lang,
+            "Presença em 1.2k/3.6k Hz — vozes e diálogos à frente (chamadas).",
+        ),
+        "Bass boost" => tr(
+            lang,
+            "Graves e médios-graves elevados — mais corpo sem mascarar os médios.",
+        ),
+        _ => "",
+    }
+}
+
 
 // ---------------------------------------------------------------------------
 // S1 — Perfis
@@ -320,6 +344,18 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         }
         if changed {
             app.save_config();
+        }
+
+        // Descrição do preset de forma ativo (embaixo dos sliders): uma linha
+        // dizendo exatamente o que a curva faz. Some quando a curva é editada
+        // à mão (nenhum preset casa com os ganhos atuais).
+        let cur = app.current().eq.bands_db;
+        if let Some((_, name)) = EQ_PRESETS.iter().find(|(g, _)| *g == cur) {
+            let desc = preset_shape_desc(lang, name);
+            if !desc.is_empty() {
+                ui.add_space(theme::S1);
+                widgets::meta(ui, format!("{} — {}", name, desc));
+            }
         }
     });
     ui.add_space(theme::CARD_GAP);
