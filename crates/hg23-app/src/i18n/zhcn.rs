@@ -45,6 +45,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "客厅:温馨的家庭环境。",
         "Galeria de pedra: eco longo e espaçoso." => "石制长廊:悠长空旷的回声。",
         "Filtro de áudio (UAExt) disponível" => "音频滤镜 (UAExt) 可用",
+        "Filtro de áudio indisponível — {}" => "音频滤镜不可用 — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => "音频滤镜不可用 — 7.1/音效将不会写入",
         // Microfone.
         "Dispositivo de captura" => "采集设备",
@@ -130,6 +131,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "配置文件 \"{}\" 已应用到设备。",
         "Aplicação de \"{}\" com avisos:" => "应用 \"{}\" 时出现警告:",
         "Perfil \"{}\" aplicado com avisos:" => "配置文件 \"{}\" 已应用，但有警告：",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "配置文件 \"{}\" 已应用 — 未写入 Virtual 7.1/效果："
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "请安装耳机官方驱动包（官方应用无需保持打开）"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "滤镜驱动已安装但已停止 — 重启电脑或重新安装官方包"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "滤镜未附加到设备 — 重新连接耳机或重启电脑"
+        }
         "verifique a conexão do dispositivo" => "请检查设备连接",
         "JSON inválido: {}" => "JSON 无效: {}",
         "{} perfil(is) importado(s)." => "已导入 {} 个配置文件。",

@@ -436,21 +436,27 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         tr(lang, "Surround virtual e reverb ambiental processados localmente pelo driver."),
     );
 
-    // Banner de capacidade do filtro.
+    // Banner de capacidade do filtro: indisponível ⇒ o texto é o hint
+    // acionável categorizado (o que fazer), não o erro cru.
     let filter_ok = app
         .device
         .as_ref()
         .map(|d| d.filter.is_some())
         .unwrap_or(false);
     let p = theme::pal();
+    let banner_txt = match app.device.as_ref().map(|d| d.filter.is_some()) {
+        Some(true) => tr(lang, "Filtro de áudio (UAExt) disponível").to_string(),
+        Some(false) => tf!(
+            tr(lang, "Filtro de áudio indisponível — {}"),
+            crate::filter_diag::text(lang, app.filter_hint)
+        ),
+        None => tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
+            .to_string(),
+    };
     widgets::banner(
         ui,
         if filter_ok { p.info } else { p.danger },
-        if filter_ok {
-            tr(lang, "Filtro de áudio (UAExt) disponível")
-        } else {
-            tr(lang, "Filtro de áudio indisponível — 7.1/efeito não serão gravados")
-        },
+        banner_txt,
     );
     ui.add_space(theme::CARD_GAP);
 

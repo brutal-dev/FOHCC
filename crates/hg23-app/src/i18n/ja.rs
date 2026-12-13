@@ -53,6 +53,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "リビング：居心地のよい家庭環境。",
         "Galeria de pedra: eco longo e espaçoso." => "石のギャラリー：長く広々としたエコー。",
         "Filtro de áudio (UAExt) disponível" => "オーディオフィルター（UAExt）利用可能",
+        "Filtro de áudio indisponível — {}" => "オーディオフィルター利用不可 — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
             "オーディオフィルター利用不可 — 7.1/エフェクトは書き込まれません"
         }
@@ -174,6 +175,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "プロファイル \"{}\" をデバイスに適用しました。",
         "Aplicação de \"{}\" com avisos:" => "\"{}\" の適用に警告があります：",
         "Perfil \"{}\" aplicado com avisos:" => "プロファイル \"{}\" を適用しました（警告あり）：",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "プロファイル \"{}\" を適用しました — Virtual 7.1/効果は書き込みませんでした："
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "ヘッドセット公式ドライバパッケージをインストール（公式アプリは開いたままで不要）"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "フィルタドライバは導入済みだが停止中 — PCを再起動するか公式パッケージを再インストール"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "フィルタがデバイスに紐づいていません — ヘッドセットを再接続するか PC を再起動"
+        }
         "verifique a conexão do dispositivo" => "デバイス接続を確認してください",
         "JSON inválido: {}" => "無効なJSON：{}",
         "{} perfil(is) importado(s)." => "{}個のプロファイルをインポートしました。",

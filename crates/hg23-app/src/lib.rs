@@ -14,6 +14,7 @@
 
 pub mod app;
 pub mod autorun;
+pub mod filter_diag;
 pub mod hotkeys;
 pub mod i18n;
 pub mod icons;

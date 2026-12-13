@@ -53,6 +53,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "Living room: cozy home environment.",
         "Galeria de pedra: eco longo e espaçoso." => "Stone gallery: long, spacious echo.",
         "Filtro de áudio (UAExt) disponível" => "Audio filter (UAExt) available",
+        "Filtro de áudio indisponível — {}" => "Audio filter unavailable — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
             "Audio filter unavailable — 7.1/effect will not be written"
         }
@@ -234,6 +235,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "Profile \"{}\" applied to device.",
         "Aplicação de \"{}\" com avisos:" => "Apply of \"{}\" with warnings:",
         "Perfil \"{}\" aplicado com avisos:" => "Profile \"{}\" applied with warnings:",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "Profile \"{}\" applied — Virtual 7.1/effect not written:"
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "install the official headset driver package (the official app does not need to stay open)"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "filter driver installed but stopped — restart the PC or reinstall the official package"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "filter not attached to the device — reconnect the headset or restart the PC"
+        }
         "verifique a conexão do dispositivo" => "check the device connection",
         "JSON inválido: {}" => "Invalid JSON: {}",
         "{} perfil(is) importado(s)." => "{} profile(s) imported.",

@@ -53,6 +53,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "거실: 아늑한 가정 환경.",
         "Galeria de pedra: eco longo e espaçoso." => "석조 갤러리: 길고 넓은 에코.",
         "Filtro de áudio (UAExt) disponível" => "오디오 필터(UAExt) 사용 가능",
+        "Filtro de áudio indisponível — {}" => "오디오 필터를 사용할 수 없음 — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
             "오디오 필터를 사용할 수 없음 — 7.1/이펙트가 기록되지 않습니다"
         }
@@ -174,6 +175,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "프로필 \"{}\"을(를) 장치에 적용했습니다.",
         "Aplicação de \"{}\" com avisos:" => "\"{}\" 적용 경고:",
         "Perfil \"{}\" aplicado com avisos:" => "\"{}\" 프로필 적용됨 (경고):",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "\"{}\" 프로필 적용됨 — Virtual 7.1/효과 기록 안 함:"
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "헤드셋 공식 드라이버 패키지를 설치하세요 (공식 앱을 열어 둘 필요 없음)"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "필터 드라이버는 설치돼 있었으나 중지됨 — PC를 재부팅하거나 공식 패키지를 재설치하세요"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "필터가 장치에 연결되지 않음 — 헤드셋을 다시 연결하거나 PC를 재부팅하세요"
+        }
         "verifique a conexão do dispositivo" => "장치 연결을 확인하세요",
         "JSON inválido: {}" => "잘못된 JSON: {}",
         "{} perfil(is) importado(s)." => "프로필 {}개를 가져왔습니다.",

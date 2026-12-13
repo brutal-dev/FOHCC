@@ -53,6 +53,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "Sala de estar: entorno doméstico acogedor.",
         "Galeria de pedra: eco longo e espaçoso." => "Galería de piedra: eco largo y espacioso.",
         "Filtro de áudio (UAExt) disponível" => "Filtro de audio (UAExt) disponible",
+        "Filtro de áudio indisponível — {}" => "Filtro de audio no disponible — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
             "Filtro de audio no disponible — no se grabarán 7.1/efecto"
         }
@@ -174,6 +175,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "Perfil \"{}\" aplicado en el dispositivo.",
         "Aplicação de \"{}\" com avisos:" => "Aplicación de \"{}\" con advertencias:",
         "Perfil \"{}\" aplicado com avisos:" => "Perfil \"{}\" aplicado con advertencias:",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "Perfil \"{}\" aplicado — Virtual 7.1/efecto no grabados:"
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "instale el paquete de driver oficial del headset (la app oficial no necesita permanecer abierta)"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "driver del filtro instalado pero detenido — reinicie el PC o reinstale el paquete oficial"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "filtro no adjuntado al dispositivo — reconecte el headset o reinicie el PC"
+        }
         "verifique a conexão do dispositivo" => "verifique la conexión del dispositivo",
         "JSON inválido: {}" => "JSON no válido: {}",
         "{} perfil(is) importado(s)." => "{} perfiles importados.",

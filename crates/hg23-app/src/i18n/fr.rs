@@ -53,6 +53,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sala de estar: ambiente doméstico acolhedor." => "Salon : ambiance domestique chaleureuse.",
         "Galeria de pedra: eco longo e espaçoso." => "Galerie de pierre : écho long et spacieux.",
         "Filtro de áudio (UAExt) disponível" => "Filtre audio (UAExt) disponible",
+        "Filtro de áudio indisponível — {}" => "Filtre audio indisponible — {}",
         "Filtro de áudio indisponível — 7.1/efeito não serão gravados" => {
             "Filtre audio indisponible — 7.1/effet ne seront pas gravés"
         }
@@ -174,6 +175,18 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" aplicado no dispositivo." => "Profil \"{}\" appliqué sur l'appareil.",
         "Aplicação de \"{}\" com avisos:" => "Application de \"{}\" avec avertissements :",
         "Perfil \"{}\" aplicado com avisos:" => "Profil \"{}\" appliqué avec avertissements :",
+        "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:" => {
+            "Profil \"{}\" appliqué — Virtual 7.1/effet non gravés :"
+        }
+        "instale o pacote de driver oficial do headset (o app oficial não precisa ficar aberto)" => {
+            "installez le paquet de pilote officiel du casque (l'app officielle n'a pas besoin de rester ouverte)"
+        }
+        "driver do filtro instalado mas parado — reinicie o PC ou reinstale o pacote oficial" => {
+            "pilote du filtre installé mais arrêté — redémarrez le PC ou réinstallez le paquet officiel"
+        }
+        "filtro não anexado ao dispositivo — reconecte o headset ou reinicie o PC" => {
+            "filtre non attaché à l'appareil — rebranchez le casque ou redémarrez le PC"
+        }
         "verifique a conexão do dispositivo" => "vérifiez la connexion de l'appareil",
         "JSON inválido: {}" => "JSON invalide : {}",
         "{} perfil(is) importado(s)." => "{} profil(s) importé(s).",

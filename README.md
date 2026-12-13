@@ -157,9 +157,38 @@ In English (language selector):
 - The **HG23 Octane headset** connected via USB (to apply/read on the device).
   - The app **opens without the headset** (shows "not found" status); reconnect
     and use **Settings → Reconnect**.
-- The **UAExt audio filter** (`UAExt.sys`) must be present — it is the path for
-  Virtual 7.1/effects installed by the official driver. If absent, the app
-  still controls EQ (HID) and mic, and warns that 7.1/effect will be skipped.
+- The **UAExt audio filter** (`UAExt.sys`) for Virtual 7.1/effects — see
+  [the dependency section](#-virtual-71--effects-the-uaext-filter-dependency).
+  Everything else works without it.
+
+## 🔌 Virtual 7.1 & effects: the UAExt filter dependency
+
+Virtual 7.1 and the ambient effects ride the headset's **official driver
+stack**: a third-party class-extension filter driver (SSS Audio Extension
+Filter, shipped inside the official Fantech/CAPTAIN driver package) exposes
+the control channel the device firmware expects. FOHCC uses the same
+channel — it does **not** ship, replace or redistribute that driver
+(third-party license + kernel-signing chain; a re-packed kernel driver would
+be rejected by Secure Boot/SmartScreen and is not the vendor's code to give).
+
+- **Recommended setup**: keep the official driver package **installed** so
+  the filter is present. The official app **does not need to run** — in
+  fact, running it alongside FOHCC can contend for HID (this app warns when
+  it detects it). No desktop shortcut needed; just keep it out of Startup.
+- **Without the filter**: EQ, 3D, mic, profiles, hotkeys, import/export and
+  the tray all work; 7.1/effects are skipped with a warning and the profile
+  still becomes active. The banner and the apply warning state exactly which
+  case you're in and what to do: package not installed (install it),
+  installed but stopped (restart the PC / reinstall the package), or
+  installed and running but not attached (reconnect the headset).
+- **Surround without the filter**: Windows Sonic for Headphones (built into
+  Windows 10/11, system-wide) or the game's own HRTF — FOHCC's 7.1 remains a
+  vendor-stack feature.
+- **Uninstalling the official package can drop the filter binding** (this
+  machine reproduced it): 7.1/effects degrade with the warning above until
+  the package is reinstalled or the PC restarts.
+- Driver updates through the official package benefit FOHCC automatically —
+  it consumes whatever filter the package installs.
 
 ## 🔨 Installation and build
 

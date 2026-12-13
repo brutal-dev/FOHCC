@@ -15,6 +15,7 @@ use hg23_audio::mic::{CaptureDevice, MicController};
 use hg23_hid::eq::EqState;
 use hg23_profile::{AudioProfile, MicProfile};
 
+use crate::filter_diag::{FilterHint, categorize, service_state, text as filter_hint_text};
 use crate::i18n::{tr, Lang};
 use crate::tf;
 
@@ -142,6 +143,9 @@ pub struct Hg23App {
     // --- dispositivo ---
     pub device: Option<DeviceSession>,
     pub device_error: Option<String>,
+    /// Diagnóstico do filtro UAExt quando indisponível (banner/warning
+    /// trazem o hint acionável em vez do erro cru).
+    pub filter_hint: FilterHint,
 
     // --- mic ---
     pub mic: Option<MicController>,
@@ -208,6 +212,7 @@ impl Hg23App {
             active: None,
             device: None,
             device_error: None,
+            filter_hint: FilterHint::Available,
             mic: None,
             mic_error: None,
             mic_devices: Vec::new(),
@@ -452,6 +457,14 @@ impl Hg23App {
                 self.device_error = Some(e.to_string());
             }
         }
+        // Diagnóstico do filtro: sessão com filtro ⇒ Available; sessão sem
+        // filtro ⇒ categoria pelo estado do serviço; sem sessão o banner
+        // trata à parte (headset ausente).
+        self.filter_hint = match &self.device {
+            Some(d) if d.filter.is_some() => FilterHint::Available,
+            Some(_) => categorize(service_state(), true),
+            None => FilterHint::Available,
+        };
     }
 
     /// Lê o EQ atual do hardware e traz para o perfil em edição.
@@ -535,9 +548,23 @@ impl Hg23App {
                     StatusKind::Ok,
                 );
             } else {
-                let mut msg =
-                    tf!(tr(self.lang, "Perfil \"{}\" aplicado com avisos:"), profile.name);
+                // Aviso com filtro pulado: dizer exatamente o que gravou e
+                // o que pulou (o erro cru do filtro convidava a ler "nada
+                // foi aplicado"); o hint acionável substitui a nota crua.
+                let filter_skipped = report.v71_ok.is_none() && report.fx_ok.is_none();
+                let mut msg = if filter_skipped {
+                    let base = tf!(
+                        tr(self.lang, "Perfil \"{}\" aplicado — Virtual 7.1/efeito não gravados:"),
+                        profile.name
+                    );
+                    format!("{base} {}", filter_hint_text(self.lang, self.filter_hint))
+                } else {
+                    tf!(tr(self.lang, "Perfil \"{}\" aplicado com avisos:"), profile.name)
+                };
                 for n in &report.notes {
+                    if filter_skipped && n.starts_with("filtro UAExt indisponível") {
+                        continue;
+                    }
                     msg.push_str(format!(" {n};").as_str());
                 }
                 self.set_status(msg, StatusKind::Warning);
