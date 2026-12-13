@@ -151,7 +151,10 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 .unwrap_or_default();
             let combo_w = (ui.available_width() - 110.0).max(160.0);
             let names: Vec<String> = app.profiles.iter().map(|p| p.name.clone()).collect();
-            let mut sel_new = 0usize;
+            // Inicia na seleção atual: `selectable_value` do egui só marca
+            // mudança quando o valor DIFFERE — inicializar em 0 tornava o
+            // primeiro item (FPS) não selecionável.
+            let mut sel_new = app.selected;
             let chosen = widgets::select_box(
                 ui,
                 "profile_select",
@@ -501,7 +504,10 @@ pub fn page_espacial(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 .get(mode as usize)
                 .copied()
                 .unwrap_or("?");
-            let mut chosen_idx = 0usize;
+            // Idem ao select de perfis: inicia na opção atual (senão a
+            // primeira opção não é selecionável).
+            let mut chosen_idx = (app.current().effect_mode as usize)
+                .min(hg23_profile::EFFECT_NAMES.len().saturating_sub(1));
             let chosen = widgets::select_box(
                 ui,
                 "effect_mode",
@@ -575,7 +581,8 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 })
                 .collect();
             let combo_w = (ui.available_width() - 120.0).max(160.0);
-            let mut pick = 0usize;
+            // Idem: inicia no dispositivo atualmente selecionado.
+            let mut pick = cur_idx;
             let chosen = widgets::select_box(ui, "mic_device", &label, combo_w, |ui| {
                 let mut out = None;
                 for (i, txt) in labels.iter().enumerate() {
