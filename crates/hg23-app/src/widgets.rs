@@ -78,6 +78,10 @@ pub fn meta(ui: &mut egui::Ui, text: impl Into<String>) {
 /// Cabeçalho de página: display 28 forte + lede (corpo secundário).
 pub fn page_header(ui: &mut egui::Ui, title: impl Into<String>, lede: impl Into<String>) {
     let p = theme::pal();
+    // Margem-top do título: folga para as ascendentes (l, f, ponto do i),
+    // que ultrapassam a caixa alta — assim o topo do ink coincide com o
+    // topo da caixa do nav (pedido do usuário, 2026-12-14).
+    ui.add_space(3.0);
     ui.label(
         RichText::new(title.into())
             .strong()

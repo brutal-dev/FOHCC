@@ -318,7 +318,11 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
         })
         .size()
         .y;
-    ui.add_space(theme::MAIN_PAD_Y);
+    // Topo da caixa do nav = topo das ascendentes do título (l, f, ponto do
+    // i): o galley reserva ~13px acima dessa linha de ink (fonte empacotada
+    // no crate, constante estável). O usuário mediu as duas colunas pelo
+    // topo visível — pill × título — (2026-12-14).
+    ui.add_space(theme::MAIN_PAD_Y + 13.0);
     for page in Page::ALL {
         let active = app.page == page;
         if nav_item(ui, page, page.label(app.lang), active, title_h) {
