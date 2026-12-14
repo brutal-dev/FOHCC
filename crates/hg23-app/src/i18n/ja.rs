@@ -67,6 +67,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Controle do microfone" => "マイク制御",
         "Volume:" => "音量：",
         "Microfone mudo" => "ミュート中",
+        "Mic mudo" => "マイクミュート",
         "Ler do sistema" => "システムから読み込む",
         "Aplicar agora no sistema" => "今すぐシステムに適用",
         "Atualizar" => "更新",

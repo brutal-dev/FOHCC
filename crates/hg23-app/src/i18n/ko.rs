@@ -67,6 +67,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Controle do microfone" => "마이크 제어",
         "Volume:" => "볼륨:",
         "Microfone mudo" => "음소거됨",
+        "Mic mudo" => "마이크 음소거",
         "Ler do sistema" => "시스템에서 읽기",
         "Aplicar agora no sistema" => "지금 시스템에 적용",
         "Atualizar" => "새로고침",

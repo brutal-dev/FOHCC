@@ -67,6 +67,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Controle do microfone" => "Controllo del microfono",
         "Volume:" => "Volume:",
         "Microfone mudo" => "Microfono silenziato",
+        "Mic mudo" => "Mic silenzioso",
         "Ler do sistema" => "Leggi dal sistema",
         "Aplicar agora no sistema" => "Applica subito al sistema",
         "Atualizar" => "Aggiorna",

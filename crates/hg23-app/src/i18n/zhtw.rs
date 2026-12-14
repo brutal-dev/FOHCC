@@ -55,6 +55,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Controle do microfone" => "麥克風控制",
         "Volume:" => "音量:",
         "Microfone mudo" => "麥克風靜音",
+        "Mic mudo" => "麥克風靜音",
         "Ler do sistema" => "從系統讀取",
         "Aplicar agora no sistema" => "立即套用到系統",
         "Atualizar" => "重新整理",

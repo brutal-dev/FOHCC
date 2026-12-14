@@ -86,8 +86,11 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     // função ativa segue o padrão da tag "Ativo" da seleção de perfil).
     let p = app.current();
     let mic_on = p.mic.as_ref().map(|m| !m.muted).unwrap_or(false);
+    // O estado mudo tem rótulo próprio ("Mic mudo"): o sufixo solto " M"
+    // lia-se como erro de grafia (bug reportado pelo usuário, 2026-12-14).
     let mic_txt = match &p.mic {
-        Some(m) => format!("{}%{}", m.percent, if m.muted { " M" } else { "" }),
+        Some(m) if m.muted => tr(lang, "Mic mudo").to_string(),
+        Some(m) => format!("{} {}%", tr(lang, "Mic"), m.percent),
         None => "—".into(),
     };
     ui.horizontal_wrapped(|ui| {
@@ -129,7 +132,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         widgets::chip_tagged(
             ui,
             Some(widgets::StateIcon::Mic),
-            &format!("{} {}", tr(lang, "Mic"), mic_txt),
+            &mic_txt,
             mic_on,
         );
     });
@@ -260,7 +263,10 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 app.confirm_reset = true;
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                if widgets::quiet_button(ui, tr(lang, "Exportar JSON")).clicked() {
+                // Mesma família dos botões da linha de cima (Salvar /
+                // Duplicar / + Novo): o hover e a distribuição leem como um
+                // só ritmo na coluna direita (pedido do usuário, 2026-12-14).
+                if widgets::secondary_button(ui, tr(lang, "Exportar JSON")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .set_file_name("hg23-perfis.json")
@@ -269,7 +275,7 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                         app.export_profiles(&path.to_string_lossy());
                     }
                 }
-                if widgets::quiet_button(ui, tr(lang, "Importar JSON")).clicked() {
+                if widgets::secondary_button(ui, tr(lang, "Importar JSON")).clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()

@@ -303,8 +303,26 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
 }
 
 fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
-    ui.add_space(theme::S3);
-    ui.add_space(theme::S2);
+    // O primeiro item de nav centra-se na mesma altura do título da página:
+    // o conteúdo começa em MAIN_PAD_Y e o título (display 28) ocupa um
+    // galley de h — o offset deriva dessas medidas em vez do espaço fixo,
+    // que desalinhava a pill ativa × título (pedido do usuário, 2026-12-14).
+    // O +4.5 é ajuste óptico medido no render shipped: o centro do galley
+    // fica ~4.5px acima do centro visual dos glifos (banda de caixa alta);
+    // a fonte é empacotada no crate, então a constante é estável entre máquinas.
+    let title_h = ui
+        .ctx()
+        .fonts_mut(|f| {
+            f.layout_no_wrap(
+                "Perfis".to_string(),
+                egui::FontId::proportional(theme::T_DISPLAY),
+                egui::Color32::WHITE,
+            )
+        })
+        .size()
+        .y;
+    let lead = (theme::MAIN_PAD_Y + title_h / 2.0 - theme::NAV_ITEM_H / 2.0 + 4.5).max(0.0);
+    ui.add_space(lead);
     for page in Page::ALL {
         let active = app.page == page;
         if nav_item(ui, page, page.label(app.lang), active) {
