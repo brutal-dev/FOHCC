@@ -303,13 +303,10 @@ fn top_bar(ui: &mut egui::Ui, app: &mut Hg23App) {
 }
 
 fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
-    // O primeiro item de nav centra-se na mesma altura do título da página:
-    // o conteúdo começa em MAIN_PAD_Y e o título (display 28) ocupa um
-    // galley de h — o offset deriva dessas medidas em vez do espaço fixo,
-    // que desalinhava a pill ativa × título (pedido do usuário, 2026-12-14).
-    // O +4.5 é ajuste óptico medido no render shipped: o centro do galley
-    // fica ~4.5px acima do centro visual dos glifos (banda de caixa alta);
-    // a fonte é empacotada no crate, então a constante é estável entre máquinas.
+    // A caixa do nav acompanha a altura da linha do título: topo e base do
+    // primeiro item coincidem com topo e base da linha do título (pedido do
+    // usuário, 2026-12-14) — a caixa não é mais maior que a linha com a
+    // qual se alinha.
     let title_h = ui
         .ctx()
         .fonts_mut(|f| {
@@ -321,11 +318,10 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
         })
         .size()
         .y;
-    let lead = (theme::MAIN_PAD_Y + title_h / 2.0 - theme::NAV_ITEM_H / 2.0 + 4.5).max(0.0);
-    ui.add_space(lead);
+    ui.add_space(theme::MAIN_PAD_Y);
     for page in Page::ALL {
         let active = app.page == page;
-        if nav_item(ui, page, page.label(app.lang), active) {
+        if nav_item(ui, page, page.label(app.lang), active, title_h) {
             app.set_page(page);
         }
         ui.add_space(theme::S1);
@@ -335,12 +331,13 @@ fn sidebar(ui: &mut egui::Ui, app: &mut Hg23App) {
 }
 
 /// Item de nav: pill arredondada (elevated) + barra de acento à esquerda na
-/// ativa + ícone vetorial + rótulo (design: 60-30-10).
-fn nav_item(ui: &mut egui::Ui, page: Page, label: &str, active: bool) -> bool {
+/// ativa + ícone vetorial + rótulo (design: 60-30-10). A altura vem do
+/// chamador (linha do título da página), para a caixa acompanhar o texto.
+fn nav_item(ui: &mut egui::Ui, page: Page, label: &str, active: bool, h: f32) -> bool {
     let p = theme::pal();
     let desired = ui.available_size();
     let (rect, resp) = ui.allocate_exact_size(
-        egui::Vec2::new(desired.x.max(1.0), theme::NAV_ITEM_H),
+        egui::Vec2::new(desired.x.max(1.0), h),
         egui::Sense::click(),
     );
     let clicked = resp.clicked();

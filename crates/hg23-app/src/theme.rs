@@ -150,7 +150,6 @@ pub const T_META: f32 = 12.0;
 pub const SIDEBAR_W: f32 = 220.0;
 pub const TOPBAR_H: f32 = 48.0;
 pub const STATUS_H: f32 = 32.0;
-pub const NAV_ITEM_H: f32 = 38.0;
 pub const MAIN_PAD_X: f32 = 32.0;
 pub const MAIN_PAD_Y: f32 = 24.0;
 pub const CONTENT_MAX: f32 = 920.0;
