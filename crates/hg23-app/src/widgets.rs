@@ -380,8 +380,11 @@ pub fn chip_tagged_sized(
             Color32::WHITE,
         )
     });
+    // Gap ícone↔chip 4px: menor que o gap entre grupos (12), para o ícone
+    // ler como parte do chip e não como coluna separada (auditoria Gestalt,
+    // draft 2026-12-14).
     let icon_w = if icon.is_some() {
-        theme::ICON_SIZE + theme::S2
+        theme::ICON_SIZE + 4.0
     } else {
         0.0
     };
@@ -723,10 +726,20 @@ pub fn accent_slider(
         let (min, max) = (*range.start(), *range.end());
         let t = ((*value - min) / (max - min)).clamp(0.0, 1.0);
         let knob_x = rail.left() + t * rail.width();
-        if t > 0.0 {
+        // Range bipolar (min < 0): o fill representa o DESVIO de 0 (centro
+        // do trilho), não a posição absoluta — negativo à esquerda do
+        // centro, positivo à direita; 0 = sem fill. Range unipolar mantém
+        // fill da esquerda (auditoria Gestalt, draft 2026-12-14).
+        let zero_t = if min < 0.0 {
+            ((0.0 - min) / (max - min)).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let fill_from = rail.left() + zero_t * rail.width();
+        if (t - zero_t).abs() > f32::EPSILON {
             let fill = egui::Rect::from_min_max(
-                egui::pos2(rail.left(), rail.top()),
-                egui::pos2(knob_x, rail.bottom()),
+                egui::pos2(fill_from.min(knob_x), rail.top()),
+                egui::pos2(fill_from.max(knob_x), rail.bottom()),
             );
             ui.painter().rect_filled(fill, rounding, p.accent);
         }

@@ -94,7 +94,10 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         None => "—".into(),
     };
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = Vec2::new(theme::S2, theme::S2);
+        // Gap entre grupos de chip 12px: 3× o gap ícone↔chip (4), para a
+        // proximidade vincular ícone ao próprio chip (draft Gestalt,
+        // 2026-12-14).
+        ui.spacing_mut().item_spacing = Vec2::new(theme::S3, theme::S2);
         // Larguras estáveis: o maior texto entre os estados do chip — a
         // linha não reflui (ícones/chips não pulam) ao alternar a função
         // (bug reportado pelo usuário, 2026-12-14).
@@ -346,8 +349,10 @@ pub fn page_eq(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         ui.horizontal(|ui| {
             widgets::section_title(ui, tr(lang, "Bandas"));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                // rtl: par EQ adicionado primeiro fica à direita; gap 16.
-                ui.spacing_mut().item_spacing = Vec2::new(theme::S4, 0.0);
+                // rtl: par EQ adicionado primeiro fica à direita. Gap entre
+                // grupos 24px (3× o gap interno de 8) para os pares não
+                // lerem como um bloco único (draft Gestalt, 2026-12-14).
+                ui.spacing_mut().item_spacing = Vec2::new(theme::S6, 0.0);
                 let mut eq_en = app.current().eq.enabled;
                 if widgets::state_switch_row(
                     ui,
