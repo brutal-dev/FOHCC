@@ -93,68 +93,96 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
         Some(m) => format!("{} {}%", tr(lang, "Mic"), m.percent),
         None => "—".into(),
     };
-    ui.horizontal_wrapped(|ui| {
-        // Gap entre grupos de chip 12px: 3× o gap ícone↔chip (4), para a
-        // proximidade vincular ícone ao próprio chip (draft Gestalt,
-        // 2026-12-14).
-        ui.spacing_mut().item_spacing = Vec2::new(theme::S3, theme::S2);
-        // Larguras estáveis: o maior texto entre os estados do chip — a
-        // linha não reflui (ícones/chips não pulam) ao alternar a função
-        // (bug reportado pelo usuário, 2026-12-14).
-        let eq_a = tf!(tr(lang, "EQ {}"), on_off(lang, true));
-        let eq_b = tf!(tr(lang, "EQ {}"), on_off(lang, false));
-        let td_a = tf!(tr(lang, "3D {}"), on_off(lang, true));
-        let td_b = tf!(tr(lang, "3D {}"), on_off(lang, false));
-        let sv_a = tf!(tr(lang, "7.1 {}"), on_off(lang, true));
-        let sv_b = tf!(tr(lang, "7.1 {}"), on_off(lang, false));
-        let mut ef_w = 0.0f32;
-        for n in hg23_profile::EFFECT_NAMES {
-            ef_w = ef_w.max(widgets::meta_text_width(
+    // Larguras estáveis: o maior texto entre os estados do chip — a linha
+    // não reflui ao alternar a função (bug do usuário, 2026-12-14).
+    let eq_a = tf!(tr(lang, "EQ {}"), on_off(lang, true));
+    let eq_b = tf!(tr(lang, "EQ {}"), on_off(lang, false));
+    let td_a = tf!(tr(lang, "3D {}"), on_off(lang, true));
+    let td_b = tf!(tr(lang, "3D {}"), on_off(lang, false));
+    let sv_a = tf!(tr(lang, "7.1 {}"), on_off(lang, true));
+    let sv_b = tf!(tr(lang, "7.1 {}"), on_off(lang, false));
+    let mut ef_w = 0.0f32;
+    for n in hg23_profile::EFFECT_NAMES {
+        ef_w = ef_w.max(widgets::meta_text_width(
+            ui,
+            &format!("{} {}", tr(lang, "Efeito:"), tr(lang, n)),
+        ));
+    }
+    let mic_w = widgets::meta_text_width(ui, &format!("{} {}%", tr(lang, "Mic"), 100))
+        .max(widgets::meta_text_width(ui, tr(lang, "Mic mudo")));
+    // Grupos = chip (texto + padding 24) + ícone 22; distribuição no rail
+    // do conteúdo do card (260..w-24): indentação CARD_PAD dos dois lados,
+    // gap entre grupos cresce até 40 e o resto é absorvido igualmente
+    // pelos chips — os floats chegam aos dois rails do conteúdo
+    // (decisão do usuário, 2026-12-14).
+    const ICON_W: f32 = 22.0;
+    let mut base = [
+        widgets::meta_text_width(ui, &eq_a).max(widgets::meta_text_width(ui, &eq_b)) + 24.0 + ICON_W,
+        widgets::meta_text_width(ui, &td_a).max(widgets::meta_text_width(ui, &td_b)) + 24.0 + ICON_W,
+        widgets::meta_text_width(ui, &sv_a).max(widgets::meta_text_width(ui, &sv_b)) + 24.0 + ICON_W,
+        ef_w + 24.0 + ICON_W,
+        mic_w + 24.0 + ICON_W,
+    ];
+    let span = (w - 2.0 * theme::CARD_PAD).max(240.0);
+    let sum: f32 = base.iter().sum();
+    let gap_x = ((span - sum) / 4.0).clamp(theme::S3, 40.0);
+    let stretch = (((span - sum) - gap_x * 4.0) / 5.0).max(0.0);
+    for b in base.iter_mut() {
+        *b += stretch;
+    }
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::new(0.0, 0.0);
+        ui.add_space(theme::CARD_PAD);
+        ui.horizontal_wrapped(|ui| {
+            // Gap ícone↔chip (4, dentro do widget) << gap entre grupos.
+            ui.spacing_mut().item_spacing = Vec2::new(gap_x, theme::S2);
+            widgets::chip_tagged_sized(
                 ui,
-                &format!("{} {}", tr(lang, "Efeito:"), tr(lang, n)),
-            ));
-        }
-        let mic_w = widgets::meta_text_width(ui, &format!("{} {}%", tr(lang, "Mic"), 100))
-            .max(widgets::meta_text_width(ui, tr(lang, "Mic mudo")));
-        widgets::chip_tagged_sized(
-            ui,
-            Some(widgets::StateIcon::Eq),
-            &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)),
-            p.eq.enabled,
-            widgets::meta_text_width(ui, &eq_a).max(widgets::meta_text_width(ui, &eq_b)) + 24.0,
-        );
-        widgets::chip_tagged_sized(
-            ui,
-            Some(widgets::StateIcon::Orbit3D),
-            &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)),
-            p.three_d,
-            widgets::meta_text_width(ui, &td_a).max(widgets::meta_text_width(ui, &td_b)) + 24.0,
-        );
-        widgets::chip_tagged_sized(
-            ui,
-            Some(widgets::StateIcon::Surround71),
-            &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
-            p.virtual71.enabled,
-            widgets::meta_text_width(ui, &sv_a).max(widgets::meta_text_width(ui, &sv_b)) + 24.0,
-        );
-        widgets::chip_tagged_sized(
-            ui,
-            Some(widgets::StateIcon::Waves),
-            &format!(
-                "{} {}",
-                tr(lang, "Efeito:"),
-                tr(
-                    lang,
-                    hg23_profile::EFFECT_NAMES
-                        .get(p.effect_mode as usize)
-                        .copied()
-                        .unwrap_or("?")
-                )
-            ),
-            p.effect_mode != 0,
-            ef_w + 24.0,
-        );
-        widgets::chip_tagged_sized(ui, Some(widgets::StateIcon::Mic), &mic_txt, mic_on, mic_w + 24.0);
+                Some(widgets::StateIcon::Eq),
+                &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)),
+                p.eq.enabled,
+                base[0] - ICON_W,
+            );
+            widgets::chip_tagged_sized(
+                ui,
+                Some(widgets::StateIcon::Orbit3D),
+                &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)),
+                p.three_d,
+                base[1] - ICON_W,
+            );
+            widgets::chip_tagged_sized(
+                ui,
+                Some(widgets::StateIcon::Surround71),
+                &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
+                p.virtual71.enabled,
+                base[2] - ICON_W,
+            );
+            widgets::chip_tagged_sized(
+                ui,
+                Some(widgets::StateIcon::Waves),
+                &format!(
+                    "{} {}",
+                    tr(lang, "Efeito:"),
+                    tr(
+                        lang,
+                        hg23_profile::EFFECT_NAMES
+                            .get(p.effect_mode as usize)
+                            .copied()
+                            .unwrap_or("?")
+                    )
+                ),
+                p.effect_mode != 0,
+                base[3] - ICON_W,
+            );
+            widgets::chip_tagged_sized(
+                ui,
+                Some(widgets::StateIcon::Mic),
+                &mic_txt,
+                mic_on,
+                base[4] - ICON_W,
+            );
+        });
+        ui.add_space(theme::CARD_PAD);
     });
     ui.add_space(theme::S4);
 
