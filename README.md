@@ -14,6 +14,20 @@ base, modernizing the original CAPTAIN Audio 7.1 look, with an own mark — red
 disc + wave — in the app icon and tray), written in **Rust**, without
 modifying the device firmware.
 
+<p align="center">
+  <a href="https://github.com/brutal-dev/FOHCC/releases/latest">Download</a> ·
+  <a href="#-features-v115">Features</a> ·
+  <a href="#-screenshots">Screenshots</a> ·
+  <a href="#-installation-and-build">Installation</a> ·
+  <a href="https://github.com/brutal-dev/FOHCC/tree/main/docs">Docs</a>
+</p>
+
+<p align="center">
+  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Built%20with-Rust-000000?logo=rust&logoColor=white" alt="Built with Rust"></a>
+  <a href="#-requirements"><img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 · 11"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
+</p>
+
 > **About RGB:** the LEDs of this headset **cannot be controlled by software**.
 > Empirical verification (2026-12-10) showed the MCU register space is empty —
 > including for the official DLL — and the `PWM_SetRGB_*` command family is
