@@ -173,9 +173,39 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 .unwrap_or_default();
             let combo_w = (ui.available_width() - 110.0).max(160.0);
             let names: Vec<String> = app.profiles.iter().map(|p| p.name.clone()).collect();
-            // Inicia na seleção atual: `selectable_value` do egui só marca
-            // mudança quando o valor DIFFERE — inicializar em 0 tornava o
-            // primeiro item (FPS) não selecionável.
+            // Resumo breve por option da selection-list (abaixo do nome):
+            // estados de EQ/3D/7.1/efeito/mic, traduzidos (pedido do
+            // usuário, 2026-12-14).
+            let summaries: Vec<String> = app
+                .profiles
+                .iter()
+                .map(|prof| {
+                    let parts = [
+                        tf!(tr(lang, "EQ {}"), on_off(lang, prof.eq.enabled)),
+                        tf!(tr(lang, "3D {}"), on_off(lang, prof.three_d)),
+                        tf!(tr(lang, "7.1 {}"), on_off(lang, prof.virtual71.enabled)),
+                        format!(
+                            "{} {}",
+                            tr(lang, "Efeito:"),
+                            tr(
+                                lang,
+                                hg23_profile::EFFECT_NAMES
+                                    .get(prof.effect_mode as usize)
+                                    .copied()
+                                    .unwrap_or("?")
+                            )
+                        ),
+                        match &prof.mic {
+                            Some(m) if m.muted => tr(lang, "Mic mudo").to_string(),
+                            Some(m) => format!("{} {}%", tr(lang, "Mic"), m.percent),
+                            None => "—".into(),
+                        },
+                    ];
+                    parts.join(" · ")
+                })
+                .collect();
+            // Inicia na seleção atual: clicar na mesma option não dispara
+            // mudança (paridade com o `changed()` do selectable_value).
             let mut sel_new = app.selected;
             let chosen = widgets::select_box(
                 ui,
@@ -185,7 +215,10 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 |ui| {
                     let mut out = None;
                     for (i, n) in names.iter().enumerate() {
-                        if ui.selectable_value(&mut sel_new, i, n).changed() {
+                        if widgets::list_option_2line(ui, i == sel_new, n, &summaries[i])
+                            && i != sel_new
+                        {
+                            sel_new = i;
                             out = Some(i);
                         }
                     }
