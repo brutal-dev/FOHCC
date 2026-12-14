@@ -264,26 +264,40 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     });
     ui.add_space(theme::CARD_GAP);
 
-    // Card de ações (hierarquia: 1 primária; destrutivas à esquerda; utilitários à direita).
+    // Card de ações (hierarquia: 1 primária; destrutivas à esquerda;
+    // utilitários à direita). Os dois clusters da direita compartilham a
+    // MESMA extensão (bordas esquerda/direita coincidem) e os botões de
+    // cada linha se distribuem igualmente no eixo X (pedido do usuário,
+    // 2026-12-14): cima em 3 colunas, baixo em 2.
     widgets::card(ui, |ui| {
+        let gap = theme::S2;
+        let content = ui.available_width();
+        let l1 = widgets::button_text_width(ui, tr(lang, "Aplicar no dispositivo"));
+        let l2 = widgets::button_text_width(ui, tr(lang, "Excluir"))
+            + widgets::button_text_width(ui, tr(lang, "Restaurar padrão"))
+            + gap;
+        // Extensão do cluster = a menor folga disponível entre as linhas
+        // (respeita o espaçamento automático do layout horizontal).
+        let cluster = (content - l1 - 2.0 * gap)
+            .min(content - l2 - 3.0 * gap)
+            .max(160.0);
+        let bw3 = (cluster - 2.0 * gap) / 3.0;
+        let bw2 = (cluster - gap) / 2.0;
         ui.horizontal(|ui| {
             if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                 app.confirm_apply = Some(ApplyScope::Full);
             }
-            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                // rtl: primeiro adicionado fica à direita — ordem de adição
-                // espelha o design (Save, Duplicate, + New da esq. para a dir.).
-                if widgets::secondary_button(ui, tr(lang, "+ Novo")).clicked() {
-                    app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
-                }
-                if widgets::secondary_button(ui, tr(lang, "Duplicar")).clicked() {
-                    app.duplicate_current();
-                }
-                if widgets::secondary_button(ui, tr(lang, "Salvar")).clicked() {
-                    app.save_config();
-                    app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
-                }
-            });
+            ui.add_space((content - l1 - cluster - 2.0 * gap).max(0.0));
+            if widgets::semantic_button(ui, tr(lang, "Salvar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                app.save_config();
+                app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
+            }
+            if widgets::semantic_button(ui, tr(lang, "Duplicar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                app.duplicate_current();
+            }
+            if widgets::semantic_button(ui, tr(lang, "+ Novo"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
+            }
         });
         widgets::divider(ui);
         ui.horizontal(|ui| {
@@ -293,28 +307,24 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             if widgets::danger_button(ui, tr(lang, "Restaurar padrão")).clicked() {
                 app.confirm_reset = true;
             }
-            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                // Mesma família dos botões da linha de cima (Salvar /
-                // Duplicar / + Novo): o hover e a distribuição leem como um
-                // só ritmo na coluna direita (pedido do usuário, 2026-12-14).
-                if widgets::secondary_button(ui, tr(lang, "Exportar JSON")).clicked() {
-                    if let Some(path) = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .set_file_name("hg23-perfis.json")
-                        .save_file()
-                    {
-                        app.export_profiles(&path.to_string_lossy());
-                    }
+            ui.add_space((content - l2 - cluster - 3.0 * gap).max(0.0));
+            if widgets::semantic_button(ui, tr(lang, "Importar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file()
+                {
+                    app.import_profiles(&path.to_string_lossy());
                 }
-                if widgets::secondary_button(ui, tr(lang, "Importar JSON")).clicked() {
-                    if let Some(path) = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .pick_file()
-                    {
-                        app.import_profiles(&path.to_string_lossy());
-                    }
+            }
+            if widgets::semantic_button(ui, tr(lang, "Exportar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .set_file_name("hg23-perfis.json")
+                    .save_file()
+                {
+                    app.export_profiles(&path.to_string_lossy());
                 }
-            });
+            }
         });
     });
 }
