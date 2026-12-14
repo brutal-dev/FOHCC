@@ -162,35 +162,25 @@ impl eframe::App for Hg23App {
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            // Largura estável do conteúdo: margem horizontal simétrica
-            // (MAIN_PAD_X por lado) e teto do design (920) — a coluna
-            // centraliza na área central, distribuindo as folgas
-            // uniformemente (calibração com o usuário, 2026-12-14).
+            // Largura estável do conteúdo: coluna alinhada à esquerda
+            // (junto ao menu, sem gap entre componentes) com a margem só
+            // na extremidade direita do eixo (MAIN_PAD_X) e teto do
+            // design (920) — calibração com o usuário, 2026-12-14.
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.add_space(theme::MAIN_PAD_Y);
                     let avail = ui.available_width();
-                    let content_w = (avail - 2.0 * theme::MAIN_PAD_X)
+                    let content_w = (avail - theme::MAIN_PAD_X)
                         .min(theme::CONTENT_MAX)
                         .max(0.0);
-                    let side = ((avail - content_w) / 2.0).max(0.0);
-                    ui.horizontal(|ui| {
-                        if side > 0.0 {
-                            ui.add_space(side);
-                        }
-                        // O page volta ao fluxo vertical aqui — dentro do
-                        // horizontal direto cada widget viraria coluna.
-                        ui.vertical(|ui| {
-                            match self.page {
-                                Page::Perfis => pages::page_perfis(ui, self, content_w),
-                                Page::Eq => pages::page_eq(ui, self, content_w),
-                                Page::Espacial => pages::page_espacial(ui, self, content_w),
-                                Page::Mic => pages::page_mic(ui, self, content_w),
-                                Page::Config => pages::page_config(ui, self, content_w),
-                            }
-                        });
-                    });
+                    match self.page {
+                        Page::Perfis => pages::page_perfis(ui, self, content_w),
+                        Page::Eq => pages::page_eq(ui, self, content_w),
+                        Page::Espacial => pages::page_espacial(ui, self, content_w),
+                        Page::Mic => pages::page_mic(ui, self, content_w),
+                        Page::Config => pages::page_config(ui, self, content_w),
+                    }
                     ui.add_space(theme::MAIN_PAD_Y);
                 });
         });

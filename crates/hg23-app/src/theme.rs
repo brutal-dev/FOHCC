@@ -150,10 +150,10 @@ pub const T_META: f32 = 12.0;
 pub const SIDEBAR_W: f32 = 220.0;
 pub const TOPBAR_H: f32 = 48.0;
 pub const STATUS_H: f32 = 32.0;
-/// Margem horizontal do content column (cada lado): a coluna centraliza
-/// dentro da área central, então a folga fica simétrica nos dois eixos do
-/// conteúdo. Valor calibrado com o usuário (48, pedido de 2026-12-14 —
-/// "escala muito grande" + margem maior).
+/// Margem na extremidade direita do content column (a coluna fica alinhada
+/// à esquerda, junto ao menu — sem gap entre componentes; a margem só no
+/// fim do eixo). Valor calibrado com o usuário (48, pedidos de
+/// 2026-12-14 — "escala muito grande" + margem maior nas extremidades).
 pub const MAIN_PAD_X: f32 = 48.0;
 pub const MAIN_PAD_Y: f32 = 24.0;
 pub const CONTENT_MAX: f32 = 920.0;
