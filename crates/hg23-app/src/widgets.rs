@@ -79,9 +79,9 @@ pub fn meta(ui: &mut egui::Ui, text: impl Into<String>) {
 pub fn page_header(ui: &mut egui::Ui, title: impl Into<String>, lede: impl Into<String>) {
     let p = theme::pal();
     // Margem-top do título: folga para as ascendentes (l, f, ponto do i),
-    // que ultrapassam a caixa alta — assim o topo do ink coincide com o
-    // topo da caixa do nav (pedido do usuário, 2026-12-14).
-    ui.add_space(3.0);
+    // que ultrapassam a caixa alta, mais o respiro acima do cabeçalho
+    // calibrado com o usuário (8px; pedidos de 2026-12-14).
+    ui.add_space(8.0);
     ui.label(
         RichText::new(title.into())
             .strong()
