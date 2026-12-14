@@ -97,9 +97,12 @@ pub fn page_header(ui: &mut egui::Ui, title: impl Into<String>, lede: impl Into<
     ui.add_space(theme::S5);
 }
 
-/// Separador horizontal sutil (1px).
+/// Separador horizontal sutil (1px). Folga simétrica acima e abaixo — o
+/// item_spacing vertical do layout soma igual dos dois lados (auditoria
+/// 2026-12-14).
 pub fn divider(ui: &mut egui::Ui) {
     let p = theme::pal();
+    ui.add_space(theme::S3);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), egui::Sense::hover());
     ui.painter().rect_filled(rect, 0.0, p.border_subtle);
     ui.add_space(theme::S3);

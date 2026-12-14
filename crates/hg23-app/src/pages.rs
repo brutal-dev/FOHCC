@@ -290,17 +290,24 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
                 app.confirm_apply = Some(ApplyScope::Full);
             }
-            ui.add_space((content - l1 - cluster - 2.0 * gap).max(0.0));
-            if widgets::semantic_button(ui, tr(lang, "Salvar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
-                app.save_config();
-                app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
-            }
-            if widgets::semantic_button(ui, tr(lang, "Duplicar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
-                app.duplicate_current();
-            }
-            if widgets::semantic_button(ui, tr(lang, "+ Novo"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
-                app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
-            }
+            // Cluster ancorado à direita (rtl): a borda direita das duas
+            // linhas coincide exatamente com o padding interno, e as
+            // extensões esquerda/direita compartilham o mesmo cluster —
+            // sem filler estimado (que desviava ~10px; auditoria 2026-12-14).
+            // Ordem de adição espelhada: o primeiro fica à direita.
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(gap, 0.0);
+                if widgets::semantic_button(ui, tr(lang, "+ Novo"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                    app.add_profile(tf!(tr(lang, "Perfil {}"), app.profiles.len() + 1));
+                }
+                if widgets::semantic_button(ui, tr(lang, "Duplicar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                    app.duplicate_current();
+                }
+                if widgets::semantic_button(ui, tr(lang, "Salvar"), widgets::BtnVariant::Secondary, Some(bw3), true).clicked() {
+                    app.save_config();
+                    app.set_status(tr(lang, "Perfil salvo."), StatusKind::Ok);
+                }
+            });
         });
         widgets::divider(ui);
         ui.horizontal(|ui| {
@@ -310,24 +317,26 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             if widgets::danger_button(ui, tr(lang, "Restaurar padrão")).clicked() {
                 app.confirm_reset = true;
             }
-            ui.add_space((content - l2 - cluster - 3.0 * gap).max(0.0));
-            if widgets::semantic_button(ui, tr(lang, "Importar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .pick_file()
-                {
-                    app.import_profiles(&path.to_string_lossy());
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(gap, 0.0);
+                if widgets::semantic_button(ui, tr(lang, "Exportar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .set_file_name("hg23-perfis.json")
+                        .save_file()
+                    {
+                        app.export_profiles(&path.to_string_lossy());
+                    }
                 }
-            }
-            if widgets::semantic_button(ui, tr(lang, "Exportar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name("hg23-perfis.json")
-                    .save_file()
-                {
-                    app.export_profiles(&path.to_string_lossy());
+                if widgets::semantic_button(ui, tr(lang, "Importar JSON"), widgets::BtnVariant::Secondary, Some(bw2), true).clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("JSON", &["json"])
+                        .pick_file()
+                    {
+                        app.import_profiles(&path.to_string_lossy());
+                    }
                 }
-            }
+            });
         });
     });
 }
