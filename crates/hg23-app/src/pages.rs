@@ -95,25 +95,46 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     };
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(theme::S2, theme::S2);
-        widgets::chip_tagged(
+        // Larguras estáveis: o maior texto entre os estados do chip — a
+        // linha não reflui (ícones/chips não pulam) ao alternar a função
+        // (bug reportado pelo usuário, 2026-12-14).
+        let eq_a = tf!(tr(lang, "EQ {}"), on_off(lang, true));
+        let eq_b = tf!(tr(lang, "EQ {}"), on_off(lang, false));
+        let td_a = tf!(tr(lang, "3D {}"), on_off(lang, true));
+        let td_b = tf!(tr(lang, "3D {}"), on_off(lang, false));
+        let sv_a = tf!(tr(lang, "7.1 {}"), on_off(lang, true));
+        let sv_b = tf!(tr(lang, "7.1 {}"), on_off(lang, false));
+        let mut ef_w = 0.0f32;
+        for n in hg23_profile::EFFECT_NAMES {
+            ef_w = ef_w.max(widgets::meta_text_width(
+                ui,
+                &format!("{} {}", tr(lang, "Efeito:"), tr(lang, n)),
+            ));
+        }
+        let mic_w = widgets::meta_text_width(ui, &format!("{} {}%", tr(lang, "Mic"), 100))
+            .max(widgets::meta_text_width(ui, tr(lang, "Mic mudo")));
+        widgets::chip_tagged_sized(
             ui,
             Some(widgets::StateIcon::Eq),
             &tf!(tr(lang, "EQ {}"), on_off(lang, p.eq.enabled)),
             p.eq.enabled,
+            widgets::meta_text_width(ui, &eq_a).max(widgets::meta_text_width(ui, &eq_b)) + 24.0,
         );
-        widgets::chip_tagged(
+        widgets::chip_tagged_sized(
             ui,
             Some(widgets::StateIcon::Orbit3D),
             &tf!(tr(lang, "3D {}"), on_off(lang, p.three_d)),
             p.three_d,
+            widgets::meta_text_width(ui, &td_a).max(widgets::meta_text_width(ui, &td_b)) + 24.0,
         );
-        widgets::chip_tagged(
+        widgets::chip_tagged_sized(
             ui,
             Some(widgets::StateIcon::Surround71),
             &tf!(tr(lang, "7.1 {}"), on_off(lang, p.virtual71.enabled)),
             p.virtual71.enabled,
+            widgets::meta_text_width(ui, &sv_a).max(widgets::meta_text_width(ui, &sv_b)) + 24.0,
         );
-        widgets::chip_tagged(
+        widgets::chip_tagged_sized(
             ui,
             Some(widgets::StateIcon::Waves),
             &format!(
@@ -128,13 +149,9 @@ pub fn page_perfis(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 )
             ),
             p.effect_mode != 0,
+            ef_w + 24.0,
         );
-        widgets::chip_tagged(
-            ui,
-            Some(widgets::StateIcon::Mic),
-            &mic_txt,
-            mic_on,
-        );
+        widgets::chip_tagged_sized(ui, Some(widgets::StateIcon::Mic), &mic_txt, mic_on, mic_w + 24.0);
     });
     ui.add_space(theme::S4);
 
@@ -625,7 +642,26 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
     // Card: controle de volume/mute.
     widgets::card(ui, |ui| {
         let (dev_vol, dev_mute) = app.mic_current_state().unwrap_or((0, false));
-        widgets::chip_tagged(
+        // Largura estável: o pior texto entre volume (0/100) e mute —
+        // a linha não reflui quando o estado do sistema muda.
+        let mut rb_w = 0.0f32;
+        for vol in [0, 100] {
+            for muted in [true, false] {
+                rb_w = rb_w.max(widgets::meta_text_width(
+                    ui,
+                    &tf!(
+                        tr(lang, "No sistema agora: {}% · {}"),
+                        vol,
+                        if muted {
+                            tr(lang, "MUDO")
+                        } else {
+                            tr(lang, "ativo")
+                        }
+                    ),
+                ));
+            }
+        }
+        widgets::chip_tagged_sized(
             ui,
             None,
             &tf!(
@@ -638,6 +674,7 @@ pub fn page_mic(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
                 }
             ),
             false,
+            rb_w,
         );
         ui.add_space(theme::S4);
 

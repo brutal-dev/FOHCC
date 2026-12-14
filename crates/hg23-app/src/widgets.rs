@@ -274,6 +274,37 @@ pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respon
     semantic_button(ui, &t, BtnVariant::Danger, None, true)
 }
 
+/// Largura do texto meta (12) — o chamador mede larguras estáveis de
+/// chips/badges sem precisar alocar widgets.
+pub fn meta_text_width(ui: &egui::Ui, text: &str) -> f32 {
+    ui.ctx()
+        .fonts_mut(|f| {
+            f.layout_no_wrap(
+                text.to_string(),
+                egui::FontId::proportional(theme::T_META),
+                Color32::WHITE,
+            )
+        })
+        .size()
+        .x
+}
+
+/// Largura que `semantic_button` daria ao texto (conteúdo + padding,
+/// mínimo 64) — o chamador replica a métrica para alinhar extensões.
+pub fn button_text_width(ui: &egui::Ui, text: &str) -> f32 {
+    let g = ui.ctx()
+        .fonts_mut(|f| {
+            f.layout_no_wrap(
+                text.to_string(),
+                egui::FontId::proportional(theme::T_BODY),
+                Color32::WHITE,
+            )
+        })
+        .size()
+        .x;
+    (g + 2.0 * 16.0).max(64.0)
+}
+
 // ---- Chips e badges ---------------------------------------------------------
 
 /// Chip de opção (seleção única, `aria-pressed` no handoff): 32px, raio 8,
@@ -327,7 +358,16 @@ pub fn chip_option_w(ui: &mut egui::Ui, text: &str, active: bool, width: Option<
 /// fundo de card + borda/texto de sucesso (mesma linguagem verde do
 /// indicador "Ativo" do perfil); inativa = neutral elevated. O ícone (se
 /// houver) segue o estado (sucesso quando on, tertiary quando off).
-pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: bool) {
+/// Largura FIXA do chip: o chamador mede o pior texto entre os estados do
+/// chip, para a linha não refluir ao alternar o estado (bug reportado pelo
+/// usuário, 2026-12-14).
+pub fn chip_tagged_sized(
+    ui: &mut egui::Ui,
+    icon: Option<StateIcon>,
+    text: &str,
+    on: bool,
+    chip_w: f32,
+) {
     let p = theme::pal();
     let galley = ui.ctx().fonts_mut(|f| {
         f.layout_no_wrap(
@@ -336,7 +376,6 @@ pub fn chip_tagged(ui: &mut egui::Ui, icon: Option<StateIcon>, text: &str, on: b
             Color32::WHITE,
         )
     });
-    let chip_w = galley.size().x + 2.0 * 12.0;
     let icon_w = if icon.is_some() {
         theme::ICON_SIZE + theme::S2
     } else {
