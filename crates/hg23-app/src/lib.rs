@@ -162,18 +162,18 @@ impl eframe::App for Hg23App {
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            // Largura estável do conteúdo: preenche a coluna até o teto do
-            // design (920); com o teto ativo a coluna centraliza,
-            // distribuindo as margens uniformemente ao longo do width
-            // (pedido do usuário, 2026-12-14). Sem subtração de padding: a
-            // origem do ScrollArea já é a guia esquerda do conteúdo — o
-            // 2×32 anterior deixava toda a folga morta à direita.
+            // Largura estável do conteúdo: margem horizontal simétrica
+            // (MAIN_PAD_X por lado) e teto do design (920) — a coluna
+            // centraliza na área central, distribuindo as folgas
+            // uniformemente (calibração com o usuário, 2026-12-14).
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.add_space(theme::MAIN_PAD_Y);
                     let avail = ui.available_width();
-                    let content_w = avail.min(theme::CONTENT_MAX);
+                    let content_w = (avail - 2.0 * theme::MAIN_PAD_X)
+                        .min(theme::CONTENT_MAX)
+                        .max(0.0);
                     let side = ((avail - content_w) / 2.0).max(0.0);
                     ui.horizontal(|ui| {
                         if side > 0.0 {
