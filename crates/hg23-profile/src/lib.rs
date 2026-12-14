@@ -227,6 +227,28 @@ pub fn factory_default() -> AudioProfile {
     AudioProfile::new("Padrão")
 }
 
+/// Chave de uso prático (frase pt-BR, usada como chave i18n) do preset
+/// embutido ao qual `name` se refere (normalizado: trim + lowercase, com
+/// aliases razoáveis — ex.: "FPS" para "FPS Competitivo"). `None` = o
+/// perfil não é preset conhecido (criado ou importado pelo usuário); a UI
+/// o descreve como "Perfil customizado" (pedido do usuário, 2026-12-14).
+pub fn preset_key(name: &str) -> Option<&'static str> {
+    match name.trim().to_lowercase().as_str() {
+        "fps" | "fps competitivo" => Some(
+            "Competitive shooters: footsteps and directional cues in focus.",
+        ),
+        "cinema" => Some("Movies and series: impact, present dialogue, and immersion."),
+        "musica" | "música" | "music" => Some("Music: natural balance with soft lows and air."),
+        "voz" | "voz / chamadas" | "voice" | "calls" => {
+            Some("Calls and chat: clear voice and reduced background.")
+        }
+        "streaming" | "stream" | "live" => {
+            Some("Lives and recordings: warm gameplay, controlled highs.")
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,6 +289,18 @@ mod tests {
         p.clamp();
         assert_eq!(p.eq.bands_db, [12.0, -12.0, 0.0, 12.0, -12.0]);
         assert_eq!(p.effect_mode, 4);
+    }
+
+    #[test]
+    fn preset_key_matches_aliases_and_rejects_custom() {
+        assert!(preset_key("FPS").is_some());
+        assert!(preset_key("fps competitivo").is_some());
+        assert!(preset_key("Cinema").is_some());
+        assert!(preset_key("Música").is_some());
+        assert!(preset_key("  VOZ / CHAMADAS ").is_some());
+        assert!(preset_key("Streaming").is_some());
+        assert!(preset_key("Meu perfil").is_none());
+        assert!(preset_key("").is_none());
     }
 
     #[test]

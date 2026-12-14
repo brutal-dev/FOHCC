@@ -278,63 +278,6 @@ pub fn danger_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Respon
     semantic_button(ui, &t, BtnVariant::Danger, None, true)
 }
 
-/// Option de duas linhas para a selection-list: título (corpo) + resumo
-/// breve (meta, terciário) com quebra de linha. Retorna `true` se clicado
-/// (dropdown de perfis; pedido do usuário, 2026-12-14).
-pub fn list_option_2line(ui: &mut egui::Ui, selected: bool, title: &str, sub: &str) -> bool {
-    let p = theme::pal();
-    let avail = ui.available_width();
-    let (title_g, sub_g) = ui.ctx().fonts_mut(|f| {
-        (
-            f.layout_no_wrap(
-                title.to_string(),
-                egui::FontId::proportional(theme::T_BODY),
-                Color32::WHITE,
-            ),
-            f.layout(
-                sub.to_string(),
-                egui::FontId::proportional(theme::T_META),
-                Color32::WHITE,
-                (avail - 20.0).max(40.0),
-            ),
-        )
-    });
-    const PAD_Y: f32 = 7.0;
-    const GAP: f32 = 2.0;
-    let h = PAD_Y * 2.0 + title_g.size().y + GAP + sub_g.size().y;
-    let (rect, resp) =
-        ui.allocate_exact_size(Vec2::new(avail.max(1.0), h), egui::Sense::click());
-    let bg = if selected {
-        Some(p.surface_elevated)
-    } else if resp.hovered() {
-        Some(p.surface_card)
-    } else {
-        None
-    };
-    if let Some(fill) = bg {
-        ui.painter().rect(
-            rect,
-            egui::CornerRadius::same(theme::R_MD as u8),
-            fill,
-            egui::Stroke::NONE,
-            egui::StrokeKind::Inside,
-        );
-    }
-    let x = rect.left() + 10.0;
-    let title_h = title_g.size().y;
-    ui.painter().add(egui::Shape::galley_with_override_text_color(
-        egui::pos2(x, rect.top() + PAD_Y),
-        title_g,
-        if selected { p.text_primary } else { p.text_secondary },
-    ));
-    ui.painter().add(egui::Shape::galley_with_override_text_color(
-        egui::pos2(x, rect.top() + PAD_Y + title_h + GAP),
-        sub_g,
-        p.text_tertiary,
-    ));
-    resp.clicked()
-}
-
 /// Largura do texto meta (12) — o chamador mede larguras estáveis de
 /// chips/badges sem precisar alocar widgets.
 pub fn meta_text_width(ui: &egui::Ui, text: &str) -> f32 {

@@ -13,6 +13,13 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sobre" => "Über",
         // Perfis.
         "Perfil selecionado" => "Ausgewähltes Profil",
+        // Uso prático do perfil (descrição abaixo da seleção).
+        "Competitive shooters: footsteps and directional cues in focus." => "Kompetitive Shooter: Schritte und Richtungshinweise im Fokus.",
+        "Movies and series: impact, present dialogue, and immersion." => "Filme und Serien: Impact, präsenter Dialog und Immersion.",
+        "Music: natural balance with soft lows and air." => "Musik: natürliche Balance mit sanften Bässen und Luft.",
+        "Calls and chat: clear voice and reduced background." => "Anrufe und Chat: klare Stimme, reduzierter Hintergrund.",
+        "Lives and recordings: warm gameplay, controlled highs." => "Streams und Aufnahmen: warmes Gameplay, kontrollierte Höhen.",
+        "Perfil customizado: criado ou importado por você." => "Eigenes Profil: von dir erstellt oder importiert.",
         "Nome:" => "Name:",
         "+ Novo" => "+ Neu",
         "Duplicar" => "Duplizieren",

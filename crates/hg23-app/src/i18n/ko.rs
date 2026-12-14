@@ -13,6 +13,13 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sobre" => "앱 정보",
         // Perfis.
         "Perfil selecionado" => "선택된 프로필",
+        // Uso prático do perfil (descrição abaixo da seleção).
+        "Competitive shooters: footsteps and directional cues in focus." => "경쟁적 슈터: 발소리와 방향 단서에 집중.",
+        "Movies and series: impact, present dialogue, and immersion." => "영화와 시리즈: 임팩트, 명백한 대사, 몰입감.",
+        "Music: natural balance with soft lows and air." => "음악: 자연스러운 균형, 부드러운 저음과 공기감.",
+        "Calls and chat: clear voice and reduced background." => "통화와 채팅: 또렷한 목소리, 줄어든 배경 소음.",
+        "Lives and recordings: warm gameplay, controlled highs." => "라이브와 녹화: 따뜻한 게임 사운드, 제어된 고음.",
+        "Perfil customizado: criado ou importado por você." => "사용자 정의 프로필: 직접 만들거나 가져온 프로필.",
         "Nome:" => "이름:",
         "+ Novo" => "+ 새로 만들기",
         "Duplicar" => "복제",

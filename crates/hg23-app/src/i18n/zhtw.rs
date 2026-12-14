@@ -13,6 +13,13 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sobre" => "關於",
         // Perfis.
         "Perfil selecionado" => "目前的配置檔案",
+        // Uso prático do perfil (descrição abaixo da seleção).
+        "Competitive shooters: footsteps and directional cues in focus." => "競技射擊：腳步與方向線索更突出。",
+        "Movies and series: impact, present dialogue, and immersion." => "電影與劇集：低頻衝擊、对白清晰、沉浸感。",
+        "Music: natural balance with soft lows and air." => "音樂：自然平衡，柔和低頻與空氣感。",
+        "Calls and chat: clear voice and reduced background." => "通話與聊天：人聲清晰、背景噪更少。",
+        "Lives and recordings: warm gameplay, controlled highs." => "直播與錄製：溫暖的遊戲聲、受控的高音。",
+        "Perfil customizado: criado ou importado por você." => "自訂配置檔案：由你建立或匯入。",
         "Nome:" => "名稱:",
         "+ Novo" => "+ 新增",
         "Duplicar" => "複製",

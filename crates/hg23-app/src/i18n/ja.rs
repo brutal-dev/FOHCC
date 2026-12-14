@@ -13,6 +13,13 @@ pub fn tr(key: &'static str) -> &'static str {
         "Sobre" => "このアプリについて",
         // Perfis.
         "Perfil selecionado" => "選択中のプロファイル",
+        // Uso prático do perfil (descrição abaixo da seleção).
+        "Competitive shooters: footsteps and directional cues in focus." => "対戦型FPS：足音と方向感覚を重視。",
+        "Movies and series: impact, present dialogue, and immersion." => "映画とドラマ：迫力ある低域、明瞭なセリフ、没入感。",
+        "Music: natural balance with soft lows and air." => "音楽：自然なバランス、柔らかい低域と空気感。",
+        "Calls and chat: clear voice and reduced background." => "通話とチャット：クリアな声、抑えられた背景ノイズ。",
+        "Lives and recordings: warm gameplay, controlled highs." => "配信と録画：温かみのあるゲーム音、抑制された高域。",
+        "Perfil customizado: criado ou importado por você." => "カスタムプロファイル：作成またはインポートしたもの。",
         "Nome:" => "名前：",
         "+ Novo" => "+ 新規",
         "Duplicar" => "複製",
