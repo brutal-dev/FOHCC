@@ -49,7 +49,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.1.4)
+## ✨ Features (v1.1.5)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -84,6 +84,12 @@ above.
 - **Dark / light theme** — the "Redesign v1" design tokens (Figma handoff:
   surfaces, 4/8pt spacing, 6/8/12/pill radii, WCAG AA contrast) with a toggle
   in Settings; the choice persists in `config.json`.
+- **Design tokens & color semantics** — [`docs/DESIGN_TOKENS.md`](docs/DESIGN_TOKENS.md):
+  every color maps to a functional role (`surface`, `text`, `border`, `accent`,
+  `status_*`), never to a hue name; two "active" languages are fixed and
+  documented (success green = functional ON state; accent red = selection /
+  primary action), plus the spacing/proximity and horizontal-axis decisions
+  (chip gaps 4/12, function clusters 24, content rails, floating scrollbar).
 - **Classic on/off toggles** (track + knob) with a function icon left of the
   label: EQ, 3D, Virtual 7.1 and mic mute.
 - **Presets verified online** (`docs/PRESET_VERIFICATION.md`): EQ curves and
@@ -122,6 +128,9 @@ above.
 - **Device on/off indicator only in the footer** (green connected / red
   disconnected circle + translated label, vertically centered in the bar);
   the topbar carries the product name and the theme toggle only.
+- **Practical-use description per profile**: the Profiles page explains what
+  the selected profile is for under the selector; created/imported profiles
+  are described as "custom profile" (name-matched presets across 10 languages).
 
 ## 📸 Screenshots
 
@@ -239,8 +248,8 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 ## 📦 Portable package
 
-Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.4`):
-`FOHCC-1.1.4-windows-x64.zip` contains the release executable, the LICENSE and
+Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.5`):
+`FOHCC-1.1.5-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
 ## 🖱️ Usage
@@ -371,6 +380,21 @@ Delivered:
   chips share one pill radius with the active state in the green card
   pattern; the active-profile indicator is now a green status dot + label;
   Profiles-page save button translated (i18n parity fix).
+- **v1.1.5** — UI/UX iteration from live user testing: status chips with
+  stable widths (no reflow when toggling states) and a dedicated "Mic mudo"
+  label; JSON utilities moved to the secondary button family sharing row
+  extents; nav box aligned to the page-title line (top edge on the ascender
+  top, calibrated margin-top); practical-use description under the selected
+  profile (presets matched by name; created/imported profiles described as
+  "custom profile"); action rows with equal-width, evenly distributed buttons
+  in right-anchored clusters and a symmetric divider; content column with
+  calibrated axis margins (floating scrollbar reserves no space); Gestalt
+  pass: chip proximity (icon↔chip 4 / group↔group 12), EQ function clusters
+  24, bipolar EQ slider fill from the track center (deviation from 0), status
+  floats justified on the card content rails; `docs/DESIGN_TOKENS.md`
+  documents color roles, the two fixed "active" languages (success green =
+  functional ON state, accent red = selection / primary action) and the
+  spacing/axis decisions.
 
 Future (optional):
 

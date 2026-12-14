@@ -48,6 +48,26 @@ selection/action.
 - Action rows share one cluster extent; buttons distribute equally per row
   (3-up top, 2-up bottom).
 
+## Changelog — colors & semantics (v1.1.4 → v1.1.5)
+
+No palette hue changed (the red/black baseline is frozen); what v1.1.5
+formalized is the *rules* around the colors:
+
+- **Green (`status_success`) is functional-state only** — chips ON, switches
+  ON, "Conectado", "Ativo" badge, state icons when on. It is never used for
+  selection or primary actions.
+- **Red (`accent`) is selection / primary action only** — primary buttons,
+  preset chips (EQ shapes), language selector, nav accent bar, slider fill.
+- **Chip states stabilized** (v1.1.5): ON = `surface_card` fill + success
+  border/text; OFF = `surface_elevated` + `border_subtle` + `text_secondary`;
+  pill radius in both states; widths fixed to the worst-case text so rows do
+  not reflow when toggling.
+- **Slider fill semantics** (v1.1.5): unipolar ranges fill from the left
+  edge; bipolar ranges (±12 dB) fill from the track center (0 = no fill), so
+  the fill reads as deviation from 0 instead of absolute position.
+- **Nav active pill** = `surface_elevated` + accent bar (inset 2–5px), height
+  follows the page-title line.
+
 ## Sliders
 
 - Unipolar ranges (0..100 mic volume): fill from the left edge.
