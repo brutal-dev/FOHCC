@@ -162,23 +162,35 @@ impl eframe::App for Hg23App {
             .show(ui, |ui| sidebar(ui, self));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            // Largura estável do conteúdo (panel - insets, teto do design):
-            // âncora o layout das páginas ao chrome, evitando que widgets
-            // derivados de `available_width()` dentro do ScrollArea
-            // realimentem o próprio crescimento (loop de feedback).
-            let content_w =
-                (ui.available_width() - 2.0 * theme::MAIN_PAD_X).min(theme::CONTENT_MAX);
+            // Largura estável do conteúdo: preenche a coluna até o teto do
+            // design (920); com o teto ativo a coluna centraliza,
+            // distribuindo as margens uniformemente ao longo do width
+            // (pedido do usuário, 2026-12-14). Sem subtração de padding: a
+            // origem do ScrollArea já é a guia esquerda do conteúdo — o
+            // 2×32 anterior deixava toda a folga morta à direita.
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.add_space(theme::MAIN_PAD_Y);
-                    match self.page {
-                        Page::Perfis => pages::page_perfis(ui, self, content_w),
-                        Page::Eq => pages::page_eq(ui, self, content_w),
-                        Page::Espacial => pages::page_espacial(ui, self, content_w),
-                        Page::Mic => pages::page_mic(ui, self, content_w),
-                        Page::Config => pages::page_config(ui, self, content_w),
-                    }
+                    let avail = ui.available_width();
+                    let content_w = avail.min(theme::CONTENT_MAX);
+                    let side = ((avail - content_w) / 2.0).max(0.0);
+                    ui.horizontal(|ui| {
+                        if side > 0.0 {
+                            ui.add_space(side);
+                        }
+                        // O page volta ao fluxo vertical aqui — dentro do
+                        // horizontal direto cada widget viraria coluna.
+                        ui.vertical(|ui| {
+                            match self.page {
+                                Page::Perfis => pages::page_perfis(ui, self, content_w),
+                                Page::Eq => pages::page_eq(ui, self, content_w),
+                                Page::Espacial => pages::page_espacial(ui, self, content_w),
+                                Page::Mic => pages::page_mic(ui, self, content_w),
+                                Page::Config => pages::page_config(ui, self, content_w),
+                            }
+                        });
+                    });
                     ui.add_space(theme::MAIN_PAD_Y);
                 });
         });
