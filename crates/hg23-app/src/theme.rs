@@ -148,6 +148,11 @@ pub const T_META: f32 = 12.0;
 
 // Geometria (chrome + controles).
 pub const SIDEBAR_W: f32 = 220.0;
+/// Inset do frame do painel de conteúdo (egui): sidebar e CentralPanel
+/// insetam o conteúdo em 8px, então o trilho dos cards/title começa em
+/// SIDEBAR_W + 8. A action bar replica o mesmo trilho para alinhar a
+/// coluna de botões com a borda dos cards (pedido do usuário, 2026-12-18).
+pub const PANEL_INSET: f32 = 8.0;
 pub const TOPBAR_H: f32 = 48.0;
 pub const STATUS_H: f32 = 32.0;
 /// Margem na extremidade direita do content column (a coluna fica alinhada

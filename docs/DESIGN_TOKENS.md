@@ -47,6 +47,10 @@ selection/action.
 - Content max width 920; when the cap engages the column centers.
 - Action rows share one cluster extent; buttons distribute equally per row
   (3-up top, 2-up bottom).
+- Sticky action bar shares the content column rails: left rail
+  `SIDEBAR_W + PANEL_INSET` (8px = egui panel frame inset), right edge at
+  `min(avail − MAIN_PAD_X, CONTENT_MAX)` — the button cluster's right edge
+  coincides with the cards' right border at any window width (2026-12-18).
 
 ## Changelog — colors & semantics (v1.1.4 → v1.1.5)
 

@@ -1003,6 +1003,16 @@ pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
         Page::Mic => tr(lang, "Via endpoint de captura do Windows (MMDevice) — reversível, sem mudança de firmware."),
         _ => "",
     };
+    // Coluna de conteúdo da action bar: mesma geometria do CentralPanel
+    // (lib.rs) — trilho esquerdo junto ao menu (SIDEBAR_W + inset do frame
+    // do painel de conteúdo), teto CONTENT_MAX e margem direita MAIN_PAD_X.
+    // O painel da action bar ocupa a largura total da janela; sem essa
+    // coluna, o cluster ancorava à direita da janela e "vazava" além da
+    // borda dos cards quando a janela excede o teto de 920 (pedido do
+    // usuário, 2026-12-18).
+    let col_left = theme::SIDEBAR_W + theme::PANEL_INSET;
+    let col_w = (ui.available_width() - col_left - theme::MAIN_PAD_X)
+        .clamp(0.0, theme::CONTENT_MAX);
     // Botões à direita: reserva medida da largura para o hint quebrar em até
     // 2 linhas na própria coluna (design S4) em vez de vazar sob eles.
     let btn_texts: Vec<String> = match page {
@@ -1020,68 +1030,73 @@ pub fn action_bar(page: Page, ui: &mut egui::Ui, app: &mut Hg23App) {
         _ => vec![],
     };
     let reserved: f32 = btn_texts.iter().map(|t| btn_width(ui, t)).sum::<f32>()
-        + theme::S3 * (btn_texts.len().saturating_sub(1)) as f32
-        + theme::S4;
-    let hint_w = (ui.available_width() - reserved - 2.0 * theme::S4).max(240.0);
+        + theme::S3 * (btn_texts.len().saturating_sub(1)) as f32;
+    let hint_w = (col_w - reserved - theme::S4).max(240.0);
     ui.horizontal(|ui| {
-        ui.add_space(theme::S4);
-        // Bloco de largura fixa: o label quebra em N linhas na coluna do
-        // hint (egui envolve no espaço disponível do bloco).
-        ui.vertical(|ui| {
-            ui.set_width(hint_w);
-            ui.label(
-                RichText::new(hint)
-                    .size(theme::T_META)
-                    .color(p.text_tertiary),
-            );
-        });
-        // rtl: primeiro adicionado fica à direita (primária por último à esquerda?
-        // ordem de adição: Apply, secundários — na tela a primária fica à direita).
-        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            ui.add_space(theme::S4);
-            match page {
-                Page::Eq => {
-                    // Página Equalizador: grava só o EQ/3D do perfil atual.
-                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = Some(ApplyScope::EqAnd3D);
-                    }
-                    if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
-                        app.read_device_eq_into_profile();
-                    }
-                    if widgets::secondary_button(ui, "Flat (0 dB)").clicked() {
-                        for b in app.current_mut().eq.bands_db.iter_mut() {
-                            *b = 0.0;
+        ui.add_space(col_left);
+        ui.horizontal(|ui| {
+            ui.set_width(col_w);
+            ui.spacing_mut().item_spacing = Vec2::new(theme::S4, 0.0);
+            // Bloco de largura fixa: o label quebra em N linhas na coluna do
+            // hint (egui envolve no espaço disponível do bloco).
+            ui.vertical(|ui| {
+                ui.set_width(hint_w);
+                ui.label(
+                    RichText::new(hint)
+                        .size(theme::T_META)
+                        .color(p.text_tertiary),
+                );
+            });
+            // rtl: primeiro adicionado fica à direita (ordem de adição:
+            // Apply, secundários — na tela a primária fica à direita). O
+            // cluster ancora na borda direita da coluna, que coincide com a
+            // borda direita dos cards.
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(theme::S3, 0.0);
+                match page {
+                    Page::Eq => {
+                        // Página Equalizador: grava só o EQ/3D do perfil atual.
+                        if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                            app.confirm_apply = Some(ApplyScope::EqAnd3D);
                         }
-                        app.save_config();
-                    }
-                }
-                Page::Espacial => {
-                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = Some(ApplyScope::Full);
-                    }
-                }
-                Page::Mic => {
-                    if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
-                        app.confirm_apply = Some(ApplyScope::Full);
-                    }
-                    if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
-                        let (percent, muted) = match app.current().mic {
-                            Some(m) => (m.percent, m.muted),
-                            None => (80, false),
-                        };
-                        app.apply_mic_now(percent, muted);
-                    }
-                    if widgets::secondary_button(ui, tr(lang, "Ler do sistema")).clicked() {
-                        if let Some((v, m)) = app.mic_current_state() {
-                            let prof = app.ensure_mic_in_profile();
-                            prof.percent = v;
-                            prof.muted = m;
+                        if widgets::secondary_button(ui, tr(lang, "Ler do dispositivo")).clicked() {
+                            app.read_device_eq_into_profile();
+                        }
+                        if widgets::secondary_button(ui, "Flat (0 dB)").clicked() {
+                            for b in app.current_mut().eq.bands_db.iter_mut() {
+                                *b = 0.0;
+                            }
                             app.save_config();
                         }
                     }
+                    Page::Espacial => {
+                        if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                            app.confirm_apply = Some(ApplyScope::Full);
+                        }
+                    }
+                    Page::Mic => {
+                        if widgets::primary_button(ui, tr(lang, "Aplicar no dispositivo")).clicked() {
+                            app.confirm_apply = Some(ApplyScope::Full);
+                        }
+                        if widgets::secondary_button(ui, tr(lang, "Aplicar agora no sistema")).clicked() {
+                            let (percent, muted) = match app.current().mic {
+                                Some(m) => (m.percent, m.muted),
+                                None => (80, false),
+                            };
+                            app.apply_mic_now(percent, muted);
+                        }
+                        if widgets::secondary_button(ui, tr(lang, "Ler do sistema")).clicked() {
+                            if let Some((v, m)) = app.mic_current_state() {
+                                let prof = app.ensure_mic_in_profile();
+                                prof.percent = v;
+                                prof.muted = m;
+                                app.save_config();
+                            }
+                        }
+                    }
+                    _ => {}
                 }
-                _ => {}
-            }
+            });
         });
     });
     // Sem borda superior: o design não tem linha no topo da action bar
