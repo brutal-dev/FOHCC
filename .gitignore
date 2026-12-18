@@ -1,6 +1,10 @@
 # build
 /target
 
+# pacote .msi gerado por packaging/build-msi.ps1 (artefato reprodutível,
+# não versionado)
+/installer
+
 # backups locais
 *.bak
 
