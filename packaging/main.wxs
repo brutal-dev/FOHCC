@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSI de instalação do FOHCC (schema WiX v4/v5).
+
+  Compilado por `packaging/build-msi.ps1` (build release + `wix build`).
+  Variáveis passadas por -d:
+    ProductVersion  versão x.y.z.w do MSI (parseada de crates/hg23-app/Cargo.toml)
+    UpgradeCode     GUID estável de upgrade/rollback (fixo, ver build-msi.ps1)
+    AppExePath      caminho absoluto do target/release/hg23-app.exe
+    RepoRoot        raiz do repositório (README/LICENSE/ico)
+
+  UpgradeCode e GUIDs de componentes são fixos: mudanças aqui quebram a
+  cadeia de upgrade/desinstalação de versões anteriores.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="FOHCC"
+      Language="1033"
+      Version="$(var.ProductVersion)"
+      Manufacturer="brutal-dev"
+      UpgradeCode="$(var.UpgradeCode)"
+      Scope="perUser"
+      Compressed="yes">
+    <SummaryInformation Description="FOHCC — Fantech Octane HG23 Control Center (controle de áudio não oficial)." />
+    <!-- Scope="perUser" (WiX v6; em v3/v5 chama-se InstallScope): garante
+         contexto por-usário mesmo em shell elevado; sem isso,
+         ProgramMenuFolder resolve para o Start Menu all-users
+         (C:\ProgramData) e o atalho sai do perfil (verificado em log de
+         instalação, 2026-12-18). Não declarar a propriedade ALLUSERS — o
+         schema v4+ já a embute (WIX0091). -->
+    <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova de [ProductName] já está instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Pacote POR-USUARIO: em instalação all-users o Windows Installer pula
+         recursos per-user (atalho do Menu Iniciar). App de áudio single-user
+         com config por usuário → per-user também evita UAC.
+         Destino: %LOCALAPPDATA%\Programs\FOHCC (convenção "Programs"). -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="FOHCC" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="FOHCC" />
+    </StandardDirectory>
+
+    <Icon Id="AppIcon" SourceFile="$(var.RepoRoot)\assets\hg23.ico" />
+
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <!-- ICE38: componentes per-user (perfil do usuário) devem ter
+           KeyPath de registro HKCU, não de arquivo. Os arquivos continuam
+           sendo removidos pelo componente na desinstalação. -->
+      <Component Id="MainExecutable" Guid="CA02E2FA-2BC2-4F6D-A16E-A8B45C46020D">
+        <File Id="FohccExe" Source="$(var.AppExePath)" />
+        <RegistryValue Root="HKCU" Key="Software\brutal-dev\FOHCC" Name="exe" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="Documentation" Guid="73C2F554-7530-4D34-AAF0-1FC371AB5D10">
+        <File Id="FohccReadme" Source="$(var.RepoRoot)\README.md" />
+        <File Id="FohccLicense" Source="$(var.RepoRoot)\LICENSE" />
+        <RegistryValue Root="HKCU" Key="Software\brutal-dev\FOHCC" Name="docs" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut" Guid="E9B5A02E-1B47-46C9-8BB4-04D9B024A419">
+        <RegistryValue Root="HKCU" Key="Software\brutal-dev\FOHCC" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        <!-- ICE64: atalho em diretório de perfil de usuário exige RemoveFile. -->
+        <RemoveFile Id="RemoveShortcutFile" Name="FOHCC.lnk" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <Shortcut
+            Id="StartMenuShortcutEntry"
+            Name="FOHCC"
+            Description="Fantech Octane HG23 Control Center"
+            Target="[INSTALLFOLDER]hg23-app.exe"
+            WorkingDirectory="INSTALLFOLDER"
+            Icon="AppIcon" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="MainFeature" Title="FOHCC" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>
