@@ -63,7 +63,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.1.5)
+## ✨ Features (v1.2.0)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -266,6 +266,10 @@ Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.5`):
 `FOHCC-1.1.5-windows-x64.zip` contains the release executable, the LICENSE and
 this README - no installer needed, just unzip and run.
 
+A per-user Windows Installer package (`.msi`, WiX, wizard UI, no UAC) can also
+be built from the repo with `packaging\build-msi.ps1`; publishing, rollback and
+verification details live in `docs/08-deploy.md`.
+
 ## 🖱️ Usage
 
 The window has a **side navigation** with 5 pages:
@@ -409,11 +413,19 @@ Delivered:
   documents color roles, the two fixed "active" languages (success green =
   functional ON state, accent red = selection / primary action) and the
   spacing/axis decisions.
+- **v1.2** — installer and distribution: the MSI setup wizard now completes
+  end-to-end — modeless progress dialog with a real progress bar (the
+  previous custom UI deadlocked before `ExecuteAction`: a modal dialog
+  scheduled with `Show` blocked the sequence waiting for a close path that
+  did not exist) and exit dialogs scheduled via `OnExit` (success/cancel/
+  error); desktop shortcut added alongside the Start Menu one (with
+  uninstall cleanup); deploy guide refreshed (WiX 6.0.2 pin, UI pattern and
+  hang root cause, per-build auto `ProductCode` note). App behavior
+  unchanged from v1.1.5.
 
 Future (optional):
 
 - CI on GitHub Actions (Windows build/test per push).
-- Installer (MSIX/NSIS) if distribution beyond the portable zip grows.
 
 ## 📝 Commit convention
 
