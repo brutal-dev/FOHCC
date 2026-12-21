@@ -4,7 +4,9 @@
 
   Compilado por `packaging/build-msi.ps1` (build release + `wix build`).
   Variáveis passadas por -d:
-    ProductVersion  versão x.y.z.w do MSI (parseada de crates/hg23-app/Cargo.toml)
+    ProductVersion  versão x.y.z.w do MSI (parseada do Cargo.toml raiz do
+                    workspace — [workspace.package]; o crate hg23-app
+                    herda via version.workspace = true)
     UpgradeCode     GUID estável de upgrade/rollback (fixo, ver build-msi.ps1)
     AppExePath      caminho absoluto do target/release/hg23-app.exe
     RepoRoot        raiz do repositório (README/LICENSE/ico)
@@ -28,7 +30,126 @@
          (C:\ProgramData) e o atalho sai do perfil (verificado em log de
          instalação, 2026-12-18). Não declarar a propriedade ALLUSERS — o
          schema v4+ já a embute (WIX0091). -->
+    <Property Id="DefaultUIFont" Value="UIFont" />
+    <Property Id="ErrorDialog" Value="FatalError" />
     <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova de [ProductName] já está instalada." />
+    <!-- UI mínima customizada: o WiX v4+ removeu os dialog sets WixUI_*,
+         e sem UI a instalação roda sem janela — o duplo-clique no .msi
+         parece "não avançar" (feedback do usuário, 2026-12-18).
+         Padrão conforme docs.firegiant.com/wix3/tutorial/user-interface-revisited:
+         - diálogos alcançados por navegação (NewDialog) não são agendados
+           como linha Show;
+         - ProgressDlg precisa de Modeless="yes" para o cliente manter o
+           controle e processar as mensagens de progresso;
+         - uma linha Show sobre diálogo modal torna o diálogo uma "ação"
+           bloqueante: o cliente espera seu fechamento antes de seguir — sem
+           caminho de fechamento, deadlock antes do ExecuteAction (causa
+           raiz do hang "fica em installing", reproduzida com log verbose
+           em 2026-12-20);
+         - diálogos de saída são agendados via OnExit (success/cancel/
+           error), exibidos no fim da sessão sem bloquear a instalação.
+         Fluxo: Welcome -> Progress (modeless, barra real) -> ExitDialog
+         (Finish); UserExit no cancelamento; FatalError em erro. -->
+    <UI>
+      <TextStyle Id="UIFont" FaceName="Segoe UI" Size="9" />
+      <Dialog Id="WelcomeDlg" Width="370" Height="270" Title="[ProductName] [ProductVersion] Setup">
+        <Control Id="TitleText" Type="Text" X="20" Y="20" Width="330" Height="30" Text="[ProductName]" />
+        <Control Id="DescText" Type="Text" X="20" Y="60" Width="330" Height="120" Text="This will install [ProductName] on your computer. Click Next to continue, or Cancel to exit the Setup." />
+        <Control Id="Next" Type="PushButton" X="200" Y="230" Width="80" Height="24" Default="yes" Text="Next &gt;">
+          <Publish Event="NewDialog" Value="ProgressDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="285" Y="230" Width="70" Height="24" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+      <!-- ProgressDlg modeless: alcançado por navegação (NewDialog do botão
+           Next em WelcomeDlg), nunca por linha Show (uma Show o tornaria
+           ação bloqueante e o cliente esperaria seu fechamento — deadlock).
+           ActionText/ProgressBar assinam os eventos do instalador (padrão
+           WixUI): barra de progresso real em vez de texto estático. -->
+      <Dialog Id="ProgressDlg" Width="370" Height="270" Title="[ProductName] Installing" Modeless="yes">
+        <Control Id="StatusLabel" Type="Text" X="20" Y="60" Width="330" Height="30" TabSkip="no" Text="Installing [ProductName], please wait..." />
+        <Control Id="ActionText" Type="Text" X="20" Y="100" Width="330" Height="20" TabSkip="no">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="ProgressBar" Type="ProgressBar" X="20" Y="125" Width="330" Height="10" ProgressBlocks="yes" TabSkip="no" Text="Progress done">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+      </Dialog>
+      <!-- FilesInUse padrão (estrutura exigida pela ICE20: ListBox
+           FileInUseProcess + botões Retry/Ignore/Exit), portado do
+           UIExtension do WiX v3 e traduzido para o schema v4. -->
+      <Dialog Id="FilesInUse" Width="370" Height="270" Title="[ProductName] Setup" KeepModeless="yes">
+        <Control Id="Retry" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="Retry">
+          <Publish Event="EndDialog" Value="Retry" />
+        </Control>
+        <Control Id="Ignore" Type="PushButton" X="235" Y="243" Width="56" Height="17" Text="Ignore">
+          <Publish Event="EndDialog" Value="Ignore" />
+        </Control>
+        <Control Id="Exit" Type="PushButton" X="166" Y="243" Width="56" Height="17" Text="Exit">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="Text" Type="Text" X="20" Y="55" Width="330" Height="30" Text="Some applications are using files that need to be updated by [ProductName]." />
+        <Control Id="List" Type="ListBox" X="20" Y="87" Width="330" Height="130" Property="FileInUseProcess" Sunken="yes" TabSkip="yes" />
+      </Dialog>
+      <Dialog Id="ExitDialog" Width="370" Height="270" Title="[ProductName] Installed">
+        <Control Id="DoneText" Type="Text" X="20" Y="60" Width="330" Height="80" Text="[ProductName] has been installed successfully. You can start it from the Start Menu shortcut." />
+        <Control Id="Finish" Type="PushButton" X="285" Y="230" Width="70" Height="24" Default="yes" Cancel="yes" Text="Finish">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <Dialog Id="UserExit" Width="370" Height="120" Title="[ProductName] Setup">
+        <Control Id="ExitText" Type="Text" X="20" Y="20" Width="330" Height="40" Text="[ProductName] was not installed." />
+        <Control Id="OK" Type="PushButton" X="285" Y="80" Width="70" Height="24" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <!-- Error dialog conforme à ICE20: Text ErrorText primeiro (Control_First)
+           + os 7 PushButtons A/C/I/N/O/R/Y com EndDialog e argumentos
+           ErrorAbort/ErrorCancel/ErrorIgnore/ErrorNo/ErrorOk/ErrorRetry/
+           ErrorYes (mesma Y/altura/largura; X rearranjado pelo runtime). -->
+      <Dialog Id="FatalError" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="ErrorText" Type="Text" X="135" Y="70" Width="220" Height="80" Text="[ProductName] installation failed. No changes were made." />
+        <Control Id="A" Type="PushButton" X="0" Y="243" Width="56" Height="17" Text="Abort">
+          <Publish Event="EndDialog" Value="ErrorAbort" />
+        </Control>
+        <Control Id="C" Type="PushButton" X="42" Y="243" Width="56" Height="17" Text="Cancel">
+          <Publish Event="EndDialog" Value="ErrorCancel" />
+        </Control>
+        <Control Id="I" Type="PushButton" X="84" Y="243" Width="56" Height="17" Text="Ignore">
+          <Publish Event="EndDialog" Value="ErrorIgnore" />
+        </Control>
+        <Control Id="N" Type="PushButton" X="126" Y="243" Width="56" Height="17" Text="No">
+          <Publish Event="EndDialog" Value="ErrorNo" />
+        </Control>
+        <Control Id="O" Type="PushButton" X="168" Y="243" Width="56" Height="17" Text="Ok">
+          <Publish Event="EndDialog" Value="ErrorOk" />
+        </Control>
+        <Control Id="R" Type="PushButton" X="210" Y="243" Width="56" Height="17" Text="Retry">
+          <Publish Event="EndDialog" Value="ErrorRetry" />
+        </Control>
+        <Control Id="Y" Type="PushButton" X="252" Y="243" Width="56" Height="17" Text="Yes">
+          <Publish Event="EndDialog" Value="ErrorYes" />
+        </Control>
+      </Dialog>
+      <!-- Sequências: WelcomeDlg antes do ExecuteAction (última ação de
+           preparo). ProgressDlg NÃO tem linha Show — é alcançado por
+           navegação. Diálogos de saída via OnExit: exibidos no fim da
+           sessão conforme o status final (success/cancel/error), sem
+           bloquear a execução. -->
+      <InstallUISequence>
+        <Show Dialog="WelcomeDlg" Before="ExecuteAction" />
+        <Show Dialog="ExitDialog" OnExit="success" />
+        <Show Dialog="UserExit" OnExit="cancel" />
+        <Show Dialog="FatalError" OnExit="error" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="WelcomeDlg" Before="ExecuteAction" />
+        <Show Dialog="ExitDialog" OnExit="success" />
+        <Show Dialog="UserExit" OnExit="cancel" />
+        <Show Dialog="FatalError" OnExit="error" />
+      </AdminUISequence>
+    </UI>
     <MediaTemplate EmbedCab="yes" />
 
     <!-- Pacote POR-USUARIO: em instalação all-users o Windows Installer pula
@@ -42,6 +163,27 @@
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="ApplicationProgramsFolder" Name="FOHCC" />
+    </StandardDirectory>
+
+    <!-- Atalho da Área de Trabalho (pedido do usuário, 2026-12-20): componente
+         declarado diretamente sob o diretório padrão DesktopFolder — o WiX v6
+         depreca DirectoryRef para diretórios padrão (WIX5436). DesktopFolder
+         resolve para o desktop do usuário atual (escopo per-user), incluindo
+         redirecionamento do OneDrive. RemoveFile garante a limpeza na
+         desinstalação (padrão ICE64 para diretórios de perfil de usuário). -->
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="6F74258B-A2AD-480A-BEB5-F6F03A02E5C7">
+        <RegistryValue Root="HKCU" Key="Software\brutal-dev\FOHCC" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+        <!-- ICE64: atalho em diretório de perfil de usuário exige RemoveFile. -->
+        <RemoveFile Id="RemoveDesktopShortcutFile" Name="FOHCC.lnk" Directory="DesktopFolder" On="uninstall" />
+        <Shortcut
+            Id="DesktopShortcutEntry"
+            Name="FOHCC"
+            Description="Fantech Octane HG23 Control Center"
+            Target="[INSTALLFOLDER]hg23-app.exe"
+            WorkingDirectory="INSTALLFOLDER"
+            Icon="AppIcon" />
+      </Component>
     </StandardDirectory>
 
     <Icon Id="AppIcon" SourceFile="$(var.RepoRoot)\assets\hg23.ico" />
@@ -79,6 +221,7 @@
     <Feature Id="MainFeature" Title="FOHCC" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
     </Feature>
   </Package>
 </Wix>

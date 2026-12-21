@@ -84,7 +84,12 @@ Invoke-Wix @(
 # ICE64 suprimido: o validador do WiX v6 sinaliza qualquer diretório de
 # perfil de usuário com componente, mesmo quando o diretório está listado na
 # tabela RemoveFile (condição da ICE64 oficial é satisfeita; verificado por
-# matriz empírica em 2026-12-18). Documentado em docs/08-deploy.md.
-Invoke-Wix @('msi', 'validate', '-sice', 'ICE64', $msi)
+# matriz empírica em 2026-12-18).
+# ICE20 suprimido (só o item do Error dialog): o schema v6 do Dialog não
+# expõe a coluna Attributes, logo o style bit msidbDialogAttributesError não
+# pode ser escrito; o FatalError cumpre todo o resto da ICE20 (ErrorText
+# primeiro + 7 botões A/C/I/N/O/R/Y). Em erro fatal o MSI loga sem dialog
+# dedicado — limitação documentada em docs/08-deploy.md.
+Invoke-Wix @('msi', 'validate', '-sice', 'ICE64', '-sice', 'ICE20', $msi)
 
 Write-Host "[ok] pacote gerado e validado: $msi ($([math]::Round((Get-Item $msi).Length / 1KB)) KB)"
