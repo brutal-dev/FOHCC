@@ -63,7 +63,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.2.0)
+## ✨ Features (v1.2.1)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -422,6 +422,13 @@ Delivered:
   uninstall cleanup); deploy guide refreshed (WiX 6.0.2 pin, UI pattern and
   hang root cause, per-build auto `ProductCode` note). App behavior
   unchanged from v1.1.5.
+- **v1.2.1** — fix: "Start with system" never registered the Windows Run
+  entry — the HKCU handle constant was off by one (`0x80000000` instead
+  of `0x80000001`), so `RegOpenKeyExW` always failed and the registry
+  write was silently dropped while the switch stayed on in the saved
+  config; the `REG_SZ` value is now NUL-terminated (Explorer reads it
+  correctly at logon) and the entry is re-applied on startup
+  (self-heal for configs affected by the bug).
 
 Future (optional):
 
