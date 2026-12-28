@@ -9,7 +9,10 @@
 mod win {
     use std::iter;
 
-    const HKEY_CURRENT_USER: isize = -2147483648isize; // 0x80000001
+    // 0x80000001 como inteiro com sinal de 32 bits = -2147483647.
+    // (Bug: era -2147483648 = 0x80000000, handle inválido — RegOpenKeyExW
+    // falhava e a entrada Run nunca era gravada.)
+    const HKEY_CURRENT_USER: isize = -2147483647isize; // 0x80000001
     const KEY_ALL_ACCESS: u32 = 0x000F003F;
     const REG_SZ: u32 = 1;
     const ERROR_SUCCESS: i32 = 0;
@@ -98,7 +101,10 @@ mod win {
             match std::env::current_exe() {
                 Ok(exe) => {
                     let quoted = format!("\"{}\"", exe.to_string_lossy());
-                    let bytes: Vec<u16> = quoted.encode_utf16().collect();
+                    // REG_SZ exige terminador NUL-16; sem ele o Explorer lê
+                    // o valor corrompido ao iniciar a sessão.
+                    let bytes: Vec<u16> =
+                        quoted.encode_utf16().chain(iter::once(0)).collect();
                     unsafe {
                         let v = wide(VALUE);
                         RegSetValueExW(

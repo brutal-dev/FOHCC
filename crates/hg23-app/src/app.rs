@@ -247,6 +247,13 @@ impl Hg23App {
         app.load_config();
         // Comportamento de fechamento desde o início (hook Win32).
         crate::win_close::set_minimize(app.minimize_on_close);
+        // Reaplica a entrada Run ao iniciar: configs antigas podem ter
+        // `start_with_system` ligado sem valor no registro (o handle HKCU
+        // errado em autorun.rs impedia a gravação); regravar é idempotente
+        // e repara sozinha sem o usuário precisar alternar o switch.
+        if app.start_with_system {
+            crate::autorun::set(true);
+        }
         // Ícone de bandeja com o idioma carregado (o menu nativo é
         // reconstruído a cada clique com o idioma corrente — ver tray.rs).
         app.tray_rx = crate::tray::spawn(app.lang);
