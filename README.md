@@ -2,21 +2,24 @@
   <img src="assets/logo.png" width="96" alt="FOHCC — Fantech Octane HG23 Control Center">
 </p>
 
----
+<h1 align="center">FOHCC — Fantech Octane HG23 Control Center</h1>
 
-# FOHCC — Fantech Octane HG23 Control Center
+<p align="center">
+  <strong>Unofficial</strong> audio control (independent rebuild) for the
+  <strong>Fantech HG23 Octane</strong> headset — USB, virtual 7.1 surround,
+  Windows 10/11.
+</p>
 
-**Unofficial** audio control (independent rebuild) for the **Fantech HG23
-Octane** headset — USB, virtual 7.1 surround, Windows 10/11.
-
-**Red/black** interface (brand red `#E03B3B` + warm white on a near-black
-base, modernizing the original CAPTAIN Audio 7.1 look, with an own mark — red
-disc + wave — in the app icon and tray), written in **Rust**, without
-modifying the device firmware.
+<p align="center">
+  <strong>Red/black</strong> interface (brand red <code>#E03B3B</code> + warm
+  white on a near-black base, modernizing the original CAPTAIN Audio 7.1
+  look, with an own mark — red disc + wave — in the app icon and tray),
+  written in <strong>Rust</strong>, without modifying the device firmware.
+</p>
 
 <p align="center">
   <a href="https://github.com/brutal-dev/FOHCC/releases/latest">Download</a> ·
-  <a href="#-features-v115">Features</a> ·
+  <a href="#-features-v122">Features</a> ·
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-installation-and-build">Installation</a> ·
   <a href="https://github.com/brutal-dev/FOHCC/tree/main/docs">Docs</a>
@@ -264,7 +267,7 @@ cargo run -p hg23-hid --release --bin hg23-test -- eqread    # EQ state (read-on
 
 Prebuilt portable zips are published in **GitHub Releases** (tag `v1.1.5`):
 `FOHCC-1.1.5-windows-x64.zip` contains the release executable, the LICENSE and
-this README - no installer needed, just unzip and run.
+this README — no installer needed, just unzip and run.
 
 A per-user Windows Installer package (`.msi`, WiX, wizard UI, no UAC) can also
 be built from the repo with `packaging\build-msi.ps1`; publishing, rollback and
@@ -314,8 +317,8 @@ Cargo workspace with 4 crates:
 ```
 hg23-control/
 ├─ crates/
-│  ├─ hg23-hid/       HID transport + EQ + UAExt filter  (low level)
-│  ├─ hg23-profile/   JSON profile model + presets       (data)
+│  ├─ hg23-hid/       HID transport + EQ + UAExt filter    (low level)
+│  ├─ hg23-profile/   JSON profile model + presets         (data)
 │  ├─ hg23-audio/     Device session + mic + orchestration (logic)
 │  └─ hg23-app/       egui/eframe UI (red/black theme) + binary
 └─ docs/runtime/      Verification scripts (PowerShell; logs not versioned)
