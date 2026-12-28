@@ -967,6 +967,12 @@ pub fn page_config(ui: &mut egui::Ui, app: &mut Hg23App, w: f32) {
             ui,
             tf!(tr(lang, "Versão do app: {}."), env!("CARGO_PKG_VERSION")),
         );
+        // Créditos de desenvolvimento (pedido do usuário, 2026-12-28).
+        ui.add_space(theme::S3);
+        widgets::meta(
+            ui,
+            tr(lang, "Desenvolvido por @brutal-dev."),
+        );
     });
 }
 

@@ -116,6 +116,7 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Trocar de página em segundo plano" => "백그라운드에서 페이지 전환",
         "Versão do app: {}." => "앱 버전: {}.",
+        "Desenvolvido por @brutal-dev." => "@brutal-dev 개발.",
         "Atalhos de teclado" => "키보드 단축키",
         "Alternar entre páginas" => "페이지 전환",
         "Salvar perfil" => "프로필 저장",

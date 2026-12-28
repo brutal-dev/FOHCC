@@ -116,6 +116,7 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Trocar de página em segundo plano" => "Cambia pagina in background",
         "Versão do app: {}." => "Versione dell'app: {}.",
+        "Desenvolvido por @brutal-dev." => "Sviluppato da @brutal-dev.",
         "Atalhos de teclado" => "Scorciatoie da tastiera",
         "Alternar entre páginas" => "Scambia pagina",
         "Salvar perfil" => "Salva profilo",

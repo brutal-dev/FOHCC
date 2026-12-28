@@ -90,6 +90,7 @@ pub fn tr(key: &'static str) -> &'static str {
         "Perfil \"{}\" associado a {} em primeiro plano." => "配置檔案 \"{}\" 已關聯到前景的 {}。",
         "Trocar de página em segundo plano" => "在背景切換頁面",
         "Versão do app: {}." => "程式版本: {}。",
+        "Desenvolvido por @brutal-dev." => "由 @brutal-dev 開發。",
         "Atalhos de teclado" => "鍵盤快捷鍵",
         "Alternar entre páginas" => "切換頁面",
         "Salvar perfil" => "儲存配置檔案",

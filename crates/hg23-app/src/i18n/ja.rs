@@ -116,6 +116,7 @@ pub fn tr(key: &'static str) -> &'static str {
         }
         "Trocar de página em segundo plano" => "バックグラウンドでページ切り替え",
         "Versão do app: {}." => "アプリのバージョン：{}。",
+        "Desenvolvido por @brutal-dev." => "@brutal-dev 開発。",
         "Atalhos de teclado" => "キーボードショートカット",
         "Alternar entre páginas" => "ページ切り替え",
         "Salvar perfil" => "プロファイルを保存",
