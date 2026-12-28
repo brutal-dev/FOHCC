@@ -1,4 +1,4 @@
-//! Ponto de entrada do binário `hg23-app`.
+//! Ponto de entrada do binário `FOHCC`.
 //! Toda a UI vive na crate `hg23-app` (lib) — isto só a inicia.
 //!
 //! Subsystem GUI: sem janela de console ao iniciar (app de desktop; os

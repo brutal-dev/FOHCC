@@ -77,7 +77,7 @@ pub fn run() {
         ..Default::default()
     };
     eframe::run_native(
-        "hg23-app",
+        "FOHCC",
         options,
         Box::new(|_cc| -> Result<Box<dyn eframe::App>, Box<dyn std::error::Error + Send + Sync>> {
             Ok(Box::new(Hg23App::new()))

@@ -8,7 +8,7 @@
                     workspace — [workspace.package]; o crate hg23-app
                     herda via version.workspace = true)
     UpgradeCode     GUID estável de upgrade/rollback (fixo, ver build-msi.ps1)
-    AppExePath      caminho absoluto do target/release/hg23-app.exe
+    AppExePath      caminho absoluto do target/release/FOHCC.exe
     RepoRoot        raiz do repositório (README/LICENSE/ico)
 
   UpgradeCode e GUIDs de componentes são fixos: mudanças aqui quebram a
@@ -180,7 +180,7 @@
             Id="DesktopShortcutEntry"
             Name="FOHCC"
             Description="Fantech Octane HG23 Control Center"
-            Target="[INSTALLFOLDER]hg23-app.exe"
+            Target="[INSTALLFOLDER]FOHCC.exe"
             WorkingDirectory="INSTALLFOLDER"
             Icon="AppIcon" />
       </Component>
@@ -212,7 +212,7 @@
             Id="StartMenuShortcutEntry"
             Name="FOHCC"
             Description="Fantech Octane HG23 Control Center"
-            Target="[INSTALLFOLDER]hg23-app.exe"
+            Target="[INSTALLFOLDER]FOHCC.exe"
             WorkingDirectory="INSTALLFOLDER"
             Icon="AppIcon" />
       </Component>

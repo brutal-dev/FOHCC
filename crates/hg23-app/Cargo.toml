@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "hg23-app"
+name = "FOHCC"
 path = "src/main.rs"
 
 [dependencies]

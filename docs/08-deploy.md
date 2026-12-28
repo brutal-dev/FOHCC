@@ -27,7 +27,7 @@ Sem telemetria e sem segredos no pacote ou no repositório.
 
 | Conteúdo | Destino |
 | --- | --- |
-| `hg23-app.exe` | `%LOCALAPPDATA%\Programs\FOHCC` (por-usário) |
+| `FOHCC.exe` | `%LOCALAPPDATA%\Programs\FOHCC` (por-usário) |
 | `README.md`, `LICENSE` | mesmo diretório |
 | Atalho Menu Iniciar ("FOHCC", ícone `assets/hg23.ico`) | `ProgramMenuFolder\FOHCC` |
 | Atalho Área de Trabalho ("FOHCC", mesmo ícone; pedido do usuário, 2026-12-20) | `DesktopFolder` |

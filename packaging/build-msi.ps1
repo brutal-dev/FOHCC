@@ -63,7 +63,7 @@ if (-not $SkipBuild) {
 }
 
 # ---- wix build --------------------------------------------------------------
-$exe = Join-Path $repo 'target\release\hg23-app.exe'
+$exe = Join-Path $repo 'target\release\FOHCC.exe'
 if (-not (Test-Path $exe)) { throw "exe nao encontrado: $exe" }
 $outDir = Join-Path $repo 'installer'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

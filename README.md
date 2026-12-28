@@ -241,11 +241,11 @@ be rejected by Secure Boot/SmartScreen and is not the vendor's code to give).
 # clone/enter the project folder
 cd hg23-control
 
-# release build (binary at target\release\hg23-app.exe)
+# release build (binary at target\release\FOHCC.exe)
 cargo build --release
 
 # run
-.\target\release\hg23-app.exe
+.\target\release\FOHCC.exe
 ```
 
 During development, the HID protocol verification harness (raw read/write with
