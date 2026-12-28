@@ -57,7 +57,7 @@ $msiVersion = "$version.0"
 
 # ---- Build release do app ---------------------------------------------------
 if (-not $SkipBuild) {
-    Write-Host '[cargo] build --release (hg23-app)...'
+    Write-Host '[cargo] build --release (FOHCC)...'
     cargo build --release -p hg23-app --manifest-path (Join-Path $repo 'Cargo.toml')
     if ($LASTEXITCODE -ne 0) { throw 'cargo build --release falhou' }
 }

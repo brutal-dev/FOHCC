@@ -63,7 +63,7 @@ version (2026-12) and on decoding the protocol for interoperability.
 > "Not observed" = absent from the installed version / from the decoding done
 > for interoperability; not a guarantee of absence in other versions.
 
-## ✨ Features (v1.2.1)
+## ✨ Features (v1.2.2)
 
 Items inherited from the product domain (EQ, 7.1, 3D, mic) are listed here by
 what FOHCC delivers; the delta versus the official software is in the table
@@ -429,6 +429,13 @@ Delivered:
   config; the `REG_SZ` value is now NUL-terminated (Explorer reads it
   correctly at logon) and the entry is re-applied on startup
   (self-heal for configs affected by the bug).
+- **v1.2.2** — identity: the app now presents itself as **FOHCC** in
+  Windows (Task Manager / file properties) — the binary was renamed from
+  `hg23-app` to `FOHCC.exe` and the version info (FileDescription,
+  ProductName, CompanyName, file/product version) is embedded via winres;
+  "HG23 Control" is the official software's name (Fantech), while this
+  improved version ships under its own name. Also: development credits
+  in the About section ("Desenvolvido por @brutal-dev.", 9 languages).
 
 Future (optional):
 
